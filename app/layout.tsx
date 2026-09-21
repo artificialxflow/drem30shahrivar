@@ -5,6 +5,9 @@ import { AuthProvider } from "@/contexts/AuthContext";
 export const metadata: Metadata = {
   title: "drem.ir - دکتر امامی - پلتفرم مدیریت یادگیری",
   description: "پلتفرم جامع مدیریت یادگیری و برگزاری آزمون آنلاین",
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+  },
 };
 
 export default function RootLayout({
