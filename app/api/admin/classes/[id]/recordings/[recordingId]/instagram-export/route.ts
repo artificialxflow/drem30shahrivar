@@ -14,6 +14,7 @@ import {
   validateTimeRange,
 } from '@/lib/video/instagramExport';
 import { getUploadBaseDir } from '@/lib/upload/baseDir';
+import { log } from '@/lib/logger';
 
 export const maxDuration = 300;
 
