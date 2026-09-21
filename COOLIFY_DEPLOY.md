@@ -27,3 +27,11 @@ Nixpacks نوع اپ (Node) را تشخیص نمی‌داد. با فایل `nixp
 - **Start Command:** `node scripts/ensure-dirs.js && NODE_ENV=production node server.js`
 
 و **Environment Variables** مثل `DATABASE_URL`، `JWT_SECRET` و بقیه را حتماً در Coolify تنظیم کن.
+
+## خروجی اینستاگرام (ffmpeg)
+
+تبدیل رکورد کلاس به MP4 اینستاگرام به `ffmpeg` نیاز دارد. در بیلد Nixpacks بستهٔ `ffmpeg` نصب می‌شود و در وابستگی‌ها `ffmpeg-static` هم هست.
+
+- اگر تبدیل خطا داد، در Coolify متغیر اختیاری `FFMPEG_PATH` را روی مسیر باینری سیستم بگذار (مثلاً `/usr/bin/ffmpeg`).
+- سقف مدت خروجی با `INSTAGRAM_EXPORT_MAX_SECONDS` قابل تنظیم است (پیش‌فرض ۱۸۰).
+- فایل webm کلاس تغییر نمی‌کند؛ فقط یک MP4 جدا دانلود می‌شود.

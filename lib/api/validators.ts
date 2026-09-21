@@ -23,6 +23,10 @@ export const createUserSchema = z.object({
   role: z.enum(['admin', 'student', 'parent']).default('student'),
 });
 
-export const roleUpdateSchema = z.object({
-  role: z.enum(['admin', 'student', 'parent']),
+export const instagramExportSchema = z.object({
+  format: z.enum(['reels', 'story', 'feed']).default('reels'),
+  framing: z.enum(['blur-fill', 'letterbox', 'center-crop', 'main-only']).default('blur-fill'),
+  quality: z.enum(['fast', 'high']).default('high'),
+  startSec: z.number().min(0).optional(),
+  endSec: z.number().positive().optional(),
 });

@@ -3,6 +3,10 @@
 
 providers = ["node"]
 
+# ffmpeg برای خروجی اینستاگرام (در کنار بسته ffmpeg-static)
+[phases.setup]
+aptPkgs = ["ffmpeg"]
+
 # Node version: use NIXPACKS_NODE_VERSION=22 in Coolify env, or set here via nixPkgs
 
 [phases.install]

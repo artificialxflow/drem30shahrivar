@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, Button, Badge } from '@/components/UIComponents';
-import { ArrowRight, Download, Trash2, Video } from 'lucide-react';
+import { InstagramExportModal } from '@/components/video/InstagramExportModal';
+import { ArrowRight, Download, Instagram, Trash2, Video } from 'lucide-react';
 
 interface LocalRecording {
   id: string;
@@ -31,6 +32,7 @@ export default function RecordingsPage() {
   const [localRecordings, setLocalRecordings] = useState<LocalRecording[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [instagramTarget, setInstagramTarget] = useState<LocalRecording | null>(null);
 
   useEffect(() => {
     loadClassAndRecordings();
@@ -233,6 +235,15 @@ export default function RecordingsPage() {
                           دانلود
                         </Button>
                         <Button
+                          variant="outline"
+                          size="sm"
+                          icon={<Instagram size={14} />}
+                          onClick={() => setInstagramTarget(recording)}
+                          disabled={recording.status !== 'completed'}
+                        >
+                          اینستاگرام
+                        </Button>
+                        <Button
                           variant="ghost"
                           size="sm"
                           icon={<Trash2 size={14} />}
@@ -249,6 +260,16 @@ export default function RecordingsPage() {
             </table>
           </div>
         </Card>
+      )}
+
+      {instagramTarget && (
+        <InstagramExportModal
+          classId={classId}
+          recordingId={instagramTarget.id}
+          fileName={instagramTarget.fileName}
+          durationSec={instagramTarget.duration}
+          onClose={() => setInstagramTarget(null)}
+        />
       )}
     </div>
   );

@@ -1,0 +1,217 @@
+import { spawn } from 'child_process';
+import { mkdtemp, rm } from 'fs/promises';
+import { tmpdir } from 'os';
+import { dirname, join } from 'path';
+import ffmpegStatic from 'ffmpeg-static';
+import { log } from '@/lib/logger';
+
+export type InstagramFormat = 'reels' | 'story' | 'feed';
+export type InstagramFraming = 'blur-fill' | 'letterbox' | 'center-crop' | 'main-only';
+export type InstagramQuality = 'fast' | 'high';
+
+export const INSTAGRAM_FORMAT_SIZE: Record<InstagramFormat, { w: number; h: number }> = {
+  reels: { w: 1080, h: 1920 },
+  story: { w: 1080, h: 1920 },
+  feed: { w: 1080, h: 1350 },
+};
+
+export const DEFAULT_INSTAGRAM_EXPORT = {
+  format: 'reels' as InstagramFormat,
+  framing: 'blur-fill' as InstagramFraming,
+  quality: 'high' as InstagramQuality,
+};
+
+export function getMaxExportSeconds(): number {
+  const parsed = Number(process.env.INSTAGRAM_EXPORT_MAX_SECONDS);
+  if (Number.isFinite(parsed) && parsed > 0) return Math.min(parsed, 600);
+  return 180;
+}
+
+export class InstagramExportError extends Error {
+  status: number;
+  constructor(message: string, status = 400) {
+    super(message);
+    this.name = 'InstagramExportError';
+    this.status = status;
+  }
+}
+
+export function resolveFfmpegPath(): string {
+  const fromEnv = process.env.FFMPEG_PATH?.trim();
+  if (fromEnv) return fromEnv;
+  if (ffmpegStatic) return ffmpegStatic;
+  throw new InstagramExportError(
+    'ffmpeg در دسترس نیست. بسته ffmpeg-static را نصب کنید یا FFMPEG_PATH را تنظیم کنید.',
+    500
+  );
+}
+
+function buildFilter(format: InstagramFormat, framing: InstagramFraming): string {
+  const { w, h } = INSTAGRAM_FORMAT_SIZE[format];
+  const isTall = h / w >= 16 / 9 - 0.01;
+  const padTop = isTall ? 96 : 48;
+  const padBottom = isTall ? 240 : 96;
+  const innerW = w;
+  const innerH = h - padTop - padBottom;
+
+  if (framing === 'letterbox') {
+    return `[0:v]scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`;
+  }
+
+  if (framing === 'center-crop') {
+    return `[0:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},setsar=1[outv]`;
+  }
+
+  const source =
+    framing === 'main-only' ? '[0:v]crop=iw*3/4:ih:0:0,split=2[bg][fg];' : '[0:v]split=2[bg][fg];';
+
+  return (
+    `${source}` +
+    `[bg]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=24:12[bgb];` +
+    `[fg]scale=${innerW}:${innerH}:force_original_aspect_ratio=decrease[fgv];` +
+    `[bgb][fgv]overlay=(W-w)/2:${padTop},setsar=1[outv]`
+  );
+}
+
+export function validateTimeRange(
+  startSec: number | undefined,
+  endSec: number | undefined,
+  sourceDurationSec: number | null | undefined
+): { startSec: number; durationSec: number } {
+  const maxLen = getMaxExportSeconds();
+  const sourceDur =
+    typeof sourceDurationSec === 'number' && sourceDurationSec > 0 ? sourceDurationSec : null;
+
+  const start = startSec ?? 0;
+  if (!Number.isFinite(start) || start < 0) {
+    throw new InstagramExportError('زمان شروع نامعتبر است.');
+  }
+  if (sourceDur !== null && start >= sourceDur) {
+    throw new InstagramExportError('زمان شروع از مدت رکورد بیشتر است.');
+  }
+
+  let end = endSec;
+  if (end === undefined || end === null) {
+    end = sourceDur !== null ? Math.min(sourceDur, start + maxLen) : start + maxLen;
+  }
+  if (!Number.isFinite(end) || end <= start) {
+    throw new InstagramExportError('بازهٔ زمانی نامعتبر است.');
+  }
+  if (sourceDur !== null && end > sourceDur) {
+    end = sourceDur;
+  }
+
+  const durationSec = end - start;
+  if (durationSec > maxLen) {
+    throw new InstagramExportError(`حداکثر مدت خروجی اینستاگرام ${maxLen} ثانیه است.`);
+  }
+  return { startSec: start, durationSec };
+}
+
+function runFfmpeg(args: string[]): Promise<void> {
+  const bin = resolveFfmpegPath();
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, args, { windowsHide: true });
+    let stderr = '';
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString();
+      if (stderr.length > 8000) stderr = stderr.slice(-4000);
+    });
+    child.on('error', (err) => {
+      reject(
+        new InstagramExportError(
+          err.message.includes('ENOENT')
+            ? 'ffmpeg در دسترس نیست.'
+            : `خطا در اجرای ffmpeg: ${err.message}`,
+          500
+        )
+      );
+    });
+    child.on('close', (code) => {
+      if (code === 0) {
+        resolve();
+        return;
+      }
+      reject(new InstagramExportError(`تبدیل ویدئو ناموفق بود. ${stderr.slice(-500)}`, 500));
+    });
+  });
+}
+
+export async function exportInstagramMp4(options: {
+  inputPath: string;
+  format: InstagramFormat;
+  framing: InstagramFraming;
+  quality: InstagramQuality;
+  startSec: number;
+  durationSec: number;
+  recordingId: string;
+}): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'ig-export-'));
+  const outputPath = join(dir, 'instagram.mp4');
+  const preset = options.quality === 'fast' ? 'veryfast' : 'medium';
+  const crf = options.quality === 'fast' ? '28' : '20';
+  const filter = buildFilter(options.format, options.framing);
+
+  const baseArgs = [
+    '-y',
+    '-ss',
+    String(options.startSec),
+    '-t',
+    String(options.durationSec),
+    '-i',
+    options.inputPath,
+    '-filter_complex',
+    filter,
+    '-map',
+    '[outv]',
+    '-c:v',
+    'libx264',
+    '-preset',
+    preset,
+    '-crf',
+    crf,
+    '-pix_fmt',
+    'yuv420p',
+    '-movflags',
+    '+faststart',
+  ];
+
+  const withAudio = [
+    ...baseArgs.slice(0, -2),
+    '-map',
+    '0:a?',
+    '-c:a',
+    'aac',
+    '-b:a',
+    '128k',
+    '-movflags',
+    '+faststart',
+    outputPath,
+  ];
+  const videoOnly = [...baseArgs, '-an', outputPath];
+
+  const started = Date.now();
+  try {
+    try {
+      await runFfmpeg(withAudio);
+    } catch {
+      await runFfmpeg(videoOnly);
+    }
+    log('info', 'instagram export done', {
+      recordingId: options.recordingId,
+      format: options.format,
+      framing: options.framing,
+      quality: options.quality,
+      durationSec: options.durationSec,
+      elapsedMs: Date.now() - started,
+    });
+    return outputPath;
+  } catch (err) {
+    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    throw err;
+  }
+}
+
+export async function cleanupExportFile(outputPath: string) {
+  await rm(dirname(outputPath), { recursive: true, force: true }).catch(() => undefined);
+}
