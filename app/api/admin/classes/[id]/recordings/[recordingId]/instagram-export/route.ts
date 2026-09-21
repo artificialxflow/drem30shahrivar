@@ -1,31 +1,22 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { createReadStream, existsSync } from 'fs';
+import { NextRequest } from 'next/server';
+import { existsSync } from 'fs';
 import { join } from 'path';
-import { Readable } from 'stream';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
-import { fail } from '@/lib/api/response';
+import { fail, ok } from '@/lib/api/response';
 import { instagramExportSchema } from '@/lib/api/validators';
-import {
-  cleanupExportFile,
-  exportInstagramMp4,
-  INSTAGRAM_FORMAT_SIZE,
-  InstagramExportError,
-  validateTimeRange,
-} from '@/lib/video/instagramExport';
+import { INSTAGRAM_FORMAT_SIZE, InstagramExportError, validateTimeRange } from '@/lib/video/instagramExport';
+import { enqueueInstagramJob, publicJob } from '@/lib/video/instagramJobs';
 import { getUploadBaseDir } from '@/lib/upload/baseDir';
-import { log } from '@/lib/logger';
 
-export const maxDuration = 300;
+export const maxDuration = 30;
 
 function resolveRecordingPath(filePath: string, classId: string, fileName: string): string | null {
   const candidatePaths: string[] = [filePath];
   const uploadBaseDir = getUploadBaseDir();
   if (uploadBaseDir) {
     const recomputedPath = join(uploadBaseDir, 'recordings', classId, fileName);
-    if (!candidatePaths.includes(recomputedPath)) {
-      candidatePaths.push(recomputedPath);
-    }
+    if (!candidatePaths.includes(recomputedPath)) candidatePaths.push(recomputedPath);
   }
   const rawEnv = process.env.UPLOAD_BASE_DIR?.trim();
   if (rawEnv) {
@@ -39,7 +30,6 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string; recordingId: string }> }
 ) {
-  let outputPath: string | null = null;
   try {
     const user = await getUserFromJWT(request);
     if (!user || user.role !== 'admin') {
@@ -54,78 +44,36 @@ export async function POST(
     }
 
     const recording = await prisma.classRecording.findFirst({
-      where: {
-        id: recordingId,
-        classId: id,
-        recordingType: 'local',
-      },
+      where: { id: recordingId, classId: id, recordingType: 'local' },
     });
-
-    if (!recording) {
-      return fail('رکورد یافت نشد', 404);
-    }
+    if (!recording) return fail('رکورد یافت نشد', 404);
 
     const existingPath = resolveRecordingPath(recording.filePath, id, recording.fileName);
-    if (!existingPath) {
-      return fail('فایل یافت نشد', 404);
-    }
+    if (!existingPath) return fail('فایل یافت نشد', 404);
 
     const range = validateTimeRange(parsed.data.startSec, parsed.data.endSec, recording.duration);
+    const size = INSTAGRAM_FORMAT_SIZE[parsed.data.format];
+    const ratioLabel = `${size.w}x${size.h}`;
+    const baseName = recording.fileName.replace(/\.[^.]+$/, '') || 'recording';
+    const downloadName = `${baseName}-instagram-${ratioLabel}.mp4`;
 
-    log('info', 'instagram export start', {
-      recordingId,
+    const job = enqueueInstagramJob({
       classId: id,
-      format: parsed.data.format,
-      framing: parsed.data.framing,
-      quality: parsed.data.quality,
-      startSec: range.startSec,
-      durationSec: range.durationSec,
-    });
-
-    outputPath = await exportInstagramMp4({
+      recordingId,
+      downloadName,
       inputPath: existingPath,
       format: parsed.data.format,
       framing: parsed.data.framing,
       quality: parsed.data.quality,
       startSec: range.startSec,
       durationSec: range.durationSec,
-      recordingId,
     });
 
-    const size = INSTAGRAM_FORMAT_SIZE[parsed.data.format];
-    const ratioLabel = `${size.w}x${size.h}`;
-    const baseName = recording.fileName.replace(/\.[^.]+$/, '') || 'recording';
-    const asciiFallbackName = `${baseName}-instagram-${ratioLabel}.mp4`
-      .normalize('NFKD')
-      .replace(/[^\x00-\x7F]/g, '')
-      .replace(/\s+/g, '_')
-      .replace(/_+/g, '_')
-      .replace(/^_+|_+$/g, '') || 'instagram.mp4';
-    const utf8FileName = encodeURIComponent(`${baseName}-instagram-${ratioLabel}.mp4`);
-
-    const nodeStream = createReadStream(outputPath);
-    const webStream = Readable.toWeb(nodeStream) as ReadableStream;
-    nodeStream.on('close', () => {
-      if (outputPath) cleanupExportFile(outputPath);
-    });
-    nodeStream.on('error', () => {
-      if (outputPath) cleanupExportFile(outputPath);
-    });
-
-    return new NextResponse(webStream, {
-      headers: {
-        'Content-Type': 'video/mp4',
-        'Content-Disposition': `attachment; filename="${asciiFallbackName}"; filename*=UTF-8''${utf8FileName}`,
-      },
-    });
+    return ok({ job: publicJob(job) });
   } catch (error: unknown) {
-    if (outputPath) await cleanupExportFile(outputPath);
     if (error instanceof InstagramExportError) {
       return fail(error.message, error.status);
     }
-    log('error', 'instagram export failed', {
-      message: error instanceof Error ? error.message : 'unknown',
-    });
-    return fail('خطا در ساخت خروجی اینستاگرام', 500);
+    return fail('خطا در شروع خروجی اینستاگرام', 500);
   }
 }

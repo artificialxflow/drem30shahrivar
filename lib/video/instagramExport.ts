@@ -19,7 +19,7 @@ export const INSTAGRAM_FORMAT_SIZE: Record<InstagramFormat, { w: number; h: numb
 export const DEFAULT_INSTAGRAM_EXPORT = {
   format: 'reels' as InstagramFormat,
   framing: 'blur-fill' as InstagramFraming,
-  quality: 'high' as InstagramQuality,
+  quality: 'fast' as InstagramQuality,
 };
 
 export function getMaxExportSeconds(): number {
@@ -153,7 +153,17 @@ export function validateTimeRange(
   return { startSec: start, durationSec };
 }
 
-function runFfmpeg(args: string[]): Promise<void> {
+function parseFfmpegTimeSeconds(chunk: string): number | null {
+  const matches = [...chunk.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)];
+  const last = matches[matches.length - 1];
+  if (!last) return null;
+  return Number(last[1]) * 3600 + Number(last[2]) * 60 + Number(last[3]);
+}
+
+function runFfmpeg(
+  args: string[],
+  onProgress?: (playedSec: number) => void
+): Promise<void> {
   const bins = collectFfmpegCandidates();
   if (bins.length === 0) {
     return Promise.reject(
@@ -169,8 +179,11 @@ function runFfmpeg(args: string[]): Promise<void> {
       const child = spawn(bin, args, { windowsHide: true });
       let stderr = '';
       child.stderr.on('data', (chunk) => {
-        stderr += chunk.toString();
+        const text = chunk.toString();
+        stderr += text;
         if (stderr.length > 8000) stderr = stderr.slice(-4000);
+        const played = parseFfmpegTimeSeconds(text);
+        if (played !== null) onProgress?.(played);
       });
       child.on('error', (err) => {
         reject(
@@ -217,15 +230,24 @@ export async function exportInstagramMp4(options: {
   startSec: number;
   durationSec: number;
   recordingId: string;
+  onProgress?: (percent: number) => void;
 }): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'ig-export-'));
   const outputPath = join(dir, 'instagram.mp4');
-  const preset = options.quality === 'fast' ? 'veryfast' : 'medium';
-  const crf = options.quality === 'fast' ? '28' : '20';
+  const preset = options.quality === 'fast' ? 'ultrafast' : 'veryfast';
+  const crf = options.quality === 'fast' ? '30' : '23';
   const filter = buildFilter(options.format, options.framing);
+  const report = (playedSec: number) => {
+    const pct = Math.max(1, Math.min(99, Math.round((playedSec / Math.max(options.durationSec, 0.1)) * 100)));
+    options.onProgress?.(pct);
+  };
 
   const baseArgs = [
     '-y',
+    '-threads',
+    '1',
+    '-filter_threads',
+    '1',
     '-ss',
     String(options.startSec),
     '-t',
@@ -234,6 +256,8 @@ export async function exportInstagramMp4(options: {
     options.inputPath,
     '-filter_complex',
     filter,
+    '-filter_complex_threads',
+    '1',
     '-map',
     '[outv]',
     '-c:v',
@@ -255,7 +279,9 @@ export async function exportInstagramMp4(options: {
     '-c:a',
     'aac',
     '-b:a',
-    '128k',
+    '96k',
+    '-ac',
+    '1',
     '-movflags',
     '+faststart',
     outputPath,
@@ -265,9 +291,9 @@ export async function exportInstagramMp4(options: {
   const started = Date.now();
   try {
     try {
-      await runFfmpeg(withAudio);
+      await runFfmpeg(withAudio, report);
     } catch {
-      await runFfmpeg(videoOnly);
+      await runFfmpeg(videoOnly, report);
     }
     log('info', 'instagram export done', {
       recordingId: options.recordingId,
@@ -277,6 +303,7 @@ export async function exportInstagramMp4(options: {
       durationSec: options.durationSec,
       elapsedMs: Date.now() - started,
     });
+    options.onProgress?.(100);
     return outputPath;
   } catch (err) {
     await rm(dir, { recursive: true, force: true }).catch(() => undefined);

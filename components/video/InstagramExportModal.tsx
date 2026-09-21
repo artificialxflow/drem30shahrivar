@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/UIComponents';
 import { X } from 'lucide-react';
 
@@ -16,6 +16,19 @@ interface InstagramExportModalProps {
   onClose: () => void;
 }
 
+type JobState = {
+  id: string;
+  status: 'queued' | 'running' | 'done' | 'error';
+  progress: number;
+  message: string;
+  error?: string;
+  downloadName?: string;
+};
+
+function jobStorageKey(classId: string, recordingId: string) {
+  return `drem-ig-job:${classId}:${recordingId}`;
+}
+
 function parseTimeInput(value: string): number | undefined {
   const trimmed = value.trim();
   if (!trimmed) return undefined;
@@ -27,6 +40,14 @@ function parseTimeInput(value: string): number | undefined {
   return undefined;
 }
 
+async function fetchJob(jobId: string): Promise<JobState | null> {
+  const res = await fetch(`/api/admin/instagram-jobs/${jobId}`);
+  if (res.status === 404) return null;
+  const data = await res.json();
+  if (!data.success) return null;
+  return data.job as JobState;
+}
+
 export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
   classId,
   recordingId,
@@ -36,12 +57,12 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
 }) => {
   const [format, setFormat] = useState<InstagramFormat>('reels');
   const [framing, setFraming] = useState<InstagramFraming>('blur-fill');
-  const [quality, setQuality] = useState<InstagramQuality>('high');
+  const [quality, setQuality] = useState<InstagramQuality>('fast');
   const [startInput, setStartInput] = useState('0');
   const [endInput, setEndInput] = useState(String(durationSec || ''));
-  const [busy, setBusy] = useState(false);
+  const [job, setJob] = useState<JobState | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const abortRef = React.useRef<AbortController | null>(null);
+  const [starting, setStarting] = useState(false);
 
   const durationLabel = useMemo(() => {
     const s = durationSec || 0;
@@ -51,11 +72,30 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
     return `${h}:${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
   }, [durationSec]);
 
-  const cancel = () => {
-    abortRef.current?.abort();
-    abortRef.current = null;
-    setBusy(false);
-  };
+  const busy = starting || job?.status === 'queued' || job?.status === 'running';
+
+  useEffect(() => {
+    const saved = localStorage.getItem(jobStorageKey(classId, recordingId));
+    if (!saved) return;
+    void fetchJob(saved).then((next) => {
+      if (!next) {
+        localStorage.removeItem(jobStorageKey(classId, recordingId));
+        return;
+      }
+      setJob(next);
+    });
+  }, [classId, recordingId]);
+
+  useEffect(() => {
+    if (!job || (job.status !== 'queued' && job.status !== 'running')) return;
+    const timer = setInterval(() => {
+      void fetchJob(job.id).then((next) => {
+        if (!next) return;
+        setJob(next);
+      });
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [job?.id, job?.status]);
 
   const handleExport = async () => {
     setError(null);
@@ -65,11 +105,7 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
       setError('زمان پایان باید بعد از شروع باشد.');
       return;
     }
-
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setBusy(true);
-
+    setStarting(true);
     try {
       const response = await fetch(
         `/api/admin/classes/${classId}/recordings/${recordingId}/instagram-export`,
@@ -77,37 +113,25 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ format, framing, quality, startSec, endSec }),
-          signal: controller.signal,
         }
       );
-
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'خطا در ساخت خروجی اینستاگرام');
+        throw new Error(data.error || 'خطا در شروع خروجی اینستاگرام');
       }
-
-      const blob = await response.blob();
-      const ratio = format === 'feed' ? '1080x1350' : '1080x1920';
-      const base = fileName.replace(/\.[^.]+$/, '') || 'recording';
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${base}-instagram-${ratio}.mp4`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      onClose();
+      const next = data.job as JobState;
+      localStorage.setItem(jobStorageKey(classId, recordingId), next.id);
+      setJob(next);
     } catch (err: unknown) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        setError('خروجی لغو شد.');
-      } else {
-        setError(err instanceof Error ? err.message : 'خطا در ساخت خروجی اینستاگرام');
-      }
+      setError(err instanceof Error ? err.message : 'خطا در شروع خروجی اینستاگرام');
     } finally {
-      abortRef.current = null;
-      setBusy(false);
+      setStarting(false);
     }
+  };
+
+  const handleDownload = () => {
+    if (!job || job.status !== 'done') return;
+    window.location.href = `/api/admin/instagram-jobs/${job.id}/download`;
   };
 
   return (
@@ -115,15 +139,16 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
       <div className="w-full max-w-lg rounded-xl bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 className="text-lg font-bold text-slate-900">خروجی اینستاگرام</h2>
-          <button type="button" onClick={busy ? cancel : onClose} className="text-slate-500 hover:text-slate-800">
+          <button type="button" onClick={onClose} className="text-slate-500 hover:text-slate-800" aria-label="بستن">
             <X size={18} />
           </button>
         </div>
         <div className="space-y-4 px-5 py-4">
           <p className="text-sm text-slate-600">
-            فایل کلاس (دسکتاپ) تغییر نمی‌کند. این یک MP4 جدا برای اینستاگرام است.
+            فایل کلاس (دسکتاپ) تغییر نمی‌کند. یک MP4 جدا برای اینستاگرام روی سرور ساخته می‌شود.
+            می‌توانید این پنجره یا صفحه را ببندید؛ کار ادامه دارد و بعداً از همین رکورد دانلود می‌کنید.
           </p>
-          <p className="text-xs text-slate-500">مدت رکورد: {durationLabel}</p>
+          <p className="text-xs text-slate-500">مدت رکورد: {durationLabel} — فایل: {fileName}</p>
 
           <label className="block text-sm font-medium text-slate-700">
             قالب
@@ -183,29 +208,39 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
               onChange={(e) => setQuality(e.target.value as InstagramQuality)}
               disabled={busy}
             >
+              <option value="fast">سریع (پیشنهادی روی سرور)</option>
               <option value="high">باکیفیت</option>
-              <option value="fast">سریع</option>
             </select>
           </label>
 
-          {busy && (
-            <p className="text-sm text-blue-700">در حال ساخت خروجی اینستاگرام… ممکن است چند دقیقه طول بکشد.</p>
+          {job && (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="mb-2 flex items-center justify-between text-sm">
+                <span className="font-medium text-slate-800">{job.message}</span>
+                <span className="tabular-nums text-slate-600">{job.progress}٪</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+                <div
+                  className={`h-full transition-all ${job.status === 'error' ? 'bg-red-500' : 'bg-blue-600'}`}
+                  style={{ width: `${job.status === 'error' ? 100 : job.progress}%` }}
+                />
+              </div>
+            </div>
           )}
           {error && <p className="text-sm text-red-600">{error}</p>}
+          {job?.error && <p className="text-sm text-red-600">{job.error}</p>}
         </div>
         <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
-          {busy ? (
-            <Button variant="outline" onClick={cancel}>
-              لغو
-            </Button>
+          <Button variant="outline" onClick={onClose}>
+            بستن
+          </Button>
+          {job?.status === 'done' ? (
+            <Button onClick={handleDownload}>دانلود MP4</Button>
           ) : (
-            <Button variant="outline" onClick={onClose}>
-              بستن
+            <Button onClick={handleExport} disabled={busy}>
+              {busy ? 'در حال ساخت…' : 'شروع ساخت'}
             </Button>
           )}
-          <Button onClick={handleExport} disabled={busy}>
-            دانلود MP4
-          </Button>
         </div>
       </div>
     </div>

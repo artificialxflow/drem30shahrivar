@@ -33,9 +33,47 @@ export default function RecordingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [instagramTarget, setInstagramTarget] = useState<LocalRecording | null>(null);
+  const [igJobs, setIgJobs] = useState<{ id: string; recordingId: string; status: string; progress: number; message: string }[]>([]);
 
   useEffect(() => {
     loadClassAndRecordings();
+  }, [classId]);
+
+  useEffect(() => {
+    if (!classId || typeof window === 'undefined') return;
+    const prefix = `drem-ig-job:${classId}:`;
+    const poll = async () => {
+      const entries: { recordingId: string; jobId: string }[] = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (!key?.startsWith(prefix)) continue;
+        const jobId = localStorage.getItem(key);
+        if (!jobId) continue;
+        entries.push({ recordingId: key.slice(prefix.length), jobId });
+      }
+      const next = [];
+      for (const entry of entries) {
+        const res = await fetch(`/api/admin/instagram-jobs/${entry.jobId}`);
+        if (res.status === 404) {
+          localStorage.removeItem(`${prefix}${entry.recordingId}`);
+          continue;
+        }
+        const data = await res.json().catch(() => null);
+        if (data?.success && data.job) {
+          next.push({
+            id: data.job.id,
+            recordingId: entry.recordingId,
+            status: data.job.status,
+            progress: data.job.progress,
+            message: data.job.message,
+          });
+        }
+      }
+      setIgJobs(next);
+    };
+    void poll();
+    const timer = setInterval(() => { void poll(); }, 2500);
+    return () => clearInterval(timer);
   }, [classId]);
 
   const loadClassAndRecordings = async () => {
@@ -176,6 +214,34 @@ export default function RecordingsPage() {
         <h1 className="text-2xl font-bold text-slate-900">رکوردهای کلاس</h1>
         <p className="text-slate-500 text-sm mt-1">{classData.name}</p>
       </div>
+
+      {igJobs.length > 0 && (
+        <Card>
+          <p className="mb-3 text-sm font-medium text-slate-800">خروجی اینستاگرام (حتی اگر صفحه را عوض کنید ادامه دارد)</p>
+          <div className="space-y-3">
+            {igJobs.map((job) => (
+              <div key={job.id}>
+                <div className="mb-1 flex items-center justify-between text-xs text-slate-600">
+                  <span>{job.message}</span>
+                  <span>{job.progress}٪</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div className="h-full bg-blue-600" style={{ width: `${job.progress}%` }} />
+                </div>
+                {job.status === 'done' && (
+                  <button
+                    type="button"
+                    className="mt-2 text-xs text-blue-700 hover:underline"
+                    onClick={() => { window.location.href = `/api/admin/instagram-jobs/${job.id}/download`; }}
+                  >
+                    دانلود MP4
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       {allRecordings.length === 0 ? (
         <Card>
