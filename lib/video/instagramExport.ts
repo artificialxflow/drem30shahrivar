@@ -18,7 +18,7 @@ export const INSTAGRAM_FORMAT_SIZE: Record<InstagramFormat, { w: number; h: numb
 
 export const DEFAULT_INSTAGRAM_EXPORT = {
   format: 'reels' as InstagramFormat,
-  framing: 'blur-fill' as InstagramFraming,
+  framing: 'letterbox' as InstagramFraming,
   quality: 'fast' as InstagramQuality,
 };
 
@@ -91,11 +91,17 @@ export function resolveFfmpegPath(): string {
   return bin;
 }
 
-function buildFilter(format: InstagramFormat, framing: InstagramFraming): string {
-  const { w, h } = INSTAGRAM_FORMAT_SIZE[format];
+function buildFilter(
+  format: InstagramFormat,
+  framing: InstagramFraming,
+  quality: InstagramQuality
+): string {
+  const full = INSTAGRAM_FORMAT_SIZE[format];
+  const w = quality === 'fast' ? Math.round(full.w * 2 / 3) : full.w;
+  const h = quality === 'fast' ? Math.round(full.h * 2 / 3) : full.h;
   const isTall = h / w >= 16 / 9 - 0.01;
-  const padTop = isTall ? 96 : 48;
-  const padBottom = isTall ? 240 : 96;
+  const padTop = isTall ? 64 : 32;
+  const padBottom = isTall ? 160 : 64;
   const innerW = w;
   const innerH = h - padTop - padBottom;
 
@@ -112,7 +118,7 @@ function buildFilter(format: InstagramFormat, framing: InstagramFraming): string
 
   return (
     `${source}` +
-    `[bg]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},boxblur=24:12[bgb];` +
+    `[bg]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},gblur=sigma=8[bgb];` +
     `[fg]scale=${innerW}:${innerH}:force_original_aspect_ratio=decrease[fgv];` +
     `[bgb][fgv]overlay=(W-w)/2:${padTop},setsar=1[outv]`
   );
@@ -236,7 +242,7 @@ export async function exportInstagramMp4(options: {
   const outputPath = join(dir, 'instagram.mp4');
   const preset = options.quality === 'fast' ? 'ultrafast' : 'veryfast';
   const crf = options.quality === 'fast' ? '30' : '23';
-  const filter = buildFilter(options.format, options.framing);
+  const filter = buildFilter(options.format, options.framing, options.quality);
   const report = (playedSec: number) => {
     const pct = Math.max(1, Math.min(99, Math.round((playedSec / Math.max(options.durationSec, 0.1)) * 100)));
     options.onProgress?.(pct);

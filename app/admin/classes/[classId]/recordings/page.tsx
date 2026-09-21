@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, Button, Badge } from '@/components/UIComponents';
-import { InstagramExportModal } from '@/components/video/InstagramExportModal';
+import { pollInstagramJob } from '@/components/video/instagramJobPoll';
 import { ArrowRight, Download, Instagram, Trash2, Video } from 'lucide-react';
 
 interface LocalRecording {
@@ -42,7 +42,9 @@ export default function RecordingsPage() {
   useEffect(() => {
     if (!classId || typeof window === 'undefined') return;
     const prefix = `drem-ig-job:${classId}:`;
+    let stopped = false;
     const poll = async () => {
+      if (stopped) return;
       const entries: { recordingId: string; jobId: string }[] = [];
       for (let i = 0; i < localStorage.length; i += 1) {
         const key = localStorage.key(i);
@@ -53,27 +55,43 @@ export default function RecordingsPage() {
       }
       const next = [];
       for (const entry of entries) {
-        const res = await fetch(`/api/admin/instagram-jobs/${entry.jobId}`);
-        if (res.status === 404) {
+        const result = await pollInstagramJob(entry.jobId);
+        if (result.kind === 'gone' || result.kind === 'down') {
           localStorage.removeItem(`${prefix}${entry.recordingId}`);
           continue;
         }
-        const data = await res.json().catch(() => null);
-        if (data?.success && data.job) {
+        if (result.kind === 'ok') {
+          const job = result.job as {
+            id: string;
+            status: string;
+            progress: number;
+            message: string;
+          };
           next.push({
-            id: data.job.id,
+            id: job.id,
             recordingId: entry.recordingId,
-            status: data.job.status,
-            progress: data.job.progress,
-            message: data.job.message,
+            status: job.status,
+            progress: job.progress,
+            message: job.message,
           });
         }
       }
-      setIgJobs(next);
+      if (!stopped) setIgJobs(next);
+      const hasActive = next.some((j) => j.status === 'queued' || j.status === 'running');
+      if (!hasActive) stopped = true;
     };
     void poll();
-    const timer = setInterval(() => { void poll(); }, 2500);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => {
+      if (stopped) {
+        clearInterval(timer);
+        return;
+      }
+      void poll();
+    }, 4000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
   }, [classId]);
 
   const loadClassAndRecordings = async () => {

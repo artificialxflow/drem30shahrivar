@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/UIComponents';
 import { X } from 'lucide-react';
+import { pollInstagramJob, igJobStorageKey } from './instagramJobPoll';
 
 export type InstagramFormat = 'reels' | 'story' | 'feed';
 export type InstagramFraming = 'blur-fill' | 'letterbox' | 'center-crop' | 'main-only';
@@ -25,10 +26,6 @@ type JobState = {
   downloadName?: string;
 };
 
-function jobStorageKey(classId: string, recordingId: string) {
-  return `drem-ig-job:${classId}:${recordingId}`;
-}
-
 function parseTimeInput(value: string): number | undefined {
   const trimmed = value.trim();
   if (!trimmed) return undefined;
@@ -40,12 +37,10 @@ function parseTimeInput(value: string): number | undefined {
   return undefined;
 }
 
-async function fetchJob(jobId: string): Promise<JobState | null> {
-  const res = await fetch(`/api/admin/instagram-jobs/${jobId}`);
-  if (res.status === 404) return null;
-  const data = await res.json();
-  if (!data.success) return null;
-  return data.job as JobState;
+async function fetchJob(jobId: string): Promise<JobState | 'gone' | 'down'> {
+  const result = await pollInstagramJob(jobId);
+  if (result.kind === 'ok') return result.job as unknown as JobState;
+  return result.kind;
 }
 
 export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
@@ -56,7 +51,7 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
   onClose,
 }) => {
   const [format, setFormat] = useState<InstagramFormat>('reels');
-  const [framing, setFraming] = useState<InstagramFraming>('blur-fill');
+  const [framing, setFraming] = useState<InstagramFraming>('letterbox');
   const [quality, setQuality] = useState<InstagramQuality>('fast');
   const [startInput, setStartInput] = useState('0');
   const [endInput, setEndInput] = useState(String(durationSec || ''));
@@ -75,11 +70,11 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
   const busy = starting || job?.status === 'queued' || job?.status === 'running';
 
   useEffect(() => {
-    const saved = localStorage.getItem(jobStorageKey(classId, recordingId));
+    const saved = localStorage.getItem(igJobStorageKey(classId, recordingId));
     if (!saved) return;
     void fetchJob(saved).then((next) => {
-      if (!next) {
-        localStorage.removeItem(jobStorageKey(classId, recordingId));
+      if (next === 'gone' || next === 'down') {
+        localStorage.removeItem(igJobStorageKey(classId, recordingId));
         return;
       }
       setJob(next);
@@ -88,13 +83,26 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
 
   useEffect(() => {
     if (!job || (job.status !== 'queued' && job.status !== 'running')) return;
+    let stopped = false;
     const timer = setInterval(() => {
       void fetchJob(job.id).then((next) => {
-        if (!next) return;
+        if (stopped) return;
+        if (next === 'gone' || next === 'down') {
+          localStorage.removeItem(igJobStorageKey(classId, recordingId));
+          setJob(null);
+          if (next === 'down') {
+            setError('سرور در دسترس نیست (تبدیل ممکن است سرور را سنگین کرده باشد). بعد از بالا آمدن سایت دوباره تلاش کنید. قاب‌بندی «نوار سیاه» سبک‌تر است.');
+          }
+          clearInterval(timer);
+          return;
+        }
         setJob(next);
       });
-    }, 1500);
-    return () => clearInterval(timer);
+    }, 4000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
   }, [job?.id, job?.status]);
 
   const handleExport = async () => {
@@ -120,7 +128,7 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
         throw new Error(data.error || 'خطا در شروع خروجی اینستاگرام');
       }
       const next = data.job as JobState;
-      localStorage.setItem(jobStorageKey(classId, recordingId), next.id);
+      localStorage.setItem(igJobStorageKey(classId, recordingId), next.id);
       setJob(next);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'خطا در شروع خروجی اینستاگرام');
@@ -172,10 +180,10 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
               onChange={(e) => setFraming(e.target.value as InstagramFraming)}
               disabled={busy}
             >
-              <option value="blur-fill">Blur fill (پیشنهادی — چیزی بریده نمی‌شود)</option>
-              <option value="letterbox">نوار سیاه</option>
+              <option value="letterbox">نوار سیاه (پیشنهادی روی سرور)</option>
               <option value="center-crop">برش وسط</option>
               <option value="main-only">فقط تخته</option>
+              <option value="blur-fill">Blur fill (سنگین — ممکن است سرور را از کار بیندازد)</option>
             </select>
           </label>
 

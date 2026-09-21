@@ -49,7 +49,12 @@ export async function POST(
     if (!recording) return fail('رکورد یافت نشد', 404);
 
     const existingPath = resolveRecordingPath(recording.filePath, id, recording.fileName);
-    if (!existingPath) return fail('فایل یافت نشد', 404);
+    if (!existingPath) {
+      return fail(
+        'فایل ویدئو روی دیسک سرور نیست. معمولاً بعد از دیپلوی بدون دیسک پایدار پاک می‌شود. یک بار دیگر ضبط را آپلود کنید و مسیر UPLOAD_BASE_DIR را روی /app/uploads با volume تنظیم کنید.',
+        404
+      );
+    }
 
     const range = validateTimeRange(parsed.data.startSec, parsed.data.endSec, recording.duration);
     const size = INSTAGRAM_FORMAT_SIZE[parsed.data.format];
