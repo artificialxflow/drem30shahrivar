@@ -1,0 +1,19 @@
+# Coolify/Nixpacks: force Node app type (fixes "failed to detect application type")
+# Docs: https://nixpacks.com/docs/providers/node
+
+providers = ["node"]
+
+# Node version: use NIXPACKS_NODE_VERSION=22 in Coolify env, or set here via nixPkgs
+
+[phases.install]
+cmds = ["npm ci"]
+
+[phases.build]
+cmds = [
+  "npx prisma generate",
+  "npx prisma migrate deploy",
+  "npm run build"
+]
+
+[start]
+cmd = "node scripts/ensure-dirs.js && NODE_ENV=production npx tsx server.ts"

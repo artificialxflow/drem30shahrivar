@@ -1,0 +1,310 @@
+'use client';
+
+import React, { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import { Card, Button, Badge, Input } from '@/components/UIComponents';
+import { Plus, Search, Video, Trash2, Eye } from 'lucide-react';
+
+type ClassStatus = 'scheduled' | 'ongoing' | 'finished';
+
+interface ClassData {
+  id: string;
+  name: string;
+  subject: string;
+  date: string;
+  time: string;
+  maxParticipants: number;
+  currentParticipants: number;
+  status: ClassStatus;
+  roomName: string;
+  roomUrl?: string;
+  enableRecording: boolean;
+  duration?: number;
+  startTime?: string;
+  endTime?: string;
+  teacherId: string;
+  teacher?: {
+    id: string;
+    name: string | null;
+    phone: string;
+  };
+  recordingsCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export default function ClassesPage() {
+  const router = useRouter();
+  const [classes, setClasses] = useState<ClassData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<ClassStatus | 'all'>('all');
+  const [subjectFilter, setSubjectFilter] = useState<string>('all');
+
+  useEffect(() => {
+    loadClasses();
+  }, [statusFilter]);
+
+  const loadClasses = async () => {
+    try {
+      setIsLoading(true);
+      const params = new URLSearchParams();
+      if (statusFilter !== 'all') {
+        params.append('status', statusFilter);
+      }
+      if (searchQuery) {
+        params.append('search', searchQuery);
+      }
+
+      const response = await fetch(`/api/admin/classes?${params}`);
+      const data = await response.json();
+      if (response.ok && data.success) {
+        setClasses(data.classes || []);
+      }
+    } catch (error) {
+      console.error('Error loading classes:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (searchQuery !== '') {
+        loadClasses();
+      } else {
+        loadClasses();
+      }
+    }, 300);
+    return () => clearTimeout(timeoutId);
+  }, [searchQuery]);
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('آیا مطمئن هستید که می‌خواهید این کلاس را حذف کنید؟')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/admin/classes/${id}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        loadClasses();
+      } else {
+        alert('خطا در حذف کلاس');
+      }
+    } catch (error) {
+      console.error('Error deleting class:', error);
+      alert('خطا در حذف کلاس');
+    }
+  };
+
+  const getStatusBadge = (status: ClassStatus) => {
+    const variants = {
+      scheduled: { variant: 'info' as const, label: 'برنامه‌ریزی شده' },
+      ongoing: { variant: 'success' as const, label: 'در حال برگزاری' },
+      finished: { variant: 'neutral' as const, label: 'پایان یافته' },
+    };
+    const config = variants[status];
+    return <Badge variant={config.variant}>{config.label}</Badge>;
+  };
+
+  const getTimeInfo = (classItem: ClassData) => {
+    const duration = classItem.duration || 90; // Default 90 minutes
+    const hours = Math.floor(duration / 60);
+    const mins = duration % 60;
+    const total = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:00`;
+
+    let remaining: string | undefined;
+    let elapsed: string | undefined;
+
+    if (classItem.status === 'ongoing' && classItem.startTime) {
+      const start = new Date(classItem.startTime);
+      const now = new Date();
+      const elapsedMs = now.getTime() - start.getTime();
+      const elapsedMinutes = Math.floor(elapsedMs / 60000);
+      const remainingMinutes = Math.max(0, duration - elapsedMinutes);
+
+      const remHours = Math.floor(remainingMinutes / 60);
+      const remMins = remainingMinutes % 60;
+      const remSecs = Math.floor((elapsedMs % 60000) / 1000);
+      remaining = `${String(remHours).padStart(2, '0')}:${String(remMins).padStart(2, '0')}:${String(remSecs).padStart(2, '0')}`;
+
+      const elHours = Math.floor(elapsedMinutes / 60);
+      const elMins = elapsedMinutes % 60;
+      elapsed = `${String(elHours).padStart(2, '0')}:${String(elMins).padStart(2, '0')}:00`;
+    } else if (classItem.status === 'finished') {
+      elapsed = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:00`;
+    }
+
+    return { total, remaining, elapsed };
+  };
+
+  const filteredClasses = useMemo(() => {
+    let result = classes;
+
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(
+        (c) =>
+          c.name.toLowerCase().includes(query) ||
+          c.subject.toLowerCase().includes(query) ||
+          c.roomName.toLowerCase().includes(query)
+      );
+    }
+
+    if (subjectFilter !== 'all') {
+      result = result.filter((c) => c.subject === subjectFilter);
+    }
+
+    return result;
+  }, [classes, searchQuery, subjectFilter]);
+
+  const subjects = useMemo(() => {
+    const unique = new Set(classes.map((c) => c.subject));
+    return Array.from(unique);
+  }, [classes]);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">کلاس‌های آنلاین</h1>
+          <p className="text-slate-500 text-sm mt-1">مدیریت کلاس‌های ویدئویی آنلاین</p>
+        </div>
+        <Button icon={<Plus size={18} />} onClick={() => router.push('/admin/classes/new')}>
+          ایجاد کلاس جدید
+        </Button>
+      </div>
+
+      {/* فیلترها و جستجو */}
+      <Card>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="relative">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            <Input
+              placeholder="جستجو..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pr-10"
+            />
+          </div>
+          <div>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as ClassStatus | 'all')}
+              className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="all">همه وضعیت‌ها</option>
+              <option value="scheduled">برنامه‌ریزی شده</option>
+              <option value="ongoing">در حال برگزاری</option>
+              <option value="finished">پایان یافته</option>
+            </select>
+          </div>
+          <div>
+            <select
+              value={subjectFilter}
+              onChange={(e) => setSubjectFilter(e.target.value)}
+              className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="all">همه دروس</option>
+              {subjects.map((subject) => (
+                <option key={subject} value={subject}>
+                  {subject}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </Card>
+
+      {/* کارت‌های کلاس‌ها */}
+      <Card>
+        {isLoading ? (
+          <div className="p-8 text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+            <p className="text-slate-600">در حال بارگذاری...</p>
+          </div>
+        ) : filteredClasses.length === 0 ? (
+          <div className="p-8 text-center text-slate-500">
+            <p>کلاسی یافت نشد</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3">
+            {filteredClasses.map((classItem) => {
+              const timeInfo = getTimeInfo(classItem);
+
+              // Card background based on status
+              const cardBgClass =
+                classItem.status === 'ongoing'
+                  ? 'bg-emerald-50 border-emerald-100'
+                  : classItem.status === 'scheduled'
+                  ? 'bg-blue-50 border-blue-100'
+                  : 'bg-slate-50 border-slate-100';
+
+              return (
+                <div
+                  key={classItem.id}
+                  className={`flex flex-col md:flex-row md:items-center md:justify-between gap-3 p-4 rounded-xl border transition-all hover:shadow-md ${cardBgClass}`}
+                >
+                  {/* Left Section: Action Button and Class Info */}
+                  <div className="flex items-center gap-3 flex-1">
+                    <Button
+                      size="sm"
+                      variant={classItem.status === 'ongoing' ? 'primary' : 'outline'}
+                      icon={<Video size={14} />}
+                      onClick={() => router.push(`/admin/classes/${classItem.id}`)}
+                    >
+                      {classItem.status === 'ongoing' ? 'ورود' : 'شروع'}
+                    </Button>
+                    <div className="flex-1">
+                      <p className="font-bold text-slate-800 text-sm md:text-base">{classItem.name}</p>
+                      <p className="text-xs text-slate-500 mt-1">{classItem.subject}</p>
+                    </div>
+                  </div>
+
+                  {/* Right Section: Time Info, Status, and Actions */}
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <div className="flex items-center gap-2 text-xs text-slate-600">
+                      <div className="bg-white/60 border border-white/70 rounded-lg px-3 py-2 shadow-sm">
+                        <span className="text-slate-500">کل</span> •{' '}
+                        <span className="font-bold">{timeInfo.total}</span>
+                      </div>
+                      {timeInfo.remaining && (
+                        <div className="bg-white/60 border border-white/70 rounded-lg px-3 py-2 shadow-sm">
+                          <span className="text-slate-500">باقی‌مانده</span> •{' '}
+                          <span className="font-bold text-emerald-600">{timeInfo.remaining}</span>
+                        </div>
+                      )}
+                    </div>
+                    {getStatusBadge(classItem.status)}
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={<Eye size={14} />}
+                        onClick={() => router.push(`/admin/classes/${classItem.id}/recordings`)}
+                      >
+                        <span className="hidden md:inline">رکوردها</span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={<Trash2 size={14} />}
+                        onClick={() => handleDelete(classItem.id)}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <span className="hidden md:inline">حذف</span>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

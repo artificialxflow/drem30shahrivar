@@ -1,0 +1,365 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { Card, Badge, Table, Button, Modal, Column, Input } from '@/components/UIComponents';
+import { TrendingUp, Award, Calendar, Sparkles, BrainCircuit, Filter, UserPlus } from 'lucide-react';
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+
+interface Child {
+  id: string;
+  phone: string;
+  name: string | null;
+  role: string;
+  linkedAt: string;
+}
+
+interface ChildStats {
+  chartData: { name: string; score: number }[];
+  exams: { id: number; title: string; date: string; score: number; status: string }[];
+  attendance: { label: string; value: string; status: string }[];
+  upcoming: { title: string; date: string; status: string }[];
+  stats: { averageScore: number; rank: string; examsCount: number };
+}
+
+export default function ParentDashboardPage() {
+  const [children, setChildren] = useState<Child[]>([]);
+  const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
+  const [childStats, setChildStats] = useState<ChildStats | null>(null);
+  const [loadingChildren, setLoadingChildren] = useState(true);
+  const [loadingStats, setLoadingStats] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [showAnalysis, setShowAnalysis] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState('');
+  const [range, setRange] = useState<'month' | 'quarter' | 'year'>('month');
+  const [showAddChild, setShowAddChild] = useState(false);
+  const [addChildPhone, setAddChildPhone] = useState('');
+  const [addChildError, setAddChildError] = useState('');
+  const [addingChild, setAddingChild] = useState(false);
+
+  useEffect(() => {
+    const fetchChildren = async () => {
+      try {
+        const res = await fetch('/api/parent/children', { credentials: 'include' });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          setChildren(data.children || []);
+          if (data.children?.length > 0 && !selectedChildId) {
+            setSelectedChildId(data.children[0].id);
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching children:', err);
+      } finally {
+        setLoadingChildren(false);
+      }
+    };
+    fetchChildren();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedChildId) {
+      setChildStats(null);
+      return;
+    }
+    const fetchStats = async () => {
+      setLoadingStats(true);
+      try {
+        const res = await fetch(`/api/parent/child/${selectedChildId}/stats`, { credentials: 'include' });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          setChildStats({
+            chartData: data.chartData || [],
+            exams: data.exams || [],
+            attendance: data.attendance || [],
+            upcoming: data.upcoming || [],
+            stats: data.stats || { averageScore: 0, rank: '-', examsCount: 0 },
+          });
+        }
+      } catch (err) {
+        console.error('Error fetching child stats:', err);
+      } finally {
+        setLoadingStats(false);
+      }
+    };
+    fetchStats();
+  }, [selectedChildId]);
+
+  const chartData = range === 'month'
+    ? (childStats?.chartData || [])
+    : range === 'quarter'
+      ? (childStats?.chartData?.length
+          ? [{ name: 'فصل ۱', score: childStats.chartData.reduce((a, b) => a + b.score, 0) / (childStats.chartData.length || 1) }]
+          : [])
+      : (childStats?.chartData?.length
+          ? [{ name: 'سال', score: childStats.chartData.reduce((a, b) => a + b.score, 0) / (childStats.chartData.length || 1) }]
+          : []);
+
+  const exams = childStats?.exams || [];
+  const attendance = childStats?.attendance || [];
+  const upcoming = childStats?.upcoming || [];
+
+  const examColumns: Column<{ id: number; title: string; date: string; score: number; status: string }>[] = [
+    { header: 'نام آزمون', accessor: 'title' },
+    { header: 'تاریخ', accessor: 'date' },
+    {
+      header: 'نمره',
+      accessor: (item) => (
+        <span className={`font-bold ${item.score < 12 ? 'text-red-600' : 'text-green-600'}`}>{item.score}</span>
+      ),
+    },
+    {
+      header: 'وضعیت',
+      accessor: (item) => (
+        <Badge variant={item.score < 12 ? 'warning' : 'success'}>
+          {item.score < 12 ? 'نیازمند تلاش' : 'خیلی خوب'}
+        </Badge>
+      ),
+    },
+  ];
+
+  const handleAddChild = async () => {
+    setAddChildError('');
+    if (!addChildPhone.trim()) {
+      setAddChildError('شماره موبایل الزامی است');
+      return;
+    }
+    setAddingChild(true);
+    try {
+      const res = await fetch('/api/parent/children', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ childPhone: addChildPhone.trim() }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setChildren((prev) => [...prev, { id: data.child.id, phone: data.child.phone, name: data.child.name, role: 'student', linkedAt: new Date().toISOString() }]);
+        setSelectedChildId(data.child.id);
+        setShowAddChild(false);
+        setAddChildPhone('');
+      } else {
+        setAddChildError(data.error || 'خطا در افزودن فرزند');
+      }
+    } catch (err) {
+      setAddChildError('خطا در ارتباط با سرور');
+    } finally {
+      setAddingChild(false);
+    }
+  };
+
+  const handleAnalyze = async () => {
+    setIsAnalyzing(true);
+    setShowAnalysis(true);
+    setAnalysisResult('');
+    try {
+      const response = await fetch('/api/ai/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ chartData: childStats?.chartData || [], exams: childStats?.exams || [] }),
+      });
+      const data = await response.json();
+      if (response.ok && data.result) {
+        setAnalysisResult(data.result);
+      } else {
+        setAnalysisResult('متاسفانه در برقراری ارتباط با سیستم هوشمند خطایی رخ داد. لطفاً مجدداً تلاش کنید.');
+      }
+    } catch (error) {
+      setAnalysisResult('متاسفانه در برقراری ارتباط با سیستم هوشمند خطایی رخ داد. لطفاً مجدداً تلاش کنید.');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const selectedChild = children.find((c) => c.id === selectedChildId);
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col sm:flex-row justify-between items-end sm:items-center gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">داشبورد والدین</h1>
+          <p className="text-slate-500 mt-1">نمای کلی وضعیت تحصیلی فرزند شما</p>
+        </div>
+        <div className="flex gap-2">
+          {children.length > 0 && (
+            <select
+              value={selectedChildId || ''}
+              onChange={(e) => setSelectedChildId(e.target.value || null)}
+              className="h-10 rounded-lg border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              {children.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name || c.phone}
+                </option>
+              ))}
+            </select>
+          )}
+          <Button variant="outline" size="sm" icon={<UserPlus size={18} />} onClick={() => setShowAddChild(true)}>
+            افزودن فرزند
+          </Button>
+          <Button
+            variant="magic"
+            onClick={handleAnalyze}
+            icon={<Sparkles size={18} />}
+            disabled={isAnalyzing || !selectedChildId}
+          >
+            {isAnalyzing ? 'در حال تحلیل...' : 'تحلیل هوشمند وضعیت'}
+          </Button>
+        </div>
+      </div>
+
+      {loadingChildren ? (
+        <Card><div className="py-12 text-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div></div></Card>
+      ) : children.length === 0 ? (
+        <Card>
+          <div className="text-center py-12">
+            <p className="text-slate-600 mb-4">هنوز فرزندی اضافه نکرده‌اید.</p>
+            <Button icon={<UserPlus size={18} />} onClick={() => setShowAddChild(true)}>افزودن فرزند با شماره موبایل</Button>
+          </div>
+        </Card>
+      ) : loadingStats ? (
+        <Card><div className="py-12 text-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div></div></Card>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card>
+              <div className="flex items-center gap-4">
+                <div className="bg-emerald-100 p-3 rounded-lg">
+                  <TrendingUp className="text-emerald-600" size={24} />
+                </div>
+                <div>
+                  <p className="text-sm text-slate-500">میانگین نمرات</p>
+                  <p className="text-2xl font-bold text-slate-900">{childStats?.stats?.averageScore ?? '-'}</p>
+                </div>
+              </div>
+            </Card>
+            <Card>
+              <div className="flex items-center gap-4">
+                <div className="bg-blue-100 p-3 rounded-lg">
+                  <Award className="text-blue-600" size={24} />
+                </div>
+                <div>
+                  <p className="text-sm text-slate-500">تراز فعلی</p>
+                  <p className="text-2xl font-bold text-slate-900">۶,۸۰۰</p>
+                  <p className="text-xs text-slate-500">رتبه: {childStats?.stats?.rank ?? '-'}</p>
+                </div>
+              </div>
+            </Card>
+            <Card>
+              <div className="flex items-center gap-4">
+                <div className="bg-amber-100 p-3 rounded-lg">
+                  <Calendar className="text-amber-600" size={24} />
+                </div>
+                <div>
+                  <p className="text-sm text-slate-500">آزمون‌های شرکت کرده</p>
+                  <p className="text-2xl font-bold text-slate-900">{childStats?.stats?.examsCount ?? 0}</p>
+                </div>
+              </div>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card>
+              <h2 className="text-lg font-bold text-slate-900 mb-4">حضور و زمان مطالعه</h2>
+              <div className="space-y-3">
+                {attendance.map((item, idx) => (
+                  <div key={idx} className="flex items-center justify-between p-3 rounded-lg border border-slate-100">
+                    <div className="text-sm text-slate-700">{item.label}</div>
+                    <Badge variant={item.status === 'warning' ? 'warning' : item.status === 'info' ? 'info' : 'success'}>
+                      {item.value}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </Card>
+
+            <Card>
+              <h2 className="text-lg font-bold text-slate-900 mb-4">آزمون‌های پیش‌رو</h2>
+              <div className="space-y-3">
+                {upcoming.length > 0 ? (
+                  upcoming.map((item, idx) => (
+                    <div key={idx} className="flex items-center justify-between p-3 rounded-lg border border-slate-100">
+                      <div>
+                        <p className="font-bold text-slate-800">{item.title}</p>
+                        <p className="text-xs text-slate-500 mt-1">{item.date}</p>
+                      </div>
+                      <Badge variant="neutral">{item.status}</Badge>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-slate-500 text-sm">آزمون پیش‌رویی ثبت نشده است</p>
+                )}
+              </div>
+            </Card>
+          </div>
+
+          <Card>
+            <h2 className="text-lg font-bold text-slate-900 mb-6">روند پیشرفت ماهانه</h2>
+            <div className="flex gap-2 mb-4">
+              <Button size="sm" variant={range === 'month' ? 'primary' : 'outline'} onClick={() => setRange('month')} icon={<Filter size={14} />}>ماهانه</Button>
+              <Button size="sm" variant={range === 'quarter' ? 'primary' : 'outline'} onClick={() => setRange('quarter')} icon={<Filter size={14} />}>فصلی</Button>
+              <Button size="sm" variant={range === 'year' ? 'primary' : 'outline'} onClick={() => setRange('year')} icon={<Filter size={14} />}>سالانه</Button>
+            </div>
+            <ResponsiveContainer width="100%" height={300}>
+              {chartData.length > 0 ? (
+                <LineChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="name" />
+                  <YAxis />
+                  <Tooltip />
+                  <Line type="monotone" dataKey="score" stroke="#2563eb" strokeWidth={2} />
+                </LineChart>
+              ) : (
+                <div className="flex items-center justify-center h-[300px] text-slate-500">داده‌ای برای نمایش وجود ندارد</div>
+              )}
+            </ResponsiveContainer>
+          </Card>
+
+          <Card>
+            <h2 className="text-lg font-bold text-slate-900 mb-6">آخرین آزمون‌ها</h2>
+            {exams.length > 0 ? (
+              <Table data={exams} columns={examColumns} />
+            ) : (
+              <p className="text-slate-500 py-4">آزمونی ثبت نشده است</p>
+            )}
+          </Card>
+        </>
+      )}
+
+      <Modal isOpen={showAddChild} onClose={() => { setShowAddChild(false); setAddChildError(''); setAddChildPhone(''); }} title="افزودن فرزند">
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">شماره موبایل دانش‌آموز (فرزند شما) را وارد کنید. او باید قبلاً با همین شماره در اپ ثبت‌نام کرده باشد.</p>
+          <Input
+            placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+            value={addChildPhone}
+            onChange={(e) => setAddChildPhone(e.target.value)}
+            dir="ltr"
+          />
+          {addChildError && <p className="text-sm text-red-600">{addChildError}</p>}
+          <Button onClick={handleAddChild} disabled={addingChild} className="w-full">
+            {addingChild ? 'در حال افزودن...' : 'افزودن'}
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal isOpen={showAnalysis} onClose={() => setShowAnalysis(false)} title="تحلیل هوشمند وضعیت تحصیلی">
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 bg-indigo-50 p-4 rounded-xl text-indigo-700">
+            <BrainCircuit size={32} className="shrink-0 animate-pulse" />
+            <p className="text-sm font-medium">این تحلیل توسط هوش مصنوعی بر اساس داده‌های اخیر فرزند شما تولید شده است.</p>
+          </div>
+          <div className="min-h-[200px] text-slate-700 leading-relaxed whitespace-pre-line">
+            {analysisResult ? (
+              analysisResult
+            ) : (
+              <div className="flex flex-col items-center justify-center h-48 space-y-4">
+                <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
+                <p className="text-slate-500 text-sm">در حال بررسی داده‌ها و تولید گزارش...</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

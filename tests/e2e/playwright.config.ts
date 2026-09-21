@@ -1,0 +1,45 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const baseURL = process.env.BASE_URL || 'http://localhost:3000';
+
+export default defineConfig({
+  testDir: './',
+  fullyParallel: false,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  workers: 1,
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: '../results/e2e-report', open: 'never' }],
+    ['json', { outputFile: '../results/e2e-results.json' }],
+  ],
+  timeout: 15000,
+  use: {
+    baseURL,
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+    locale: 'fa-IR',
+  },
+  projects: [
+    { name: 'login', testMatch: /login\.spec\.ts/ },
+    {
+      name: 'admin',
+      use: { ...devices['Desktop Chrome'], storageState: '.auth/admin.json' },
+      dependencies: ['login'],
+      testMatch: /admin\.spec\.ts/,
+    },
+    {
+      name: 'student',
+      use: { ...devices['Desktop Chrome'], storageState: '.auth/student.json' },
+      dependencies: ['login'],
+      testMatch: /student\.spec\.ts/,
+    },
+    {
+      name: 'parent',
+      use: { ...devices['Desktop Chrome'], storageState: '.auth/parent.json' },
+      dependencies: ['login'],
+      testMatch: /parent\.spec\.ts/,
+    },
+  ],
+  globalSetup: './auth.setup.ts',
+});

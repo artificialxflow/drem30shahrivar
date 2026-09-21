@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String    @id @default(cuid())
+  phone       String    @unique @db.VarChar(11)
+  name        String?   @db.VarChar(255)
+  isVerified  Boolean   @default(false)
+  role        String    @default("student") @db.VarChar(50)
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  classes          Class[]          @relation("TeacherClasses")
+  enrollments      ClassEnrollment[]
+  parentChildren   ParentChild[]    @relation("ParentChildren")
+  childParents     ParentChild[]    @relation("ChildParents")
+  examResults      ExamResult[]
+  topicProgress    TopicProgress[]
+
+  @@index([role])
+  @@map("users")
+}
+
+model OTP {
+  id        String   @id @default(cuid())
+  phone     String   @db.VarChar(11)
+  code      String   @db.VarChar(5)
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([phone, code])
+  @@index([expiresAt])
+  @@map("otps")
+}
+
+model Class {
+  id                  String    @id @default(cuid())
+  name                String    @db.VarChar(255)
+  subject             String    @db.VarChar(100)
+  date                String    @db.VarChar(20) // Persian date format
+  time                String    @db.VarChar(10) // HH:MM format
+  maxParticipants     Int       @default(30)
+  currentParticipants Int       @default(0)
+  status              String    @default("scheduled") @db.VarChar(20) // scheduled, ongoing, finished
+  roomName            String    @unique @db.VarChar(255)
+  roomUrl             String?   @db.Text
+  enableRecording     Boolean   @default(true)
+  duration            Int? // Duration in minutes
+  startTime           DateTime?
+  endTime             DateTime?
+  teacherId           String
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  teacher      User              @relation("TeacherClasses", fields: [teacherId], references: [id], onDelete: Cascade)
+  recordings   ClassRecording[]
+  enrollments  ClassEnrollment[]
+  exams        Exam[]
+
+  @@index([status])
+  @@index([teacherId])
+  @@index([roomName])
+  @@map("classes")
+}
+
+model ClassEnrollment {
+  id         String   @id @default(cuid())
+  classId    String
+  studentId  String
+  enrolledAt DateTime @default(now())
+
+  class   Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+  student User  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, studentId])
+  @@index([classId])
+  @@index([studentId])
+  @@map("class_enrollments")
+}
+
+model ParentChild {
+  id        String   @id @default(cuid())
+  parentId  String
+  childId   String
+  createdAt DateTime @default(now())
+
+  parent User @relation("ParentChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  child  User @relation("ChildParents", fields: [childId], references: [id], onDelete: Cascade)
+
+  @@unique([parentId, childId])
+  @@index([parentId])
+  @@index([childId])
+  @@map("parent_children")
+}
+
+model ClassRecording {
+  id             String   @id @default(cuid())
+  classId        String
+  filePath       String   @db.Text
+  fileName       String   @db.VarChar(255)
+  fileSize       BigInt // File size in bytes
+  duration       Int // Duration in seconds
+  pausedDuration Int      @default(0) // Total paused time in seconds
+  status         String   @default("completed") @db.VarChar(20) // completed, processing, failed
+  recordingType  String   @default("local") @db.VarChar(20) // local, cloud
+  createdAt      DateTime @default(now())
+
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@index([classId])
+  @@index([createdAt])
+  @@map("class_recordings")
+}
+
+model Exam {
+  id          String   @id @default(cuid())
+  classId     String
+  title       String   @db.VarChar(255)
+  examDate    DateTime
+  maxScore    Int      @default(20)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  class       Class         @relation(fields: [classId], references: [id], onDelete: Cascade)
+  results     ExamResult[]
+
+  @@index([classId])
+  @@index([examDate])
+  @@map("exams")
+}
+
+model ExamResult {
+  id         String   @id @default(cuid())
+  examId      String
+  studentId   String
+  score       Float
+  status      String   @default("completed") @db.VarChar(20)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  exam        Exam  @relation(fields: [examId], references: [id], onDelete: Cascade)
+  student     User  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([examId, studentId])
+  @@index([studentId])
+  @@map("exam_results")
+}
+
+model TopicProgress {
+  id              String   @id @default(cuid())
+  studentId       String
+  subject         String   @db.VarChar(100)
+  topicTitle      String   @db.VarChar(255)
+  progressPercent Int      @default(0)
+  status          String   @default("in-progress") @db.VarChar(20)
+  score           Float?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  student         User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, subject])
+  @@map("topic_progress")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String   @db.VarChar(100)
+  entityType String   @db.VarChar(50)
+  entityId   String   @db.VarChar(100)
+  payload    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@map("admin_audit_logs")
+}
+
+model CurriculumItem {
+  id        String   @id @default(cuid())
+  parentId  String?
+  type      String   @db.VarChar(20) // grade, subject, chapter
+  title     String   @db.VarChar(255)
+  gradeKey  String?  @db.VarChar(50)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([type, gradeKey])
+  @@index([parentId])
+  @@map("curriculum_items")
+}
+
+model ScheduleEvent {
+  id          String   @id @default(cuid())
+  title       String   @db.VarChar(255)
+  classGroup  String?  @db.VarChar(100)
+  startAt     DateTime
+  endAt       DateTime
+  status      String   @default("scheduled") @db.VarChar(20)
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([startAt, endAt])
+  @@index([createdById])
+  @@map("schedule_events")
+}
+
+model ManagedExam {
+  id              String   @id @default(cuid())
+  title           String   @db.VarChar(255)
+  audience        String   @db.VarChar(100)
+  startAt         DateTime
+  endAt           DateTime
+  questionPdfName String?
+  answerPdfName   String?
+  answerKey       String?  @db.Text
+  status          String   @default("scheduled") @db.VarChar(20)
+  createdById     String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([startAt, endAt])
+  @@index([createdById])
+  @@map("managed_exams")
+}

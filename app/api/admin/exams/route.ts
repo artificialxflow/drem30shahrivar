@@ -1,0 +1,36 @@
+import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { getUserFromJWT } from '@/lib/auth';
+
+export async function GET(request: NextRequest) {
+  const user = await getUserFromJWT(request);
+  if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
+  const exams = await prisma.managedExam.findMany({ orderBy: { createdAt: 'desc' } });
+  return NextResponse.json({ success: true, exams });
+}
+
+export async function POST(request: NextRequest) {
+  const user = await getUserFromJWT(request);
+  if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
+  const body = await request.json();
+  const title = String(body.title || '').trim();
+  const audience = String(body.audience || '').trim();
+  const startAt = body.startAt ? new Date(body.startAt) : null;
+  const endAt = body.endAt ? new Date(body.endAt) : null;
+  if (!title || !audience || !startAt || !endAt || Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime())) {
+    return NextResponse.json({ error: 'ورودی نامعتبر است' }, { status: 400 });
+  }
+  const exam = await prisma.managedExam.create({
+    data: {
+      title,
+      audience,
+      startAt,
+      endAt,
+      questionPdfName: body.questionPdfName ? String(body.questionPdfName) : null,
+      answerPdfName: body.answerPdfName ? String(body.answerPdfName) : null,
+      answerKey: body.answerKey ? String(body.answerKey) : null,
+      createdById: user.id,
+    },
+  });
+  return NextResponse.json({ success: true, exam }, { status: 201 });
+}
