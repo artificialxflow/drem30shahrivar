@@ -13,18 +13,23 @@ import {
   InstagramExportError,
   validateTimeRange,
 } from '@/lib/video/instagramExport';
-import { log } from '@/lib/logger';
+import { getUploadBaseDir } from '@/lib/upload/baseDir';
 
 export const maxDuration = 300;
 
 function resolveRecordingPath(filePath: string, classId: string, fileName: string): string | null {
   const candidatePaths: string[] = [filePath];
-  const uploadBaseDir = process.env.UPLOAD_BASE_DIR;
+  const uploadBaseDir = getUploadBaseDir();
   if (uploadBaseDir) {
     const recomputedPath = join(uploadBaseDir, 'recordings', classId, fileName);
     if (!candidatePaths.includes(recomputedPath)) {
       candidatePaths.push(recomputedPath);
     }
+  }
+  const rawEnv = process.env.UPLOAD_BASE_DIR?.trim();
+  if (rawEnv) {
+    const asWritten = join(rawEnv, 'recordings', classId, fileName);
+    if (!candidatePaths.includes(asWritten)) candidatePaths.push(asWritten);
   }
   return candidatePaths.find((p) => existsSync(p)) ?? null;
 }

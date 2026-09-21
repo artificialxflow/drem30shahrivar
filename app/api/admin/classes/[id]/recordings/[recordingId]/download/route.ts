@@ -4,6 +4,7 @@ import { getUserFromJWT } from '@/lib/auth';
 import { readFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { join } from 'path';
+import { getUploadBaseDir } from '@/lib/upload/baseDir';
 
 export async function GET(
   request: NextRequest,
@@ -39,7 +40,7 @@ export async function GET(
 
     // بررسی وجود فایل با مسیر ثبت شده یا مسیر پایه‌ی جدید
     const candidatePaths: string[] = [recording.filePath];
-    const uploadBaseDir = process.env.UPLOAD_BASE_DIR;
+    const uploadBaseDir = getUploadBaseDir();
     if (uploadBaseDir) {
       const recomputedPath = join(uploadBaseDir, 'recordings', id, recording.fileName);
       if (!candidatePaths.includes(recomputedPath)) {

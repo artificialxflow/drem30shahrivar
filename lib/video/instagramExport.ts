@@ -1,8 +1,9 @@
 import { spawn } from 'child_process';
+import { chmodSync, existsSync } from 'fs';
 import { mkdtemp, rm } from 'fs/promises';
 import { tmpdir } from 'os';
+import { createRequire } from 'module';
 import { dirname, join } from 'path';
-import ffmpegStatic from 'ffmpeg-static';
 import { log } from '@/lib/logger';
 
 export type InstagramFormat = 'reels' | 'story' | 'feed';
@@ -36,14 +37,58 @@ export class InstagramExportError extends Error {
   }
 }
 
-export function resolveFfmpegPath(): string {
+function tryChmod(bin: string) {
+  if (process.platform === 'win32') return;
+  try {
+    chmodSync(bin, 0o755);
+  } catch {
+    /* ignore */
+  }
+}
+
+function collectFfmpegCandidates(): string[] {
+  const names = process.platform === 'win32' ? ['ffmpeg.exe', 'ffmpeg'] : ['ffmpeg'];
+  const list: string[] = [];
   const fromEnv = process.env.FFMPEG_PATH?.trim();
-  if (fromEnv) return fromEnv;
-  if (ffmpegStatic) return ffmpegStatic;
-  throw new InstagramExportError(
-    'ffmpeg در دسترس نیست. بسته ffmpeg-static را نصب کنید یا FFMPEG_PATH را تنظیم کنید.',
-    500
-  );
+  if (fromEnv) list.push(fromEnv);
+
+  try {
+    const require = createRequire(__filename);
+    const fromPkg = require('ffmpeg-static') as string | null;
+    if (fromPkg) list.push(fromPkg);
+  } catch {
+    /* package not resolvable from bundle */
+  }
+
+  for (const name of names) {
+    list.push(join(process.cwd(), 'node_modules', 'ffmpeg-static', name));
+  }
+  list.push('/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg');
+
+  const seen = new Set<string>();
+  const existing: string[] = [];
+  for (const candidate of list) {
+    if (!candidate || seen.has(candidate)) continue;
+    seen.add(candidate);
+    if (existsSync(candidate)) {
+      tryChmod(candidate);
+      existing.push(candidate);
+    }
+  }
+  existing.push('ffmpeg');
+  return existing;
+}
+
+export function resolveFfmpegPath(): string {
+  const candidates = collectFfmpegCandidates();
+  const bin = candidates[0];
+  if (!bin) {
+    throw new InstagramExportError(
+      'ffmpeg در دسترس نیست. بسته ffmpeg-static را نصب کنید یا FFMPEG_PATH را تنظیم کنید.',
+      500
+    );
+  }
+  return bin;
 }
 
 function buildFilter(format: InstagramFormat, framing: InstagramFraming): string {
@@ -109,32 +154,59 @@ export function validateTimeRange(
 }
 
 function runFfmpeg(args: string[]): Promise<void> {
-  const bin = resolveFfmpegPath();
-  return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { windowsHide: true });
-    let stderr = '';
-    child.stderr.on('data', (chunk) => {
-      stderr += chunk.toString();
-      if (stderr.length > 8000) stderr = stderr.slice(-4000);
+  const bins = collectFfmpegCandidates();
+  if (bins.length === 0) {
+    return Promise.reject(
+      new InstagramExportError(
+        'ffmpeg در دسترس نیست. بسته ffmpeg-static را نصب کنید یا FFMPEG_PATH را تنظیم کنید.',
+        500
+      )
+    );
+  }
+
+  const spawnOnce = (bin: string) =>
+    new Promise<void>((resolve, reject) => {
+      const child = spawn(bin, args, { windowsHide: true });
+      let stderr = '';
+      child.stderr.on('data', (chunk) => {
+        stderr += chunk.toString();
+        if (stderr.length > 8000) stderr = stderr.slice(-4000);
+      });
+      child.on('error', (err) => {
+        reject(
+          new InstagramExportError(
+            err.message.includes('ENOENT')
+              ? 'ffmpeg در دسترس نیست.'
+              : `خطا در اجرای ffmpeg: ${err.message}`,
+            500
+          )
+        );
+      });
+      child.on('close', (code) => {
+        if (code === 0) {
+          resolve();
+          return;
+        }
+        reject(new InstagramExportError(`تبدیل ویدئو ناموفق بود. ${stderr.slice(-500)}`, 500));
+      });
     });
-    child.on('error', (err) => {
-      reject(
-        new InstagramExportError(
-          err.message.includes('ENOENT')
-            ? 'ffmpeg در دسترس نیست.'
-            : `خطا در اجرای ffmpeg: ${err.message}`,
-          500
-        )
-      );
-    });
-    child.on('close', (code) => {
-      if (code === 0) {
-        resolve();
+
+  return (async () => {
+    let lastEnoent: unknown;
+    for (const bin of bins) {
+      try {
+        log('info', 'instagram ffmpeg spawn', { bin });
+        await spawnOnce(bin);
         return;
+      } catch (err) {
+        const isMissing =
+          err instanceof InstagramExportError && err.message.includes('در دسترس نیست');
+        if (!isMissing) throw err;
+        lastEnoent = err;
       }
-      reject(new InstagramExportError(`تبدیل ویدئو ناموفق بود. ${stderr.slice(-500)}`, 500));
-    });
-  });
+    }
+    throw lastEnoent;
+  })();
 }
 
 export async function exportInstagramMp4(options: {

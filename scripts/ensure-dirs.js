@@ -6,7 +6,15 @@
 const fs = require('fs');
 const path = require('path');
 
-const baseDir = process.env.UPLOAD_BASE_DIR || path.join(process.cwd(), 'uploads');
+function looksLikeWindowsPath(value) {
+  return /^[A-Za-z]:[\\/]/.test(value) || (value && value.includes('\\'));
+}
+
+const envDir = process.env.UPLOAD_BASE_DIR;
+const baseDir =
+  envDir && process.platform !== 'win32' && looksLikeWindowsPath(envDir)
+    ? path.join(process.cwd(), 'uploads')
+    : envDir || path.join(process.cwd(), 'uploads');
 const recordingsDir = path.join(baseDir, 'recordings');
 
 console.log('[Debug][H2-H3] ensure-dirs resolved', {

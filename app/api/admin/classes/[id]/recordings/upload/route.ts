@@ -5,6 +5,7 @@ import { writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { existsSync } from 'fs';
 import { getUniqueRecordingFileName } from '@/lib/upload/recordingFileName';
+import { getUploadBaseDir } from '@/lib/upload/baseDir';
 
 export async function POST(
   request: NextRequest,
@@ -65,7 +66,7 @@ export async function POST(
       );
     }
 
-    const UPLOAD_BASE_DIR = process.env.UPLOAD_BASE_DIR;
+    const UPLOAD_BASE_DIR = getUploadBaseDir();
     if (!UPLOAD_BASE_DIR) {
       return NextResponse.json(
         { error: 'مسیر ذخیره‌سازی تنظیم نشده است' },
