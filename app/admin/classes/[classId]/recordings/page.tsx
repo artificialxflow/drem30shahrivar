@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, Button, Badge } from '@/components/UIComponents';
+import { InstagramExportModal } from '@/components/video/InstagramExportModal';
 import { pollInstagramJob } from '@/components/video/instagramJobPoll';
 import { ArrowRight, Download, Instagram, Trash2, Video } from 'lucide-react';
 
