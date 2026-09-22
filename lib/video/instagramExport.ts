@@ -99,7 +99,8 @@ function even(n: number): number {
 function buildFilter(
   format: InstagramFormat,
   framing: InstagramFraming,
-  quality: InstagramQuality
+  quality: InstagramQuality,
+  durationSec: number
 ): string {
   const full = INSTAGRAM_FORMAT_SIZE[format];
   const w = quality === 'fast' ? even(full.w * 2 / 3) : full.w;
@@ -132,15 +133,16 @@ function buildFilter(
     const camY = even(h * 0.56);
     const logoX = even(w * 0.66);
     const logoY = even(h * 0.66);
+    const dur = Math.max(durationSec, 0.1);
     return (
-      `color=c=0x0f172a:s=${w}x${h}[bg];` +
+      `color=c=0x0f172a:s=${w}x${h}:d=${dur}:r=25[bg];` +
       `[0:v]split=3[srcb][srcc][srcl];` +
       `[srcb]crop=iw*3/4:ih:0:0,scale=${w}:${boardH}:force_original_aspect_ratio=decrease[bv];` +
       `[srcc]crop=iw/4:ih*7/12:iw*3/4:0,scale=${camW}:${camH}:force_original_aspect_ratio=decrease[cv];` +
       `[srcl]crop=iw/4:ih*5/12:iw*3/4:ih*7/12,scale=${logoW}:${logoH}:force_original_aspect_ratio=decrease[lv];` +
-      `[bg][bv]overlay=(W-w)/2:24[t1];` +
-      `[t1][cv]overlay=${camX}:${camY}[t2];` +
-      `[t2][lv]overlay=${logoX}:${logoY}[outv]`
+      `[bg][bv]overlay=(W-w)/2:24:shortest=1[t1];` +
+      `[t1][cv]overlay=${camX}:${camY}:shortest=1[t2];` +
+      `[t2][lv]overlay=${logoX}:${logoY}:shortest=1,setsar=1,trim=duration=${dur},setpts=PTS-STARTPTS[outv]`
     );
   }
 
@@ -208,10 +210,18 @@ function runFfmpeg(
     );
   }
 
+  const tIndex = args.indexOf('-t');
+  const clipSec = tIndex >= 0 ? Number(args[tIndex + 1]) || 30 : 30;
+  const maxMs = Math.min(15 * 60 * 1000, Math.max(90_000, clipSec * 8000));
+
   const spawnOnce = (bin: string) =>
     new Promise<void>((resolve, reject) => {
       const child = spawn(bin, args, { windowsHide: true });
       let stderr = '';
+      const killer = setTimeout(() => {
+        child.kill('SIGKILL');
+        reject(new InstagramExportError('تبدیل ویدئو بیش از حد طول کشید و متوقف شد.', 500));
+      }, maxMs);
       child.stderr.on('data', (chunk) => {
         const text = chunk.toString();
         stderr += text;
@@ -220,6 +230,7 @@ function runFfmpeg(
         if (played !== null) onProgress?.(played);
       });
       child.on('error', (err) => {
+        clearTimeout(killer);
         reject(
           new InstagramExportError(
             err.message.includes('ENOENT')
@@ -230,6 +241,7 @@ function runFfmpeg(
         );
       });
       child.on('close', (code) => {
+        clearTimeout(killer);
         if (code === 0) {
           resolve();
           return;
@@ -270,7 +282,7 @@ export async function exportInstagramMp4(options: {
   const outputPath = join(dir, 'instagram.mp4');
   const preset = options.quality === 'fast' ? 'ultrafast' : 'veryfast';
   const crf = options.quality === 'fast' ? '30' : '23';
-  const filter = buildFilter(options.format, options.framing, options.quality);
+  const filter = buildFilter(options.format, options.framing, options.quality, options.durationSec);
   const report = (playedSec: number) => {
     const pct = Math.max(1, Math.min(99, Math.round((playedSec / Math.max(options.durationSec, 0.1)) * 100)));
     options.onProgress?.(pct);
@@ -302,6 +314,7 @@ export async function exportInstagramMp4(options: {
     crf,
     '-pix_fmt',
     'yuv420p',
+    '-shortest',
     '-movflags',
     '+faststart',
   ];
