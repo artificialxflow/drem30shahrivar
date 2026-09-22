@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   serverExternalPackages: ["ffmpeg-static"],
   outputFileTracingIncludes: {
-    "/api/**": ["./node_modules/ffmpeg-static/**"],
+    "/api/**": ["./node_modules/ffmpeg-static/**", "./app/fonts/**"],
   },
 };
 

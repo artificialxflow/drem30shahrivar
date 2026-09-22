@@ -184,19 +184,18 @@ function buildFilter(
 
   if (framing === 'stack') {
     const boardTop = 8;
-    const gap = 12;
-    const camW = even(w * 0.55);
-    const camH = even(h * 0.38);
-    const logoW = even(w * 0.28);
-    const logoH = even(h * 0.2);
-    const titleH = 52;
-    const bottomPad = 20;
-    const stackH = camH + gap + titleH + gap + logoH + bottomPad;
-    const boardH = even(Math.max(h * 0.32, h - boardTop - gap - stackH));
+    const gap = 8;
+    const bottomH = even(h * 0.28);
+    const titleH = 40;
+    const logoH = even(h * 0.08);
+    const camW = even(w * 0.72);
+    const logoW = even(w * 0.22);
+    const camH = even(Math.max(80, bottomH - titleH - logoH - gap * 3 - 12));
+    const boardH = even(h - boardTop - gap - bottomH);
     const camY = even(boardTop + boardH + gap);
     const camX = even((w - camW) / 2);
-    const titleY = camY + camH + 10;
-    const logoY = even(titleY + titleH);
+    const titleY = camY + camH + 6;
+    const logoY = even(titleY + titleH + 4);
     const logoX = even((w - logoW) / 2);
     const dur = Math.max(durationSec, 0.1);
     const titleOverlay = hasTitlePng
@@ -206,7 +205,7 @@ function buildFilter(
       `color=c=0x0f172a:s=${w}x${h}:d=${dur}:r=25[bg];` +
       `[0:v]split=3[srcb][srcc][srcl];` +
       `[srcb]crop=iw*3/4:ih:0:0,scale=${w}:${boardH}:force_original_aspect_ratio=increase,crop=${w}:${boardH}[bv];` +
-      `[srcc]crop=iw/4:ih*7/12:iw*3/4:0,scale=${camW}:${camH}:force_original_aspect_ratio=decrease[cv];` +
+      `[srcc]crop=iw/4:ih*7/12:iw*3/4:0,hflip,scale=${camW}:${camH}:force_original_aspect_ratio=decrease[cv];` +
       `[srcl]crop=iw/4:ih*5/12:iw*3/4:ih*7/12,scale=${logoW}:${logoH}:force_original_aspect_ratio=decrease[lv];` +
       `[bg][bv]overlay=(W-w)/2:${boardTop}:shortest=1[t1];` +
       `[t1][cv]overlay=${camX}:${camY}:shortest=1[t2];` +
@@ -356,7 +355,7 @@ export async function exportInstagramMp4(options: {
   const titlePath = join(dir, 'title.png');
   const hasTitlePng =
     options.framing === 'stack'
-      ? await writeTitlePng(titlePath, options.classTitle || '', frameW, 52)
+      ? await writeTitlePng(titlePath, options.classTitle || '', frameW, 40)
       : false;
   const filter = buildFilter(
     options.format,
