@@ -125,14 +125,14 @@ function buildFilter(
 
   if (framing === 'stack') {
     const boardTop = 4;
-    const gap = 0;
-    const lift = even(h * 0.035);
+    const lift = even(h * 0.016);
+    const boardGap = even(h * 0.012);
     const bottomH = even(h * 0.28);
     const titleH = 40;
     const rowH = even(bottomH - titleH - 8);
     const camW = even(w * 0.54);
-    const boardH = even(h - boardTop - bottomH);
-    const camY = even(Math.max(boardTop, boardTop + boardH - lift));
+    const camY = even(h - bottomH - lift);
+    const boardH = even(Math.max(80, camY - boardTop - boardGap));
     const camX = 24;
     const remainingW = Math.max(w - camX - camW, 2);
     const slot = Math.min(remainingW, rowH);
@@ -142,7 +142,7 @@ function buildFilter(
     const logoH = logoSize;
     const logoX = even(camX + camW + (remainingW - logoSize) / 2);
     const logoY = even(camY + (rowH - logoSize) / 2);
-    const titleY = even(camY + rowH + 4);
+    const titleY = even(camY + rowH + 16);
     const dur = Math.max(durationSec, 0.1);
     return (
       `color=c=0x0f172a:s=${w}x${h}:d=${dur}:r=25[bg];` +
