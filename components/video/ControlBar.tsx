@@ -56,7 +56,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
     return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
   };
   return (
-    <header className="h-14 px-4 border-b border-gray-200 bg-white flex items-center justify-between z-20 shadow-sm" dir="rtl">
+    <header className="h-14 px-2 md:px-4 border-b border-gray-200 bg-white flex items-center justify-between z-20 shadow-sm overflow-x-auto" dir="rtl">
       {/* دکمه‌های کنترلی در سمت راست در حالت RTL */}
       <div className="flex items-center gap-2 order-first">
         {/* Record Button */}

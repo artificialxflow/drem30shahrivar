@@ -1,6 +1,8 @@
 import { randomUUID } from 'crypto';
+import { persistInstagramExport } from '@/lib/video/instagramStore';
 import { log } from '@/lib/logger';
 import {
+  cleanupExportFile,
   exportInstagramMp4,
   INSTAGRAM_FORMAT_SIZE,
   InstagramExportError,
@@ -95,10 +97,21 @@ async function runNext() {
         patch(jobId, { progress: percent, status: 'running', message: `در حال تبدیل… ${percent}٪` });
       },
     });
+    const saved = await persistInstagramExport({
+      id: jobId,
+      classId: input.classId,
+      recordingId: input.recordingId,
+      downloadName: job.downloadName,
+      format: input.format,
+      framing: input.framing,
+      quality: input.quality,
+      tempPath: outputPath,
+    });
+    await cleanupExportFile(outputPath);
     patch(jobId, {
       status: 'done',
       progress: 100,
-      outputPath,
+      outputPath: saved.filePath,
       message: 'آمادهٔ دانلود',
     });
     log('info', 'instagram job done', { jobId, recordingId: input.recordingId });

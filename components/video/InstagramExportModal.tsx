@@ -51,7 +51,7 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
   onClose,
 }) => {
   const [format, setFormat] = useState<InstagramFormat>('reels');
-  const [framing, setFraming] = useState<InstagramFraming>('letterbox');
+  const [framing, setFraming] = useState<InstagramFraming>('main-only');
   const [quality, setQuality] = useState<InstagramQuality>('fast');
   const [startInput, setStartInput] = useState('0');
   const [endInput, setEndInput] = useState(String(durationSec || ''));
@@ -139,7 +139,7 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
 
   const handleDownload = () => {
     if (!job || job.status !== 'done') return;
-    window.location.href = `/api/admin/instagram-jobs/${job.id}/download`;
+    window.location.href = `/api/admin/classes/${classId}/instagram-exports/${job.id}/download`;
   };
 
   return (
@@ -180,10 +180,10 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
               onChange={(e) => setFraming(e.target.value as InstagramFraming)}
               disabled={busy}
             >
-              <option value="letterbox">نوار سیاه (پیشنهادی روی سرور)</option>
+              <option value="main-only">فقط تخته (پیشنهادی برای اینستا)</option>
+              <option value="letterbox">نوار سیاه — کل کادر ۱۶:۹</option>
               <option value="center-crop">برش وسط</option>
-              <option value="main-only">فقط تخته</option>
-              <option value="blur-fill">Blur fill (سنگین — ممکن است سرور را از کار بیندازد)</option>
+              <option value="blur-fill">Blur fill (سنگین)</option>
             </select>
           </label>
 

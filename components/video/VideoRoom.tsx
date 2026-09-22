@@ -459,13 +459,12 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ roomId, userId, userName, 
         onClose={handleLeave}
       />
 
-      <main className="flex-1 p-5 flex gap-5 overflow-hidden">
-        {/* Sidebar (سمت راست در حالت RTL) */}
-        <div className="w-80 flex flex-col gap-5 shrink-0">
-          {/* دوربین شما / تصویر معلم — هنگام رکورد از LocalRecorder، وگرنه از WebRTC یا placeholder */}
-          <div className="bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col overflow-hidden">
-            <p className="text-xs font-medium text-slate-500 px-3 py-2 border-b border-gray-100">دوربین شما</p>
-            <div className="h-60 flex flex-col items-center justify-center p-4 overflow-hidden">
+      <main className="flex-1 p-2 md:p-5 flex flex-col md:flex-row gap-2 md:gap-5 overflow-hidden">
+        {/* سایدبار: روی موبایل پایین و فشرده؛ روی دسکتاپ راست */}
+        <div className="order-2 md:order-1 w-full md:w-80 flex flex-row md:flex-col gap-2 md:gap-5 shrink-0 h-24 md:h-auto">
+          <div className="bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col overflow-hidden w-24 md:w-auto shrink-0">
+            <p className="hidden md:block text-xs font-medium text-slate-500 px-3 py-2 border-b border-gray-100">دوربین شما</p>
+            <div className="h-full md:h-60 flex flex-col items-center justify-center p-1 md:p-4 overflow-hidden">
               {localRecorder.isRecording && localRecorder.cameraStream ? (
                 <CameraView key={localRecorder.cameraStream.id} stream={localRecorder.cameraStream} isLocal={true} />
               ) : localStreamHasVideo ? (
@@ -484,7 +483,7 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ roomId, userId, userName, 
 
           {/* اطلاعات جلسه (اختیاری) */}
           {(classNameProp || inviteLink) && (
-            <div className="bg-white border border-gray-200 rounded-xl shadow-sm p-4 flex flex-col gap-2">
+            <div className="hidden md:flex bg-white border border-gray-200 rounded-xl shadow-sm p-4 flex-col gap-2">
               <p className="text-xs font-medium text-slate-500 border-b border-gray-100 pb-2">اطلاعات جلسه</p>
               {classNameProp && <p className="text-sm text-slate-800 truncate" title={classNameProp}>{classNameProp}</p>}
               {inviteLink && (
@@ -502,7 +501,7 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ roomId, userId, userName, 
           )}
 
           {/* Upload Area */}
-          <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-sm p-5 flex flex-col min-h-0">
+          <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-sm p-2 md:p-5 flex flex-col min-h-0 min-w-0">
             <SessionPhotoUpload
               classId={classId}
               hideActions={localRecorder.isRecording}
@@ -512,7 +511,7 @@ export const VideoRoom: React.FC<VideoRoomProps> = ({ roomId, userId, userName, 
         </div>
 
         {/* Main Area — فقط شیر اسکرین یا placeholder؛ تصویر معلم فقط در سایدبار «دوربین شما» */}
-        <div className="flex-1 bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col items-center justify-center relative overflow-hidden">
+        <div className="order-1 md:order-2 flex-1 min-h-0 bg-white border border-gray-200 rounded-xl shadow-sm flex flex-col items-center justify-center relative overflow-hidden">
           {isScreenSharing && webrtcClientRef.current?.getScreenStreamValue() ? (
             <div className="w-full h-full bg-slate-900">
               <ScreenShareView stream={webrtcClientRef.current.getScreenStreamValue() || undefined} />

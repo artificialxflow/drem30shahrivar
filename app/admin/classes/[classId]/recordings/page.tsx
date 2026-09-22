@@ -34,10 +34,19 @@ export default function RecordingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [instagramTarget, setInstagramTarget] = useState<LocalRecording | null>(null);
+  const [igSaved, setIgSaved] = useState<{ id: string; recordingId: string; downloadName: string; framing: string; createdAt: number }[]>([]);
   const [igJobs, setIgJobs] = useState<{ id: string; recordingId: string; status: string; progress: number; message: string }[]>([]);
+
+  const loadSavedInstagram = async () => {
+    if (!classId) return;
+    const res = await fetch(`/api/admin/classes/${classId}/instagram-exports`);
+    const data = await res.json().catch(() => null);
+    if (data?.success) setIgSaved(data.exports || []);
+  };
 
   useEffect(() => {
     loadClassAndRecordings();
+    void loadSavedInstagram();
   }, [classId]);
 
   useEffect(() => {
@@ -78,6 +87,7 @@ export default function RecordingsPage() {
         }
       }
       if (!stopped) setIgJobs(next);
+      if (next.some((j) => j.status === 'done')) void loadSavedInstagram();
       const hasActive = next.some((j) => j.status === 'queued' || j.status === 'running');
       if (!hasActive) stopped = true;
     };
@@ -234,9 +244,36 @@ export default function RecordingsPage() {
         <p className="text-slate-500 text-sm mt-1">{classData.name}</p>
       </div>
 
+      {igSaved.length > 0 && (
+        <Card>
+          <p className="mb-3 text-sm font-medium text-slate-800">خروجی‌های اینستاگرام ذخیره‌شده</p>
+          <ul className="divide-y divide-slate-100">
+            {igSaved.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-slate-800">{item.downloadName}</p>
+                  <p className="text-xs text-slate-500">
+                    {item.framing} — {new Date(item.createdAt).toLocaleString('fa-IR')}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon={<Download size={14} />}
+                  onClick={() => {
+                    window.location.href = `/api/admin/classes/${classId}/instagram-exports/${item.id}/download`;
+                  }}
+                >
+                  دانلود
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {igJobs.length > 0 && (
         <Card>
-          <p className="mb-3 text-sm font-medium text-slate-800">خروجی اینستاگرام (حتی اگر صفحه را عوض کنید ادامه دارد)</p>
+          <p className="mb-3 text-sm font-medium text-slate-800">خروجی اینستاگرام در حال ساخت</p>
           <div className="space-y-3">
             {igJobs.map((job) => (
               <div key={job.id}>
@@ -251,7 +288,9 @@ export default function RecordingsPage() {
                   <button
                     type="button"
                     className="mt-2 text-xs text-blue-700 hover:underline"
-                    onClick={() => { window.location.href = `/api/admin/instagram-jobs/${job.id}/download`; }}
+                    onClick={() => {
+                      window.location.href = `/api/admin/classes/${classId}/instagram-exports/${job.id}/download`;
+                    }}
                   >
                     دانلود MP4
                   </button>

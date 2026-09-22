@@ -18,7 +18,7 @@ export const INSTAGRAM_FORMAT_SIZE: Record<InstagramFormat, { w: number; h: numb
 
 export const DEFAULT_INSTAGRAM_EXPORT = {
   format: 'reels' as InstagramFormat,
-  framing: 'letterbox' as InstagramFraming,
+  framing: 'main-only' as InstagramFraming,
   quality: 'fast' as InstagramQuality,
 };
 
@@ -109,15 +109,16 @@ function buildFilter(
     return `[0:v]scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`;
   }
 
+  if (framing === 'main-only') {
+    return `[0:v]crop=iw*3/4:ih:0:0,scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:black,setsar=1[outv]`;
+  }
+
   if (framing === 'center-crop') {
     return `[0:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},setsar=1[outv]`;
   }
 
-  const source =
-    framing === 'main-only' ? '[0:v]crop=iw*3/4:ih:0:0,split=2[bg][fg];' : '[0:v]split=2[bg][fg];';
-
   return (
-    `${source}` +
+    `[0:v]split=2[bg][fg];` +
     `[bg]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},gblur=sigma=8[bgb];` +
     `[fg]scale=${innerW}:${innerH}:force_original_aspect_ratio=decrease[fgv];` +
     `[bgb][fgv]overlay=(W-w)/2:${padTop},setsar=1[outv]`
