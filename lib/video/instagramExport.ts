@@ -130,12 +130,13 @@ function buildFilter(
     const titleH = 40;
     const rowH = even(bottomH - titleH - gap);
     const camW = even(w * 0.62);
-    const logoW = even(w * 0.26);
-    const logoH = even(rowH * 0.9);
     const boardH = even(h - boardTop - gap - bottomH);
     const camY = even(boardTop + boardH + gap);
     const camX = 24;
-    const logoX = even(w - logoW - 24);
+    const remainingW = Math.max(w - camX - camW, 2);
+    const logoW = even(Math.min(w * 0.26, remainingW * 0.72));
+    const logoH = even(rowH * 0.72);
+    const logoX = even(camX + camW + (remainingW - logoW) / 2);
     const logoY = even(camY + Math.max(0, (rowH - logoH) / 2));
     const titleY = even(camY + rowH + 4);
     const dur = Math.max(durationSec, 0.1);
