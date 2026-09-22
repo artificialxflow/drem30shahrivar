@@ -124,23 +124,26 @@ function buildFilter(
   }
 
   if (framing === 'stack') {
-    const boardH = even(h * 0.5);
-    const camW = even(w * 0.55);
-    const camH = even(h * 0.38);
-    const logoW = even(w * 0.28);
-    const logoH = even(h * 0.2);
-    const camX = even(w * 0.05);
-    const camY = even(h * 0.56);
-    const logoX = even(w * 0.66);
-    const logoY = even(h * 0.66);
+    const boardTop = 8;
+    const gap = 12;
+    const bottomPad = 16;
+    const boardH = even(h * 0.62);
+    const camY = even(boardTop + boardH + gap);
+    const camH = even(Math.max(h - camY - bottomPad, h * 0.28));
+    const camX = 16;
+    const camW = even(w * 0.62);
+    const logoW = even(w * 0.3);
+    const logoH = even(Math.min(camH, logoW));
+    const logoX = even(w - logoW - 16);
+    const logoY = even(camY + Math.max(0, (camH - logoH) / 2));
     const dur = Math.max(durationSec, 0.1);
     return (
       `color=c=0x0f172a:s=${w}x${h}:d=${dur}:r=25[bg];` +
       `[0:v]split=3[srcb][srcc][srcl];` +
-      `[srcb]crop=iw*3/4:ih:0:0,scale=${w}:${boardH}:force_original_aspect_ratio=decrease[bv];` +
-      `[srcc]crop=iw/4:ih*7/12:iw*3/4:0,scale=${camW}:${camH}:force_original_aspect_ratio=decrease[cv];` +
+      `[srcb]crop=iw*3/4:ih:0:0,scale=${w}:${boardH}:force_original_aspect_ratio=increase,crop=${w}:${boardH}[bv];` +
+      `[srcc]crop=iw/4:ih*7/12:iw*3/4:0,scale=${camW}:${camH}:force_original_aspect_ratio=increase,crop=${camW}:${camH}[cv];` +
       `[srcl]crop=iw/4:ih*5/12:iw*3/4:ih*7/12,scale=${logoW}:${logoH}:force_original_aspect_ratio=decrease[lv];` +
-      `[bg][bv]overlay=(W-w)/2:24:shortest=1[t1];` +
+      `[bg][bv]overlay=0:${boardTop}:shortest=1[t1];` +
       `[t1][cv]overlay=${camX}:${camY}:shortest=1[t2];` +
       `[t2][lv]overlay=${logoX}:${logoY}:shortest=1,setsar=1,trim=duration=${dur},setpts=PTS-STARTPTS[outv]`
     );
