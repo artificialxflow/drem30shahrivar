@@ -1,9 +1,10 @@
 import { spawn } from 'child_process';
 import { chmodSync, existsSync } from 'fs';
-import { mkdtemp, rm } from 'fs/promises';
+import { mkdtemp, rm, readFile, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { createRequire } from 'module';
 import { dirname, join } from 'path';
+import { createElement } from 'react';
 import { log } from '@/lib/logger';
 
 export type InstagramFormat = 'reels' | 'story' | 'feed';
@@ -96,25 +97,61 @@ function even(n: number): number {
   return v - (v % 2);
 }
 
-function ffmpegFontPath(): string | null {
-  const candidates = [
-    join(process.cwd(), 'app', 'fonts', 'BYekan+.ttf'),
-    join(process.cwd(), 'app', 'fonts', 'BYekan+ Bold.ttf'),
+function resolveClassFontPath(): string | null {
+  const names = ['BYekan+.ttf', 'BYekan+ Bold.ttf'];
+  const dirs = [
+    join(process.cwd(), 'app', 'fonts'),
+    join(process.cwd(), 'fonts'),
+    join(process.cwd(), 'public', 'fonts'),
   ];
-  const found = candidates.find((p) => existsSync(p));
-  if (!found) return null;
-  return found.replace(/\\/g, '/').replace(':', '\\:');
+  for (const dir of dirs) {
+    for (const name of names) {
+      const p = join(dir, name);
+      if (existsSync(p)) return p;
+    }
+  }
+  return null;
 }
 
-function escapeDrawtext(text: string): string {
-  return text
-    .replace(/[\r\n]+/g, ' ')
-    .trim()
-    .slice(0, 48)
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, '\u2019')
-    .replace(/:/g, '\\:')
-    .replace(/%/g, '\\%');
+async function writeTitlePng(outputPath: string, text: string, width: number, height: number): Promise<boolean> {
+  const label = text.replace(/[\r\n]+/g, ' ').trim().slice(0, 48);
+  if (!label) return false;
+  const fontPath = resolveClassFontPath();
+  if (!fontPath) return false;
+  try {
+    const { ImageResponse } = await import('next/og');
+    const fontData = await readFile(fontPath);
+    const image = new ImageResponse(
+      createElement(
+        'div',
+        {
+          style: {
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: '#0f172a',
+            color: '#ffffff',
+            fontSize: Math.max(22, Math.round(height * 0.55)),
+            fontFamily: 'BYekan',
+            direction: 'rtl',
+          },
+        },
+        label
+      ),
+      {
+        width,
+        height,
+        fonts: [{ name: 'BYekan', data: fontData, weight: 400, style: 'normal' }],
+      }
+    );
+    await writeFile(outputPath, Buffer.from(await image.arrayBuffer()));
+    return true;
+  } catch (err) {
+    log('warn', 'instagram title png skipped', { message: err instanceof Error ? err.message : String(err) });
+    return false;
+  }
 }
 
 function buildFilter(
@@ -122,7 +159,7 @@ function buildFilter(
   framing: InstagramFraming,
   quality: InstagramQuality,
   durationSec: number,
-  classTitle?: string
+  hasTitlePng = false
 ): string {
   const full = INSTAGRAM_FORMAT_SIZE[format];
   const w = quality === 'fast' ? even(full.w * 2 / 3) : full.w;
@@ -162,21 +199,18 @@ function buildFilter(
     const logoY = even(titleY + titleH);
     const logoX = even((w - logoW) / 2);
     const dur = Math.max(durationSec, 0.1);
-    const font = ffmpegFontPath();
-    const label = escapeDrawtext(classTitle || '');
-    const titleFilter =
-      font && label
-        ? `,drawtext=fontfile='${font}':text='${label}':fontsize=36:fontcolor=white:borderw=2:bordercolor=0x0f172a:x=(w-text_w)/2:y=${titleY}`
-        : '';
+    const titleOverlay = hasTitlePng
+      ? `[t2][1:v]overlay=(W-w)/2:${titleY}:shortest=1[t3];[t3][lv]overlay=${logoX}:${logoY}:shortest=1`
+      : `[t2][lv]overlay=${logoX}:${logoY}:shortest=1`;
     return (
       `color=c=0x0f172a:s=${w}x${h}:d=${dur}:r=25[bg];` +
       `[0:v]split=3[srcb][srcc][srcl];` +
-      `[srcb]crop=iw*3/4:ih:0:0,crop='min(iw\\,ih*${w}/${boardH})':'min(ih\\,iw*${boardH}/${w})':'(iw-ow)/2':'(ih-oh)/2',scale=${w}:${boardH}[bv];` +
+      `[srcb]crop=iw*3/4:ih:0:0,scale=${w}:${boardH}:force_original_aspect_ratio=increase,crop=${w}:${boardH}[bv];` +
       `[srcc]crop=iw/4:ih*7/12:iw*3/4:0,scale=${camW}:${camH}:force_original_aspect_ratio=decrease[cv];` +
       `[srcl]crop=iw/4:ih*5/12:iw*3/4:ih*7/12,scale=${logoW}:${logoH}:force_original_aspect_ratio=decrease[lv];` +
       `[bg][bv]overlay=(W-w)/2:${boardTop}:shortest=1[t1];` +
       `[t1][cv]overlay=${camX}:${camY}:shortest=1[t2];` +
-      `[t2][lv]overlay=${logoX}:${logoY}:shortest=1${titleFilter},setsar=1,trim=duration=${dur},setpts=PTS-STARTPTS[outv]`
+      `${titleOverlay},setsar=1,trim=duration=${dur},setpts=PTS-STARTPTS[outv]`
     );
   }
 
@@ -317,12 +351,19 @@ export async function exportInstagramMp4(options: {
   const outputPath = join(dir, 'instagram.mp4');
   const preset = options.quality === 'fast' ? 'ultrafast' : 'veryfast';
   const crf = options.quality === 'fast' ? '30' : '23';
+  const full = INSTAGRAM_FORMAT_SIZE[options.format];
+  const frameW = options.quality === 'fast' ? even(full.w * 2 / 3) : full.w;
+  const titlePath = join(dir, 'title.png');
+  const hasTitlePng =
+    options.framing === 'stack'
+      ? await writeTitlePng(titlePath, options.classTitle || '', frameW, 52)
+      : false;
   const filter = buildFilter(
     options.format,
     options.framing,
     options.quality,
     options.durationSec,
-    options.classTitle
+    hasTitlePng
   );
   const report = (playedSec: number) => {
     const pct = Math.max(1, Math.min(99, Math.round((playedSec / Math.max(options.durationSec, 0.1)) * 100)));
@@ -341,6 +382,7 @@ export async function exportInstagramMp4(options: {
     String(options.durationSec),
     '-i',
     options.inputPath,
+    ...(hasTitlePng ? ['-i', titlePath] : []),
     '-filter_complex',
     filter,
     '-filter_complex_threads',
