@@ -45,6 +45,7 @@ export async function POST(
 
     const recording = await prisma.classRecording.findFirst({
       where: { id: recordingId, classId: id, recordingType: 'local' },
+      include: { class: { select: { name: true, subject: true } } },
     });
     if (!recording) return fail('رکورد یافت نشد', 404);
 
@@ -72,6 +73,7 @@ export async function POST(
       quality: parsed.data.quality,
       startSec: range.startSec,
       durationSec: range.durationSec,
+      classTitle: [recording.class?.name, recording.class?.subject].filter(Boolean).join(' — '),
     });
 
     return ok({ job: publicJob(job) });

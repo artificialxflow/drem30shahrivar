@@ -36,6 +36,7 @@ interface JobInput {
   quality: InstagramQuality;
   startSec: number;
   durationSec: number;
+  classTitle?: string;
 }
 
 type Store = {
@@ -93,6 +94,7 @@ async function runNext() {
       startSec: input.startSec,
       durationSec: input.durationSec,
       recordingId: input.recordingId,
+      classTitle: input.classTitle,
       onProgress: (percent) => {
         patch(jobId, { progress: percent, status: 'running', message: `در حال تبدیل… ${percent}٪` });
       },

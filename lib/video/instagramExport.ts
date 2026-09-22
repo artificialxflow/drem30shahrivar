@@ -96,11 +96,33 @@ function even(n: number): number {
   return v - (v % 2);
 }
 
+function ffmpegFontPath(): string | null {
+  const candidates = [
+    join(process.cwd(), 'app', 'fonts', 'BYekan+.ttf'),
+    join(process.cwd(), 'app', 'fonts', 'BYekan+ Bold.ttf'),
+  ];
+  const found = candidates.find((p) => existsSync(p));
+  if (!found) return null;
+  return found.replace(/\\/g, '/').replace(':', '\\:');
+}
+
+function escapeDrawtext(text: string): string {
+  return text
+    .replace(/[\r\n]+/g, ' ')
+    .trim()
+    .slice(0, 48)
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, '\u2019')
+    .replace(/:/g, '\\:')
+    .replace(/%/g, '\\%');
+}
+
 function buildFilter(
   format: InstagramFormat,
   framing: InstagramFraming,
   quality: InstagramQuality,
-  durationSec: number
+  durationSec: number,
+  classTitle?: string
 ): string {
   const full = INSTAGRAM_FORMAT_SIZE[format];
   const w = quality === 'fast' ? even(full.w * 2 / 3) : full.w;
@@ -126,26 +148,35 @@ function buildFilter(
   if (framing === 'stack') {
     const boardTop = 8;
     const gap = 12;
-    const bottomPad = 16;
-    const boardH = even(h * 0.62);
+    const camW = even(w * 0.55);
+    const camH = even(h * 0.38);
+    const logoW = even(w * 0.28);
+    const logoH = even(h * 0.2);
+    const titleH = 52;
+    const bottomPad = 20;
+    const stackH = camH + gap + titleH + gap + logoH + bottomPad;
+    const boardH = even(Math.max(h * 0.32, h - boardTop - gap - stackH));
     const camY = even(boardTop + boardH + gap);
-    const camH = even(Math.max(h - camY - bottomPad, h * 0.28));
-    const camX = 16;
-    const camW = even(w * 0.62);
-    const logoW = even(w * 0.3);
-    const logoH = even(Math.min(camH, logoW));
-    const logoX = even(w - logoW - 16);
-    const logoY = even(camY + Math.max(0, (camH - logoH) / 2));
+    const camX = even((w - camW) / 2);
+    const titleY = camY + camH + 10;
+    const logoY = even(titleY + titleH);
+    const logoX = even((w - logoW) / 2);
     const dur = Math.max(durationSec, 0.1);
+    const font = ffmpegFontPath();
+    const label = escapeDrawtext(classTitle || '');
+    const titleFilter =
+      font && label
+        ? `,drawtext=fontfile='${font}':text='${label}':fontsize=36:fontcolor=white:borderw=2:bordercolor=0x0f172a:x=(w-text_w)/2:y=${titleY}`
+        : '';
     return (
       `color=c=0x0f172a:s=${w}x${h}:d=${dur}:r=25[bg];` +
       `[0:v]split=3[srcb][srcc][srcl];` +
-      `[srcb]crop=iw*3/4:ih:0:0,scale=${w}:${boardH}:force_original_aspect_ratio=increase,crop=${w}:${boardH}[bv];` +
-      `[srcc]crop=iw/4:ih*7/12:iw*3/4:0,scale=${camW}:${camH}:force_original_aspect_ratio=increase,crop=${camW}:${camH}[cv];` +
+      `[srcb]crop=iw*3/4:ih:0:0,crop='min(iw\\,ih*${w}/${boardH})':'min(ih\\,iw*${boardH}/${w})':'(iw-ow)/2':'(ih-oh)/2',scale=${w}:${boardH}[bv];` +
+      `[srcc]crop=iw/4:ih*7/12:iw*3/4:0,scale=${camW}:${camH}:force_original_aspect_ratio=decrease[cv];` +
       `[srcl]crop=iw/4:ih*5/12:iw*3/4:ih*7/12,scale=${logoW}:${logoH}:force_original_aspect_ratio=decrease[lv];` +
-      `[bg][bv]overlay=0:${boardTop}:shortest=1[t1];` +
+      `[bg][bv]overlay=(W-w)/2:${boardTop}:shortest=1[t1];` +
       `[t1][cv]overlay=${camX}:${camY}:shortest=1[t2];` +
-      `[t2][lv]overlay=${logoX}:${logoY}:shortest=1,setsar=1,trim=duration=${dur},setpts=PTS-STARTPTS[outv]`
+      `[t2][lv]overlay=${logoX}:${logoY}:shortest=1${titleFilter},setsar=1,trim=duration=${dur},setpts=PTS-STARTPTS[outv]`
     );
   }
 
@@ -279,13 +310,20 @@ export async function exportInstagramMp4(options: {
   startSec: number;
   durationSec: number;
   recordingId: string;
+  classTitle?: string;
   onProgress?: (percent: number) => void;
 }): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), 'ig-export-'));
   const outputPath = join(dir, 'instagram.mp4');
   const preset = options.quality === 'fast' ? 'ultrafast' : 'veryfast';
   const crf = options.quality === 'fast' ? '30' : '23';
-  const filter = buildFilter(options.format, options.framing, options.quality, options.durationSec);
+  const filter = buildFilter(
+    options.format,
+    options.framing,
+    options.quality,
+    options.durationSec,
+    options.classTitle
+  );
   const report = (playedSec: number) => {
     const pct = Math.max(1, Math.min(99, Math.round((playedSec / Math.max(options.durationSec, 0.1)) * 100)));
     options.onProgress?.(pct);
