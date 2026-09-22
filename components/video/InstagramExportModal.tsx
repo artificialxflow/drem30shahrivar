@@ -40,7 +40,7 @@ function parseTimeInput(value: string): number | undefined {
 async function fetchJob(jobId: string): Promise<JobState | 'gone' | 'down'> {
   const result = await pollInstagramJob(jobId);
   if (result.kind === 'ok') return result.job as unknown as JobState;
-  return result.kind;
+  return result.kind === 'gone' ? 'gone' : 'down';
 }
 
 export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({

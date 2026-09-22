@@ -5,8 +5,7 @@ export function igJobStorageKey(classId: string, recordingId: string) {
 export type IgJobPollResult =
   | { kind: 'ok'; job: Record<string, unknown> }
   | { kind: 'gone' }
-  | { kind: 'down' }
-  | { kind: 'skip' };
+  | { kind: 'down' };
 
 export async function pollInstagramJob(jobId: string): Promise<IgJobPollResult> {
   try {
