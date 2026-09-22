@@ -25,7 +25,7 @@ export const createUserSchema = z.object({
 
 export const instagramExportSchema = z.object({
   format: z.enum(['reels', 'story', 'feed']).default('reels'),
-  framing: z.enum(['blur-fill', 'letterbox', 'center-crop', 'main-only']).default('main-only'),
+  framing: z.enum(['blur-fill', 'letterbox', 'center-crop', 'main-only', 'stack']).default('stack'),
   quality: z.enum(['fast', 'high']).default('fast'),
   startSec: z.number().min(0).optional(),
   endSec: z.number().positive().optional(),

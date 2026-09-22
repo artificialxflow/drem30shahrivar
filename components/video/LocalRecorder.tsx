@@ -368,7 +368,7 @@ export function useLocalRecorder(
       const CH = 720;
       const MAIN_W = 960;
       const SIDEBAR_W = 320;
-      const CAMERA_H = 180;
+      const CAMERA_H = 420;
       const FPS = 20;
 
       const canvas = document.createElement('canvas');
@@ -559,13 +559,14 @@ export function useLocalRecorder(
           ctx.fillStyle = '#334155';
           ctx.fillRect(MAIN_W, 0, SIDEBAR_W, CAMERA_H);
         }
-        const photoPad = 12;
-        const photoX = MAIN_W + photoPad;
-        const photoY = CAMERA_H + photoPad;
+        const logoBoxH = CH - CAMERA_H;
+        const photoPad = 16;
         const photoW = SIDEBAR_W - photoPad * 2;
-        const photoH = CH - CAMERA_H - photoPad * 2;
+        const photoH = Math.min(200, logoBoxH - photoPad * 2);
+        const photoX = MAIN_W + photoPad;
+        const photoY = CAMERA_H + Math.floor((logoBoxH - photoH) / 2);
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(MAIN_W, CAMERA_H, SIDEBAR_W, CH - CAMERA_H);
+        ctx.fillRect(MAIN_W, CAMERA_H, SIDEBAR_W, logoBoxH);
         const sessionPhoto = getSessionPhoto();
         if (sessionPhoto) {
           drawContainSource(

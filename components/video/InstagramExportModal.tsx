@@ -6,7 +6,7 @@ import { X } from 'lucide-react';
 import { pollInstagramJob, igJobStorageKey } from './instagramJobPoll';
 
 export type InstagramFormat = 'reels' | 'story' | 'feed';
-export type InstagramFraming = 'blur-fill' | 'letterbox' | 'center-crop' | 'main-only';
+export type InstagramFraming = 'blur-fill' | 'letterbox' | 'center-crop' | 'main-only' | 'stack';
 export type InstagramQuality = 'fast' | 'high';
 
 interface InstagramExportModalProps {
@@ -51,7 +51,7 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
   onClose,
 }) => {
   const [format, setFormat] = useState<InstagramFormat>('reels');
-  const [framing, setFraming] = useState<InstagramFraming>('main-only');
+  const [framing, setFraming] = useState<InstagramFraming>('stack');
   const [quality, setQuality] = useState<InstagramQuality>('fast');
   const [startInput, setStartInput] = useState('0');
   const [endInput, setEndInput] = useState(String(durationSec || ''));
@@ -180,7 +180,8 @@ export const InstagramExportModal: React.FC<InstagramExportModalProps> = ({
               onChange={(e) => setFraming(e.target.value as InstagramFraming)}
               disabled={busy}
             >
-              <option value="main-only">فقط تخته (پیشنهادی برای اینستا)</option>
+              <option value="stack">تخته + معلم بزرگ + لوگوی کوچک</option>
+              <option value="main-only">فقط تخته</option>
               <option value="letterbox">نوار سیاه — کل کادر ۱۶:۹</option>
               <option value="center-crop">برش وسط</option>
               <option value="blur-fill">Blur fill (سنگین)</option>

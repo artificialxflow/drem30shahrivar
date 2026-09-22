@@ -7,7 +7,7 @@ import { dirname, join } from 'path';
 import { log } from '@/lib/logger';
 
 export type InstagramFormat = 'reels' | 'story' | 'feed';
-export type InstagramFraming = 'blur-fill' | 'letterbox' | 'center-crop' | 'main-only';
+export type InstagramFraming = 'blur-fill' | 'letterbox' | 'center-crop' | 'main-only' | 'stack';
 export type InstagramQuality = 'fast' | 'high';
 
 export const INSTAGRAM_FORMAT_SIZE: Record<InstagramFormat, { w: number; h: number }> = {
@@ -18,7 +18,7 @@ export const INSTAGRAM_FORMAT_SIZE: Record<InstagramFormat, { w: number; h: numb
 
 export const DEFAULT_INSTAGRAM_EXPORT = {
   format: 'reels' as InstagramFormat,
-  framing: 'main-only' as InstagramFraming,
+  framing: 'stack' as InstagramFraming,
   quality: 'fast' as InstagramQuality,
 };
 
@@ -91,14 +91,19 @@ export function resolveFfmpegPath(): string {
   return bin;
 }
 
+function even(n: number): number {
+  const v = Math.max(2, Math.round(n));
+  return v - (v % 2);
+}
+
 function buildFilter(
   format: InstagramFormat,
   framing: InstagramFraming,
   quality: InstagramQuality
 ): string {
   const full = INSTAGRAM_FORMAT_SIZE[format];
-  const w = quality === 'fast' ? Math.round(full.w * 2 / 3) : full.w;
-  const h = quality === 'fast' ? Math.round(full.h * 2 / 3) : full.h;
+  const w = quality === 'fast' ? even(full.w * 2 / 3) : full.w;
+  const h = quality === 'fast' ? even(full.h * 2 / 3) : full.h;
   const isTall = h / w >= 16 / 9 - 0.01;
   const padTop = isTall ? 64 : 32;
   const padBottom = isTall ? 160 : 64;
@@ -115,6 +120,28 @@ function buildFilter(
 
   if (framing === 'center-crop') {
     return `[0:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},setsar=1[outv]`;
+  }
+
+  if (framing === 'stack') {
+    const boardH = even(h * 0.5);
+    const camW = even(w * 0.55);
+    const camH = even(h * 0.38);
+    const logoW = even(w * 0.28);
+    const logoH = even(h * 0.2);
+    const camX = even(w * 0.05);
+    const camY = even(h * 0.56);
+    const logoX = even(w * 0.66);
+    const logoY = even(h * 0.66);
+    return (
+      `color=c=0x0f172a:s=${w}x${h}[bg];` +
+      `[0:v]split=3[srcb][srcc][srcl];` +
+      `[srcb]crop=iw*3/4:ih:0:0,scale=${w}:${boardH}:force_original_aspect_ratio=decrease[bv];` +
+      `[srcc]crop=iw/4:ih*7/12:iw*3/4:0,scale=${camW}:${camH}:force_original_aspect_ratio=decrease[cv];` +
+      `[srcl]crop=iw/4:ih*5/12:iw*3/4:ih*7/12,scale=${logoW}:${logoH}:force_original_aspect_ratio=decrease[lv];` +
+      `[bg][bv]overlay=(W-w)/2:24[t1];` +
+      `[t1][cv]overlay=${camX}:${camY}[t2];` +
+      `[t2][lv]overlay=${logoX}:${logoY}[outv]`
+    );
   }
 
   return (
