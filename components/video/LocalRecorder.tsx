@@ -77,6 +77,8 @@ export function useLocalRecorder(
   const compositorVideoCameraRef = useRef<HTMLVideoElement | null>(null);
   const sessionPhotoUrlRef = useRef<string | null>(sessionPhotoUrl ?? null);
   sessionPhotoUrlRef.current = sessionPhotoUrl ?? null;
+  const classTitleRef = useRef(recordingBaseName || '');
+  classTitleRef.current = recordingBaseName || '';
 
   const recordingFileName = ensureWebmExtension(sanitizeFileBaseName(recordingBaseName));
 
@@ -366,9 +368,10 @@ export function useLocalRecorder(
       // Canvas compositor: whole-page layout (main area + sidebar with camera)
       const CW = 1280;
       const CH = 720;
-      const MAIN_W = 960;
-      const SIDEBAR_W = 320;
-      const CAMERA_H = 420;
+      const MAIN_W = 880;
+      const SIDEBAR_W = 400;
+      const CAMERA_H = 320;
+      const TITLE_H = 48;
       const FPS = 20;
 
       const canvas = document.createElement('canvas');
@@ -559,14 +562,28 @@ export function useLocalRecorder(
           ctx.fillStyle = '#334155';
           ctx.fillRect(MAIN_W, 0, SIDEBAR_W, CAMERA_H);
         }
-        const logoBoxH = CH - CAMERA_H;
+        const title = classTitleRef.current.trim();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(MAIN_W, CAMERA_H, SIDEBAR_W, TITLE_H);
+        if (title) {
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 20px Tahoma, Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.direction = 'rtl';
+          ctx.fillText(title, MAIN_W + SIDEBAR_W / 2, CAMERA_H + TITLE_H / 2, SIDEBAR_W - 16);
+          ctx.restore();
+        }
+        const logoBoxY = CAMERA_H + TITLE_H;
+        const logoBoxH = CH - logoBoxY;
         const photoPad = 16;
         const photoW = SIDEBAR_W - photoPad * 2;
-        const photoH = Math.min(200, logoBoxH - photoPad * 2);
+        const photoH = Math.min(220, logoBoxH - photoPad * 2);
         const photoX = MAIN_W + photoPad;
-        const photoY = CAMERA_H + Math.floor((logoBoxH - photoH) / 2);
+        const photoY = logoBoxY + Math.floor((logoBoxH - photoH) / 2);
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(MAIN_W, CAMERA_H, SIDEBAR_W, logoBoxH);
+        ctx.fillRect(MAIN_W, logoBoxY, SIDEBAR_W, logoBoxH);
         const sessionPhoto = getSessionPhoto();
         if (sessionPhoto) {
           drawContainSource(

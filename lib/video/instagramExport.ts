@@ -1,10 +1,9 @@
 import { spawn } from 'child_process';
 import { chmodSync, existsSync } from 'fs';
-import { mkdtemp, rm, readFile, writeFile } from 'fs/promises';
+import { mkdtemp, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import { createRequire } from 'module';
 import { dirname, join } from 'path';
-import { createElement } from 'react';
 import { log } from '@/lib/logger';
 
 export type InstagramFormat = 'reels' | 'story' | 'feed';
@@ -97,69 +96,11 @@ function even(n: number): number {
   return v - (v % 2);
 }
 
-function resolveClassFontPath(): string | null {
-  const names = ['BYekan+.ttf', 'BYekan+ Bold.ttf'];
-  const dirs = [
-    join(process.cwd(), 'app', 'fonts'),
-    join(process.cwd(), 'fonts'),
-    join(process.cwd(), 'public', 'fonts'),
-  ];
-  for (const dir of dirs) {
-    for (const name of names) {
-      const p = join(dir, name);
-      if (existsSync(p)) return p;
-    }
-  }
-  return null;
-}
-
-async function writeTitlePng(outputPath: string, text: string, width: number, height: number): Promise<boolean> {
-  const label = text.replace(/[\r\n]+/g, ' ').trim().slice(0, 48);
-  if (!label) return false;
-  const fontPath = resolveClassFontPath();
-  if (!fontPath) return false;
-  try {
-    const { ImageResponse } = await import('next/og');
-    const fontData = await readFile(fontPath);
-    const image = new ImageResponse(
-      createElement(
-        'div',
-        {
-          style: {
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: '#0f172a',
-            color: '#ffffff',
-            fontSize: Math.max(22, Math.round(height * 0.55)),
-            fontFamily: 'BYekan',
-            direction: 'rtl',
-          },
-        },
-        label
-      ),
-      {
-        width,
-        height,
-        fonts: [{ name: 'BYekan', data: fontData, weight: 400, style: 'normal' }],
-      }
-    );
-    await writeFile(outputPath, Buffer.from(await image.arrayBuffer()));
-    return true;
-  } catch (err) {
-    log('warn', 'instagram title png skipped', { message: err instanceof Error ? err.message : String(err) });
-    return false;
-  }
-}
-
 function buildFilter(
   format: InstagramFormat,
   framing: InstagramFraming,
   quality: InstagramQuality,
-  durationSec: number,
-  hasTitlePng = false
+  durationSec: number
 ): string {
   const full = INSTAGRAM_FORMAT_SIZE[format];
   const w = quality === 'fast' ? even(full.w * 2 / 3) : full.w;
@@ -184,32 +125,31 @@ function buildFilter(
 
   if (framing === 'stack') {
     const boardTop = 8;
-    const gap = 8;
+    const gap = 10;
     const bottomH = even(h * 0.28);
     const titleH = 40;
-    const logoH = even(h * 0.08);
-    const camW = even(w * 0.72);
-    const logoW = even(w * 0.22);
-    const camH = even(Math.max(80, bottomH - titleH - logoH - gap * 3 - 12));
+    const rowH = even(bottomH - titleH - gap);
+    const camW = even(w * 0.62);
+    const logoW = even(w * 0.26);
+    const logoH = even(rowH * 0.9);
     const boardH = even(h - boardTop - gap - bottomH);
     const camY = even(boardTop + boardH + gap);
-    const camX = even((w - camW) / 2);
-    const titleY = camY + camH + 6;
-    const logoY = even(titleY + titleH + 4);
-    const logoX = even((w - logoW) / 2);
+    const camX = 24;
+    const logoX = even(w - logoW - 24);
+    const logoY = even(camY + Math.max(0, (rowH - logoH) / 2));
+    const titleY = even(camY + rowH + 4);
     const dur = Math.max(durationSec, 0.1);
-    const titleOverlay = hasTitlePng
-      ? `[t2][1:v]overlay=(W-w)/2:${titleY}:shortest=1[t3];[t3][lv]overlay=${logoX}:${logoY}:shortest=1`
-      : `[t2][lv]overlay=${logoX}:${logoY}:shortest=1`;
     return (
       `color=c=0x0f172a:s=${w}x${h}:d=${dur}:r=25[bg];` +
-      `[0:v]split=3[srcb][srcc][srcl];` +
-      `[srcb]crop=iw*3/4:ih:0:0,scale=${w}:${boardH}:force_original_aspect_ratio=increase,crop=${w}:${boardH}[bv];` +
-      `[srcc]crop=iw/4:ih*7/12:iw*3/4:0,hflip,scale=${camW}:${camH}:force_original_aspect_ratio=decrease[cv];` +
-      `[srcl]crop=iw/4:ih*5/12:iw*3/4:ih*7/12,scale=${logoW}:${logoH}:force_original_aspect_ratio=decrease[lv];` +
+      `[0:v]split=4[srcb][srcc][srcl][srct];` +
+      `[srcb]crop=iw*880/1280:ih:0:0,scale=${w}:${boardH}:force_original_aspect_ratio=increase,crop=${w}:${boardH}[bv];` +
+      `[srcc]crop=iw*400/1280:ih*320/720:iw*880/1280:0,hflip,scale=${camW}:${rowH}:force_original_aspect_ratio=decrease[cv];` +
+      `[srcl]crop=iw*400/1280:ih*352/720:iw*880/1280:ih*368/720,scale=${logoW}:${logoH}:force_original_aspect_ratio=decrease[lv];` +
+      `[srct]crop=iw*400/1280:ih*48/720:iw*880/1280:ih*320/720,scale=${w}:${titleH}:force_original_aspect_ratio=decrease[tv];` +
       `[bg][bv]overlay=(W-w)/2:${boardTop}:shortest=1[t1];` +
       `[t1][cv]overlay=${camX}:${camY}:shortest=1[t2];` +
-      `${titleOverlay},setsar=1,trim=duration=${dur},setpts=PTS-STARTPTS[outv]`
+      `[t2][lv]overlay=${logoX}:${logoY}:shortest=1[t3];` +
+      `[t3][tv]overlay=(W-w)/2:${titleY}:shortest=1,setsar=1,trim=duration=${dur},setpts=PTS-STARTPTS[outv]`
     );
   }
 
@@ -350,19 +290,11 @@ export async function exportInstagramMp4(options: {
   const outputPath = join(dir, 'instagram.mp4');
   const preset = options.quality === 'fast' ? 'ultrafast' : 'veryfast';
   const crf = options.quality === 'fast' ? '30' : '23';
-  const full = INSTAGRAM_FORMAT_SIZE[options.format];
-  const frameW = options.quality === 'fast' ? even(full.w * 2 / 3) : full.w;
-  const titlePath = join(dir, 'title.png');
-  const hasTitlePng =
-    options.framing === 'stack'
-      ? await writeTitlePng(titlePath, options.classTitle || '', frameW, 40)
-      : false;
   const filter = buildFilter(
     options.format,
     options.framing,
     options.quality,
-    options.durationSec,
-    hasTitlePng
+    options.durationSec
   );
   const report = (playedSec: number) => {
     const pct = Math.max(1, Math.min(99, Math.round((playedSec / Math.max(options.durationSec, 0.1)) * 100)));
@@ -381,7 +313,6 @@ export async function exportInstagramMp4(options: {
     String(options.durationSec),
     '-i',
     options.inputPath,
-    ...(hasTitlePng ? ['-i', titlePath] : []),
     '-filter_complex',
     filter,
     '-filter_complex_threads',
