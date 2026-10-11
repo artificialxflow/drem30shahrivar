@@ -52,6 +52,7 @@ ensureDir(recordingsDir);
 ensureDir(instagramDir);
 ensureDir(examQuestionsDir);
 ensureDir(examAnswersDir);
+ensureDir(path.join(baseDir, 'packs'));
 
 console.log('[ensure-dirs] Directories ensured');
 

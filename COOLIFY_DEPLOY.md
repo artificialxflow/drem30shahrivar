@@ -29,6 +29,7 @@ Nixpacks نوع اپ (Node) را تشخیص نمی‌داد. با فایل `nixp
 و **Environment Variables** مثل `DATABASE_URL`، `JWT_SECRET` و بقیه را حتماً در Coolify تنظیم کن.
 
 راهنمای امنیت، دیسک، OTP و چک‌لیست go-live: [`docs/BACKEND-OPERATOR-GUIDE.md`](docs/BACKEND-OPERATOR-GUIDE.md).  
+خطای migrate **P3009**: [`docs/prisma-migration-recovery.md`](docs/prisma-migration-recovery.md).  
 فازبندی تکمیل بک‌اند این پروژه: [`todo-v3.md`](todo-v3.md).
 
 ## خروجی اینستاگرام (ffmpeg)

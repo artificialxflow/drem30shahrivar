@@ -21,7 +21,7 @@ const CustomTooltip = ({ active, payload, total }: { active?: boolean; payload?:
 
 interface ProgressDonutChartProps {
   stats: ProgressStats;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   showLegend?: boolean;
   showCenterText?: boolean;
 }
@@ -50,16 +50,18 @@ export const ProgressDonutChart: React.FC<ProgressDonutChartProps> = ({
   const completedPercent = Math.round((stats.completed / total) * 100);
 
   const sizeConfig = {
-    sm: { outerRadius: 60, innerRadius: 40, fontSize: '14px' },
-    md: { outerRadius: 80, innerRadius: 55, fontSize: '18px' },
-    lg: { outerRadius: 100, innerRadius: 70, fontSize: '24px' },
+    xs: { outerRadius: 22, innerRadius: 16, fontSize: '10px', height: 56 },
+    sm: { outerRadius: 60, innerRadius: 40, fontSize: '14px', height: 150 },
+    md: { outerRadius: 80, innerRadius: 55, fontSize: '18px', height: 250 },
+    lg: { outerRadius: 100, innerRadius: 70, fontSize: '24px', height: 350 },
   };
 
   const config = sizeConfig[size];
+  const chartHeight = config.height;
 
   return (
-    <div className="w-full" dir="rtl">
-      <ResponsiveContainer width="100%" height={size === 'sm' ? 150 : size === 'md' ? 250 : 350}>
+    <div className="w-full" dir="rtl" style={size === 'xs' ? { width: chartHeight, height: chartHeight } : undefined}>
+      <ResponsiveContainer width="100%" height={chartHeight}>
         <PieChart>
           <Pie
             data={data}
@@ -77,7 +79,7 @@ export const ProgressDonutChart: React.FC<ProgressDonutChartProps> = ({
               <Cell key={`cell-${index}`} fill={entry.color} />
             ))}
           </Pie>
-          <Tooltip content={<CustomTooltip total={total} />} />
+          {size !== 'xs' && <Tooltip content={<CustomTooltip total={total} />} />}
           {showCenterText && (
             <text
               x="50%"
@@ -92,7 +94,7 @@ export const ProgressDonutChart: React.FC<ProgressDonutChartProps> = ({
           )}
         </PieChart>
       </ResponsiveContainer>
-      {showLegend && (
+      {showLegend && size !== 'xs' && (
         <div className="grid grid-cols-2 gap-2 mt-4 text-xs">
           {data.map((item, index) => (
             <div key={index} className="flex items-center gap-2">

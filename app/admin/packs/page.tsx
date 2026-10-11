@@ -1,7 +1,7 @@
 'use client';
 
-import { Card, Tabs, Table, Badge, Button, Column } from '@/components/UIComponents';
-import { Search, Plus } from 'lucide-react';
+import { Card, Tabs, Table, Badge, Button, Column, Input } from '@/components/UIComponents';
+import { Search, Plus, Upload } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
 
 type PackRow = {
@@ -13,11 +13,17 @@ type PackRow = {
   booklets: number;
   coefficient: number;
   missingCount: number;
+  fileName?: string | null;
 };
+
+const emptyForm = { title: '', grade: '', lesson: '', packages: 1, booklets: 1, coefficient: 1, fileName: '' as string | null };
 
 export default function QuestionPacksPage() {
   const [packs, setPacks] = useState<PackRow[]>([]);
   const [search, setSearch] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(emptyForm);
+  const [uploading, setUploading] = useState(false);
 
   const load = useCallback(async () => {
     const d = await fetch('/api/admin/packs').then((r) => r.json()).catch(() => ({ packs: [] }));
@@ -28,15 +34,49 @@ export default function QuestionPacksPage() {
     load();
   }, [load]);
 
+  const uploadPdf = async (file: File) => {
+    setUploading(true);
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/api/admin/packs/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    setUploading(false);
+    if (res.ok && data.fileName) {
+      setForm((f) => ({ ...f, fileName: data.fileName }));
+    }
+  };
+
   const addPack = async () => {
-    const title = window.prompt('عنوان بسته');
-    const grade = window.prompt('پایه');
-    const lesson = window.prompt('درس');
-    if (!title || !grade || !lesson) return;
+    const { title, grade, lesson } = form;
+    if (!title.trim() || !grade.trim() || !lesson.trim()) return;
     await fetch('/api/admin/packs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, grade, lesson, packages: 1, booklets: 1, coefficient: 1 }),
+      body: JSON.stringify({
+        title: title.trim(),
+        grade: grade.trim(),
+        lesson: lesson.trim(),
+        packages: form.packages,
+        booklets: form.booklets,
+        coefficient: form.coefficient,
+        fileName: form.fileName || null,
+      }),
+    });
+    setForm(emptyForm);
+    setShowForm(false);
+    await load();
+  };
+
+  const attachPdfToRow = async (packId: string, file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/api/admin/packs/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok || !data.fileName) return;
+    await fetch(`/api/admin/packs/${packId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fileName: data.fileName }),
     });
     await load();
   };
@@ -66,6 +106,28 @@ export default function QuestionPacksPage() {
         ),
     },
     {
+      header: 'PDF',
+      accessor: (row) => (
+        <div className="flex flex-col gap-1 items-start">
+          {row.fileName ? <span className="text-[10px] text-slate-500 max-w-[120px] truncate">{row.fileName}</span> : <span className="text-xs text-slate-400">—</span>}
+          <label className="text-xs text-primary cursor-pointer flex items-center gap-1">
+            <Upload size={12} />
+            {row.fileName ? 'تعویض' : 'آپلود'}
+            <input
+              type="file"
+              accept="application/pdf"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) attachPdfToRow(row.id, f);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+      ),
+    },
+    {
       header: 'حذف',
       accessor: (row) => (
         <Button
@@ -88,10 +150,37 @@ export default function QuestionPacksPage() {
       <div className="flex flex-col sm:flex-row justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">بسته‌های سوال</h1>
-          <p className="text-slate-500 text-sm mt-1">مدیریت بسته‌ها در پایگاه داده</p>
+          <p className="text-slate-500 text-sm mt-1">مدیریت بسته‌ها و فایل PDF</p>
         </div>
-        <Button icon={<Plus size={16} />} onClick={addPack}>بسته جدید</Button>
+        <Button icon={<Plus size={16} />} onClick={() => setShowForm((v) => !v)}>بسته جدید</Button>
       </div>
+
+      {showForm && (
+        <Card className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <Input placeholder="عنوان بسته" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
+            <Input placeholder="پایه" value={form.grade} onChange={(e) => setForm((f) => ({ ...f, grade: e.target.value }))} />
+            <Input placeholder="درس" value={form.lesson} onChange={(e) => setForm((f) => ({ ...f, lesson: e.target.value }))} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="text-sm text-slate-700 flex items-center gap-2 cursor-pointer border border-dashed border-slate-300 rounded-lg px-3 py-2">
+              <Upload size={16} />
+              {uploading ? 'در حال آپلود...' : form.fileName ? form.fileName : 'انتخاب PDF بسته'}
+              <input
+                type="file"
+                accept="application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) uploadPdf(f);
+                }}
+              />
+            </label>
+            <Button size="sm" onClick={addPack}>ذخیره بسته</Button>
+            <Button size="sm" variant="ghost" onClick={() => { setShowForm(false); setForm(emptyForm); }}>انصراف</Button>
+          </div>
+        </Card>
+      )}
 
       <Card>
         <div className="flex gap-2 mb-4">

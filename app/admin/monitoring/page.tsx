@@ -75,10 +75,10 @@ export default function MonitoringPage() {
               </div>
               <div className="flex items-center gap-3">
                 {row.progress !== undefined && row.status === 'running' && (
-                  <div className="w-16 h-16 flex-shrink-0">
+                  <div className="flex-shrink-0">
                     <ProgressDonutChart
                       stats={getProgressStats(row.progress)}
-                      size="sm"
+                      size="xs"
                       showLegend={false}
                       showCenterText={true}
                     />

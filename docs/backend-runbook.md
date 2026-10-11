@@ -5,6 +5,7 @@
 
 ## Deploy
 - Run database migrations: `npm run prisma:migrate:deploy`
+- If **P3009** (failed `20250205000000...`): see [`prisma-migration-recovery.md`](./prisma-migration-recovery.md) then `sh scripts/prisma-recover-p3009.sh`
 - Start app server with signaling: `npm run start`
 - Verify readiness endpoint: `GET /api/health/ready`
 

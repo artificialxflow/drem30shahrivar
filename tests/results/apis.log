@@ -1,4 +1,0 @@
-Checking APIs at http://localhost:3000...
-
-[SKIP] API check timed out or server not running.
-Run "npm run dev" in another terminal, then run: npm run test:apis

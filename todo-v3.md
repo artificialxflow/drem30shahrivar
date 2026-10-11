@@ -100,7 +100,14 @@
 - [x] `/admin/monitoring` — بنر «به‌زودی» + دکمه‌ها disabled (mock نمایشی)
 - [x] `student/schedule` — رویدادهای API؛ خودارزیابی → فاز بعد
 
-**پس از deploy:** `npx prisma migrate deploy` برای migration `20260421160000_add_v3_domain_models`.
+**پس از deploy:** `npx prisma migrate deploy` برای migration `20260421160000_add_v3_domain_models`.  
+**P3009:** ترتیب migration اصلاح شد (`20260103195900` به‌جای `202502...`) — [`docs/prisma-migration-recovery.md`](docs/prisma-migration-recovery.md).
+
+## UX (بدون `window.prompt`)
+
+- [x] curriculum / schedule / packs / messages — فرم inline
+- [x] آپلود PDF بسته: `POST /api/admin/packs/upload`
+- [x] نمودار کوچک مانیتورینگ: `ProgressDonutChart` سایز `xs`
 
 ---
 
