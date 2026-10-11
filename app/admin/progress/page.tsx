@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { Card, Badge, Input, Table } from '@/components/UIComponents';
+import { Card, Badge, Input, Table, Column } from '@/components/UIComponents';
 import { Search, Eye, Filter } from 'lucide-react';
 import type { StudentProgress, ProgressStats } from '@/types';
 
@@ -17,6 +17,7 @@ const SubjectRadarChart = dynamic(() => import('@/components/charts/SubjectRadar
 });
 
 type SummaryRow = {
+  id: string;
   studentId: string;
   studentName: string;
   grade: string;
@@ -42,7 +43,14 @@ export default function AdminProgressPage() {
     setLoading(true);
     const q = searchQuery.trim() ? `?q=${encodeURIComponent(searchQuery.trim())}` : '';
     const d = await fetch(`/api/admin/progress${q}`).then((r) => r.json()).catch(() => ({ students: [] }));
-    setSummaries(d.students || []);
+    const raw = (d.students || []) as Omit<SummaryRow, 'id'>[];
+    setSummaries(
+      raw.map((s) => ({
+        ...s,
+        id: (s as SummaryRow).id ?? s.studentId,
+        studentId: s.studentId,
+      })),
+    );
     setLoading(false);
   }, [searchQuery]);
 
@@ -65,7 +73,7 @@ export default function AdminProgressPage() {
 
   const filteredProgress = summaries;
 
-  const columns = [
+  const columns: Column<SummaryRow>[] = [
     {
       header: 'نام دانش‌آموز',
       accessor: (item: SummaryRow) => (

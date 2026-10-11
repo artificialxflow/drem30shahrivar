@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
         scores.length > 0 ? Number((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2)) : 0;
 
       return {
+        id: student.id,
         studentId: student.id,
         studentName: student.name || student.phone,
         grade: '-',
