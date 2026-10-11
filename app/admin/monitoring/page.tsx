@@ -42,10 +42,15 @@ const getProgressStats = (progress: number): ProgressStats => {
 export default function MonitoringPage() {
   return (
     <div className="space-y-6">
+      <Card className="bg-amber-50 border-amber-200">
+        <p className="text-sm text-amber-900">
+          <strong>به‌زودی:</strong> مانیتورینگ زنده به signaling و جلسات آزمون متصل می‌شود. دکمه‌های کنترل تا آن زمان غیرفعال هستند.
+        </p>
+      </Card>
       <div className="flex flex-col sm:flex-row justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">مانیتورینگ آزمون</h1>
-          <p className="text-slate-500 text-sm mt-1">نمایش تایمر هر دانش‌آموز، وضعیت و کنترل سریع</p>
+          <p className="text-slate-500 text-sm mt-1">نمایش نمونه UI — داده mock</p>
         </div>
         <Button size="sm" variant="outline" icon={<Clock3 size={16} />} disabled title="به‌روزرسانی زنده در فاز بعدی فعال می‌شود">به‌روزرسانی زنده</Button>
       </div>

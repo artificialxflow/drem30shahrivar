@@ -3,6 +3,9 @@ import { parse } from 'url';
 import next from 'next';
 import { initializeSignalingServer } from './lib/webrtc/signaling-server';
 import { setServerRunning } from './lib/webrtc/server-state';
+import { logProductionEnvWarnings } from './lib/env/productionWarnings';
+
+logProductionEnvWarnings();
 
 // Critical: Log immediately to verify server.ts is being executed
 console.log('[Server] ========================================');

@@ -21,8 +21,11 @@ model User {
   enrollments      ClassEnrollment[]
   parentChildren   ParentChild[]    @relation("ParentChildren")
   childParents     ParentChild[]    @relation("ChildParents")
-  examResults      ExamResult[]
-  topicProgress    TopicProgress[]
+  examResults           ExamResult[]
+  topicProgress         TopicProgress[]
+  managedExamResults    ManagedExamResult[]
+  attendanceRecords     AttendanceRecord[] @relation("StudentAttendance")
+  attendanceRecorded    AttendanceRecord[] @relation("AttendanceRecorder")
 
   @@index([role])
   @@map("users")
@@ -229,7 +232,72 @@ model ManagedExam {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
+  results ManagedExamResult[]
+
   @@index([startAt, endAt])
   @@index([createdById])
   @@map("managed_exams")
+}
+
+model ManagedExamResult {
+  id            String    @id @default(cuid())
+  managedExamId String
+  studentId     String
+  score         Float?
+  answers       Json?
+  status        String    @default("completed") @db.VarChar(20)
+  submittedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  managedExam ManagedExam @relation(fields: [managedExamId], references: [id], onDelete: Cascade)
+  student     User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([managedExamId, studentId])
+  @@index([studentId])
+  @@map("managed_exam_results")
+}
+
+model QuickMessage {
+  id        String   @id @default(cuid())
+  text      String   @db.Text
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("quick_messages")
+}
+
+model QuestionPack {
+  id           String   @id @default(cuid())
+  grade        String   @db.VarChar(50)
+  lesson       String   @db.VarChar(100)
+  title        String   @db.VarChar(255)
+  packages     Int      @default(0)
+  booklets     Int      @default(1)
+  coefficient  Int      @default(1)
+  missingCount Int      @default(0)
+  fileName     String?  @db.VarChar(255)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([grade, lesson])
+  @@map("question_packs")
+}
+
+model AttendanceRecord {
+  id           String   @id @default(cuid())
+  studentId    String
+  classId      String?
+  sessionTitle String?  @db.VarChar(255)
+  sessionDate  DateTime @default(now())
+  status       String   @default("present") @db.VarChar(20)
+  recordedById String
+  createdAt    DateTime @default(now())
+
+  student    User @relation("StudentAttendance", fields: [studentId], references: [id], onDelete: Cascade)
+  recordedBy User @relation("AttendanceRecorder", fields: [recordedById], references: [id], onDelete: Cascade)
+
+  @@index([studentId, sessionDate])
+  @@map("attendance_records")
 }

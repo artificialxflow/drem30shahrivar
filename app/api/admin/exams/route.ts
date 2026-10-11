@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
+import { resolveManagedExamStatus } from '@/lib/managedExam/status';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
-  const exams = await prisma.managedExam.findMany({ orderBy: { createdAt: 'desc' } });
+  const rows = await prisma.managedExam.findMany({ orderBy: { createdAt: 'desc' } });
+  const exams = rows.map((e) => ({
+    ...e,
+    status: resolveManagedExamStatus(e.status, e.startAt, e.endAt),
+  }));
   return NextResponse.json({ success: true, exams });
 }
 

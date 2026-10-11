@@ -1,5 +1,6 @@
 import { StudentProgress, SubjectProgress, TopicProgress, ProgressStatus, ProgressStats } from '@/types';
 
+/** @deprecated فقط برای دمو/dev — پنل ادمین از `/api/admin/progress` استفاده می‌کند. */
 // Mock data برای پیشرفت دانش‌آموزان
 const studentProgress: StudentProgress[] = [
   {

@@ -1,0 +1,43 @@
+import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { getUserFromJWT } from '@/lib/auth';
+import { resolveManagedExamStatus } from '@/lib/managedExam/status';
+
+export async function GET(request: NextRequest) {
+  const user = await getUserFromJWT(request);
+  if (!user || user.role !== 'student') {
+    return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
+  }
+
+  const now = new Date();
+  const exams = await prisma.managedExam.findMany({
+    where: {
+      startAt: { lte: now },
+    },
+    orderBy: { startAt: 'desc' },
+  });
+
+  const results = await prisma.managedExamResult.findMany({
+    where: { studentId: user.id },
+  });
+  const resultMap = new Map(results.map((r) => [r.managedExamId, r]));
+
+  const list = exams.map((exam) => {
+    const status = resolveManagedExamStatus(exam.status, exam.startAt, exam.endAt, now);
+    const result = resultMap.get(exam.id);
+    return {
+      id: exam.id,
+      title: exam.title,
+      audience: exam.audience,
+      startAt: exam.startAt,
+      endAt: exam.endAt,
+      status,
+      questionPdfName: exam.questionPdfName,
+      hasSubmitted: Boolean(result),
+      score: result?.score ?? null,
+      canTake: status === 'ongoing' && !result,
+    };
+  });
+
+  return NextResponse.json({ success: true, exams: list });
+}

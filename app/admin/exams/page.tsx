@@ -14,7 +14,7 @@ const PdfPlaceholder = dynamic(() => import('@/components/pdf/PdfPlaceholder'), 
 type ExamStatus = 'scheduled' | 'ongoing' | 'finished';
 
 interface ExamItem {
-  id: number;
+  id: string;
   title: string;
   audience: string;
   startAt: string;
@@ -33,11 +33,7 @@ export default function ExamsPage() {
     questionPdfName: '',
     answerPdfName: '',
   });
-  const [exams, setExams] = useState<ExamItem[]>([
-    { id: 1, title: 'ریاضی جامع دهم', audience: '۱۰ تجربی الف', startAt: '۱۴۰۳/۰۹/۲۵ ۱۰:۰۰', endAt: '۱۴۰۳/۰۹/۲۵ ۱۲:۰۰', status: 'ongoing', showAnswerAfterEnd: true },
-    { id: 2, title: 'فیزیک فصل ۲', audience: '۱۱ ریاضی ب', startAt: '۱۴۰۳/۰۹/۲۶ ۱۴:۰۰', endAt: '۱۴۰۳/۰۹/۲۶ ۱۵:۳۰', status: 'scheduled', showAnswerAfterEnd: false },
-    { id: 3, title: 'زیست‌شناسی گیاهی', audience: '۱۲ تجربی', startAt: '۱۴۰۳/۰۹/۲۰ ۱۰:۰۰', endAt: '۱۴۰۳/۰۹/۲۰ ۱۲:۰۰', status: 'finished', showAnswerAfterEnd: true },
-  ]);
+  const [exams, setExams] = useState<ExamItem[]>([]);
   const students = useMemo(() => [
     { id: 1, name: 'آرمان ایازیان', grade: '۱۰', checked: false },
     { id: 2, name: 'آمیتیس عبادی', grade: '۱۰', checked: false },
@@ -48,26 +44,36 @@ export default function ExamsPage() {
     { id: 2, title: 'شیمی یازدهم 2گاز کنکور سراسری', lesson: 'شیمی 2', grade: 'یازدهم', booklet: 2, coefficient: 9, missing: true },
   ];
 
+  const mapExamRow = (e: { id: string; title: string; audience: string; startAt: string; endAt: string; status: string; answerPdfName?: string | null }) => ({
+    id: e.id,
+    title: e.title,
+    audience: e.audience,
+    startAt: new Date(e.startAt).toLocaleString(),
+    endAt: new Date(e.endAt).toLocaleString(),
+    status: (e.status === 'finished' ? 'finished' : e.status === 'ongoing' ? 'ongoing' : 'scheduled') as ExamStatus,
+    showAnswerAfterEnd: Boolean(e.answerPdfName),
+  });
+
   React.useEffect(() => {
     fetch('/api/admin/exams')
       .then((r) => r.json())
       .then((d) => {
-        if (Array.isArray(d.exams) && d.exams.length > 0) {
-          setExams(
-            d.exams.map((e: any, index: number) => ({
-              id: index + 1,
-              title: e.title,
-              audience: e.audience,
-              startAt: new Date(e.startAt).toLocaleString(),
-              endAt: new Date(e.endAt).toLocaleString(),
-              status: e.status === 'finished' ? 'finished' : e.status === 'ongoing' ? 'ongoing' : 'scheduled',
-              showAnswerAfterEnd: Boolean(e.answerPdfName),
-            }))
-          );
+        if (Array.isArray(d.exams)) {
+          setExams(d.exams.map(mapExamRow));
         }
       })
       .catch(() => {});
   }, []);
+
+  const uploadPdf = async (file: File, kind: 'question' | 'answer') => {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('kind', kind);
+    const res = await fetch('/api/admin/exams/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) return null;
+    return data.fileName as string;
+  };
 
   const saveExam = async () => {
     const res = await fetch('/api/admin/exams', {
@@ -78,17 +84,7 @@ export default function ExamsPage() {
     if (!res.ok) return;
     await trackAction('exams.create', 'success', 'admin/exams', { title: form.title });
     const d = await fetch('/api/admin/exams').then((r) => r.json());
-    setExams(
-      (d.exams || []).map((e: any, index: number) => ({
-        id: index + 1,
-        title: e.title,
-        audience: e.audience,
-        startAt: new Date(e.startAt).toLocaleString(),
-        endAt: new Date(e.endAt).toLocaleString(),
-        status: e.status === 'finished' ? 'finished' : e.status === 'ongoing' ? 'ongoing' : 'scheduled',
-        showAnswerAfterEnd: Boolean(e.answerPdfName),
-      }))
-    );
+    setExams((d.exams || []).map(mapExamRow));
   };
 
   return (
@@ -150,20 +146,34 @@ export default function ExamsPage() {
                   <Upload size={16} /> PDF سوالات
                 </p>
                 <p className="text-xs text-slate-500 mt-1">Drag & Drop یا انتخاب فایل</p>
-                <Button variant="outline" size="sm" className="mt-2" onClick={() => {
-                  const name = window.prompt('نام فایل سوال');
-                  if (name) setForm((p) => ({ ...p, questionPdfName: name }));
-                }}>انتخاب فایل</Button>
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  className="mt-2 text-xs"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const name = await uploadPdf(file, 'question');
+                    if (name) setForm((p) => ({ ...p, questionPdfName: name }));
+                  }}
+                />
               </div>
               <div className="border border-dashed border-slate-300 rounded-lg p-3">
                 <p className="text-sm font-medium text-slate-800 flex items-center gap-2">
                   <Upload size={16} /> PDF پاسخ‌نامه (اختیاری)
                 </p>
                 <p className="text-xs text-slate-500 mt-1">برای نمایش پس از اتمام زمان</p>
-                <Button variant="outline" size="sm" className="mt-2" onClick={() => {
-                  const name = window.prompt('نام فایل پاسخ‌نامه');
-                  if (name) setForm((p) => ({ ...p, answerPdfName: name }));
-                }}>انتخاب فایل</Button>
+                <input
+                  type="file"
+                  accept="application/pdf"
+                  className="mt-2 text-xs"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const name = await uploadPdf(file, 'answer');
+                    if (name) setForm((p) => ({ ...p, answerPdfName: name }));
+                  }}
+                />
               </div>
             </div>
 

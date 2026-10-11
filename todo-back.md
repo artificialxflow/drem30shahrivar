@@ -30,7 +30,8 @@
 ## Phase 4 - Tests & Observability
 - [x] Add readiness health API at `/api/health/ready` with DB check.
 - [x] Add minimal structured logger utility in `lib/logger.ts`.
-- [ ] Add integration tests for enrollment/exams/progress endpoints.
+- [ ] Add integration tests for enrollment/exams/progress endpoints (see `todo-v3` فاز ۸).
+- [x] Curriculum tree unit test: `npm run test:integration`.
 - [ ] Add e2e scenario for parent dashboard with real exam data.
 
 ## Phase 5 - Production Hardening

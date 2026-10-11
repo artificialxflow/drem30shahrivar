@@ -17,6 +17,8 @@ const baseDir =
     : envDir || path.join(process.cwd(), 'uploads');
 const recordingsDir = path.join(baseDir, 'recordings');
 const instagramDir = path.join(baseDir, 'instagram-exports');
+const examQuestionsDir = path.join(baseDir, 'exams', 'questions');
+const examAnswersDir = path.join(baseDir, 'exams', 'answers');
 
 console.log('[Debug][H2-H3] ensure-dirs resolved', {
   cwd: process.cwd(),
@@ -48,6 +50,8 @@ function ensureDir(dir) {
 ensureDir(baseDir);
 ensureDir(recordingsDir);
 ensureDir(instagramDir);
+ensureDir(examQuestionsDir);
+ensureDir(examAnswersDir);
 
 console.log('[ensure-dirs] Directories ensured');
 

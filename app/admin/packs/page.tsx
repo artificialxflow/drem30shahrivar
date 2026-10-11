@@ -1,47 +1,86 @@
 'use client';
 
 import { Card, Tabs, Table, Badge, Button, Column } from '@/components/UIComponents';
-import { Search } from 'lucide-react';
+import { Search, Plus } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
 
 type PackRow = {
-  id: number;
+  id: string;
   grade: string;
   lesson: string;
+  title: string;
   packages: number;
   booklets: number;
   coefficient: number;
-  missing?: number;
+  missingCount: number;
 };
 
-const packs: PackRow[] = [
-  { id: 1, grade: 'دوازدهم', lesson: 'زیست ۳ شناسی', packages: 75, booklets: 3, coefficient: 12, missing: 3 },
-  { id: 2, grade: 'یازدهم', lesson: 'زیست ۲ شناسی', packages: 43, booklets: 2, coefficient: 12 },
-  { id: 3, grade: 'دهم', lesson: 'زیست ۱ شناسی', packages: 43, booklets: 1, coefficient: 12 },
-  { id: 4, grade: 'دوازدهم', lesson: 'شیمی ۳', packages: 65, booklets: 2, coefficient: 9, missing: 1 },
-  { id: 5, grade: 'یازدهم', lesson: 'شیمی ۲', packages: 42, booklets: 2, coefficient: 9 },
-  { id: 6, grade: 'دهم', lesson: 'شیمی ۱', packages: 39, booklets: 2, coefficient: 9, missing: 1 },
-  { id: 7, grade: 'دوازدهم', lesson: 'ریاضی ۳', packages: 74, booklets: 3, coefficient: 7, missing: 1 },
-];
-
 export default function QuestionPacksPage() {
+  const [packs, setPacks] = useState<PackRow[]>([]);
+  const [search, setSearch] = useState('');
+
+  const load = useCallback(async () => {
+    const d = await fetch('/api/admin/packs').then((r) => r.json()).catch(() => ({ packs: [] }));
+    setPacks(d.packs || []);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const addPack = async () => {
+    const title = window.prompt('عنوان بسته');
+    const grade = window.prompt('پایه');
+    const lesson = window.prompt('درس');
+    if (!title || !grade || !lesson) return;
+    await fetch('/api/admin/packs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, grade, lesson, packages: 1, booklets: 1, coefficient: 1 }),
+    });
+    await load();
+  };
+
+  const filtered = packs.filter(
+    (p) =>
+      !search ||
+      p.title.includes(search) ||
+      p.lesson.includes(search) ||
+      p.grade.includes(search),
+  );
+
   const columns: Column<PackRow>[] = [
-    { header: 'پایه', accessor: (row: PackRow) => row.grade },
-    { header: 'درس', accessor: (row: PackRow) => row.lesson },
-    { header: 'تعداد بسته', accessor: (row: PackRow) => row.packages },
-    { header: 'شماره دفترچه', accessor: (row: PackRow) => `#${row.booklets}` },
-    { header: 'ضریب', accessor: (row: PackRow) => row.coefficient },
-    { 
-      header: 'وضعیت', 
-      accessor: (row: PackRow) => row.missing ? (
-        <Badge variant="warning">ناقص {row.missing}</Badge>
-      ) : (
-        <Badge variant="success">کامل</Badge>
-      ) 
+    { header: 'پایه', accessor: (row) => row.grade },
+    { header: 'درس', accessor: (row) => row.lesson },
+    { header: 'عنوان', accessor: (row) => row.title },
+    { header: 'تعداد بسته', accessor: (row) => row.packages },
+    { header: 'دفترچه', accessor: (row) => `#${row.booklets}` },
+    { header: 'ضریب', accessor: (row) => row.coefficient },
+    {
+      header: 'وضعیت',
+      accessor: (row) =>
+        row.missingCount > 0 ? (
+          <Badge variant="warning">ناقص {row.missingCount}</Badge>
+        ) : (
+          <Badge variant="success">کامل</Badge>
+        ),
     },
     {
-      header: 'فایل/بسته',
-      accessor: () => <Badge variant="info">📄</Badge>
-    }
+      header: 'حذف',
+      accessor: (row) => (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={async () => {
+            if (!window.confirm('حذف شود؟')) return;
+            await fetch(`/api/admin/packs/${row.id}`, { method: 'DELETE' });
+            await load();
+          }}
+        >
+          حذف
+        </Button>
+      ),
+    },
   ];
 
   return (
@@ -49,55 +88,26 @@ export default function QuestionPacksPage() {
       <div className="flex flex-col sm:flex-row justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">بسته‌های سوال</h1>
-          <p className="text-slate-500 text-sm mt-1">فیلتر رشته/پایه و نمایش وضعیت ناقص بسته‌ها</p>
+          <p className="text-slate-500 text-sm mt-1">مدیریت بسته‌ها در پایگاه داده</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" icon={<Search size={16} />}>جستجو بسته</Button>
-          <Button>بسته جدید</Button>
-        </div>
+        <Button icon={<Plus size={16} />} onClick={addPack}>بسته جدید</Button>
       </div>
 
-      <Tabs
-        tabs={[
-          { id: 'tajrobi', label: 'تجربی', content: <PackTable data={packs} columns={columns} /> },
-          { id: 'riazi', label: 'ریاضی', content: <PackTable data={packs} columns={columns} /> },
-          { id: 'ensani', label: 'انسانی', content: <PackTable data={packs} columns={columns} /> },
-        ]}
-      />
-
       <Card>
-        <h3 className="font-bold text-slate-800 mb-3">فرم بسته سوال</h3>
-        <div className="grid md:grid-cols-3 gap-3 text-sm text-slate-700">
-          <span>درس (انتخاب)</span>
-          <span>نام بسته</span>
-          <span>زمان پیش‌فرض (دقیقه)</span>
-          <span>تعداد سوالات</span>
-          <span>پاسخ‌های صحیح (گزینه‌ای ۱-۴)</span>
-          <span>وضعیت ناقص/کامل</span>
+        <div className="flex gap-2 mb-4">
+          <div className="relative flex-1">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+            <input
+              className="w-full h-10 rounded-lg border border-slate-300 pr-10 px-3 text-sm"
+              placeholder="جستجو..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
         </div>
-        <p className="text-xs text-slate-500 mt-3">* ورودی‌های فرم در این نسخه نمایشی هستند؛ اتصال به بک‌اند در فاز بعد.</p>
+        <Tabs tabs={[{ id: 'all', label: 'همه' }]} />
+        <Table columns={columns} data={filtered} />
       </Card>
     </div>
   );
 }
-
-function PackTable({ data, columns }: { data: PackRow[]; columns: any[] }) {
-  return (
-    <Card>
-      <div className="mb-3 flex flex-wrap gap-2 text-xs">
-        <Badge variant="info">فیلتر پایه</Badge>
-        <Badge variant="neutral">فیلتر درس</Badge>
-        <Badge variant="warning">نمایش ناقص</Badge>
-      </div>
-      <Table data={data} columns={columns} />
-      <div className="flex justify-between items-center text-xs text-slate-500 mt-3">
-        <span>پیجینیشن نمونه</span>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline">قبلی</Button>
-          <Button size="sm" variant="outline">بعدی</Button>
-        </div>
-      </div>
-    </Card>
-  );
-}
-
