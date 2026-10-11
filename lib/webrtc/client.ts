@@ -66,13 +66,6 @@ export class WebRTCClient {
         signalingUrl = window.location.origin;
         console.warn('[WebRTC] NEXT_PUBLIC_SIGNALING_URL points to localhost in production. Falling back to window.location.origin:', signalingUrl);
       }
-      console.log('[Debug][H6] resolved signaling url in browser', {
-        configuredSignalingUrl: configuredSignalingUrl || null,
-        resolvedSignalingUrl: signalingUrl,
-        nodeEnv: process.env.NODE_ENV || null,
-        windowOrigin: window.location.origin,
-        isLocalhostConfig,
-      });
     } else {
       // در server-side (که نباید اتفاق بیفتد)
       signalingUrl = configuredSignalingUrl || 'http://localhost:3000';
@@ -115,19 +108,6 @@ export class WebRTCClient {
       withCredentials: true,
       autoConnect: true,
     });
-
-    if (this.socket) {
-      console.log('[Debug][H7-H8-H9] socket created with transport config', {
-        url: signalingUrl,
-        path: '/api/webrtc/socket',
-        transports: socketTransports,
-        upgrade: !isProductionBrowser,
-      });
-      this.socket.on('connect', () => {
-        const transportName = (this.socket as unknown as { io?: { engine?: { transport?: { name?: string } } } })?.io?.engine?.transport?.name || 'unknown';
-        console.log('[Debug][H7-H9] socket connected transport', { transportName });
-      });
-    }
 
     // Reset disconnect flag
     this.isDisconnecting = false;
@@ -251,21 +231,6 @@ export class WebRTCClient {
       });
 
       this.socket.on('connect_error', (error: Error & { type?: string; description?: unknown; context?: unknown }) => {
-        const transportName = (this.socket as unknown as { io?: { engine?: { transport?: { name?: string } } } })?.io?.engine?.transport?.name || 'unknown';
-        const rawDescription = error?.description;
-        const errorDescription = rawDescription && typeof rawDescription === 'object'
-          ? {
-              type: (rawDescription as { type?: string }).type || 'unknown-event',
-              targetUrl: ((rawDescription as { target?: { url?: string } | null }).target)?.url || null,
-              readyState: ((rawDescription as { target?: { readyState?: number } | null }).target)?.readyState ?? null,
-            }
-          : rawDescription || null;
-        console.error('[Debug][H7-H8-H9] socket connect_error details', {
-          transportName,
-          errorMessage: error?.message || 'unknown',
-          errorType: error?.type || 'unknown',
-          errorDescription,
-        });
         console.error('[WebRTC] ❌ Connection error:', error);
         console.error('[WebRTC] Error details:', {
           message: error?.message || 'Unknown error',

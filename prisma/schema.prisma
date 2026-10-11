@@ -277,8 +277,9 @@ model QuestionPack {
   booklets     Int      @default(1)
   coefficient  Int      @default(1)
   missingCount Int      @default(0)
-  fileName     String?  @db.VarChar(255)
-  createdAt    DateTime @default(now())
+  fileName         String?  @db.VarChar(255)
+  originalFileName String?  @db.VarChar(255)
+  createdAt        DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   @@index([grade, lesson])

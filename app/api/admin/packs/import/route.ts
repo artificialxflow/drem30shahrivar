@@ -1,0 +1,68 @@
+import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
+import { getUserFromJWT } from '@/lib/auth';
+import { isValidGradeLessonPair } from '@/lib/packs/curriculumLookup';
+import { parsePackImportWorkbook } from '@/lib/packs/excel';
+
+export async function POST(request: NextRequest) {
+  const user = await getUserFromJWT(request);
+  if (!user || user.role !== 'admin') {
+    return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
+  }
+
+  const formData = await request.formData();
+  const file = formData.get('file');
+  if (!(file instanceof File)) {
+    return NextResponse.json({ error: 'فایل اکسل ارسال نشده است' }, { status: 400 });
+  }
+  const name = file.name.toLowerCase();
+  if (!name.endsWith('.xlsx') && !name.endsWith('.xls')) {
+    return NextResponse.json({ error: 'فقط فایل Excel (.xlsx) مجاز است' }, { status: 400 });
+  }
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const rows = parsePackImportWorkbook(buffer);
+  if (rows.length === 0) {
+    return NextResponse.json({ error: 'هیچ سطر معتبری در فایل پیدا نشد' }, { status: 400 });
+  }
+
+  const errors: { row: number; message: string }[] = [];
+  let created = 0;
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const rowNum = i + 2;
+    if (!row.grade || !row.lesson) {
+      errors.push({ row: rowNum, message: 'پایه و درس الزامی است' });
+      continue;
+    }
+    const valid = await isValidGradeLessonPair(row.grade, row.lesson);
+    if (!valid) {
+      errors.push({
+        row: rowNum,
+        message: `پایه «${row.grade}» و درس «${row.lesson}» در مدیریت دروس تعریف نشده است`,
+      });
+      continue;
+    }
+
+    await prisma.questionPack.create({
+      data: {
+        grade: row.grade,
+        lesson: row.lesson,
+        title: row.title,
+        packages: row.packages,
+        booklets: row.booklets,
+        coefficient: row.coefficient,
+        missingCount: 0,
+      },
+    });
+    created += 1;
+  }
+
+  return NextResponse.json({
+    success: true,
+    created,
+    errors,
+    message: created > 0 ? `${created} بسته ثبت شد` : 'ثبت انجام نشد',
+  });
+}

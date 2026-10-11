@@ -21,6 +21,7 @@ export async function PATCH(
       coefficient: body.coefficient != null ? Number(body.coefficient) : undefined,
       missingCount: body.missingCount != null ? Number(body.missingCount) : undefined,
       fileName: body.fileName != null ? String(body.fileName) : undefined,
+      originalFileName: body.originalFileName != null ? String(body.originalFileName) : undefined,
     },
   });
   return NextResponse.json({ success: true, pack });

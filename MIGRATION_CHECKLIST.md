@@ -28,7 +28,7 @@
 - [ ] تست محلی: node server.js یا npm start
 
 ## ۶. پاکسازی و تست
-- [ ] حذف agent log و fetch به 127.0.0.1:7245 از server.ts و signaling-server
+- [x] حذف agent log و fetch به 127.0.0.1:7245 از server.ts و signaling-server
 - [ ] npm run build بدون خطا
 - [ ] اجرای سرور و تست یک درخواست HTTP و در صورت نیاز WebSocket
 

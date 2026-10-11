@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
+import { isValidGradeLessonPair } from '@/lib/packs/curriculumLookup';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
@@ -19,6 +20,12 @@ export async function POST(request: NextRequest) {
   if (!title || !grade || !lesson) {
     return NextResponse.json({ error: 'عنوان، پایه و درس الزامی است' }, { status: 400 });
   }
+  if (!(await isValidGradeLessonPair(grade, lesson))) {
+    return NextResponse.json(
+      { error: 'پایه و درس باید از «مدیریت دروس» انتخاب شوند (عنوان دقیقاً یکسان باشد)' },
+      { status: 400 },
+    );
+  }
   const pack = await prisma.questionPack.create({
     data: {
       title,
@@ -29,6 +36,7 @@ export async function POST(request: NextRequest) {
       coefficient: Number(body.coefficient) || 1,
       missingCount: Number(body.missingCount) || 0,
       fileName: body.fileName ? String(body.fileName) : null,
+      originalFileName: body.originalFileName ? String(body.originalFileName) : null,
     },
   });
   return NextResponse.json({ success: true, pack }, { status: 201 });

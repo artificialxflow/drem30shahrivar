@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
-import { Card, Badge, Input, Table, Column } from '@/components/UIComponents';
-import { Search, Eye, Filter } from 'lucide-react';
+import { Card, Badge, Input, Table, Column, Button, Modal } from '@/components/UIComponents';
+import { Search, Eye, Filter, Sparkles } from 'lucide-react';
 import type { StudentProgress, ProgressStats } from '@/types';
 
 const ProgressDonutChart = dynamic(() => import('@/components/charts/ProgressDonutChart').then(mod => ({ default: mod.ProgressDonutChart })), {
@@ -38,6 +38,9 @@ export default function AdminProgressPage() {
     stats: ProgressStats;
     radarData: { subject: string; student: number; average: number }[];
   } | null>(null);
+  const [showAnalysis, setShowAnalysis] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const loadSummaries = useCallback(async () => {
     setLoading(true);
@@ -122,6 +125,35 @@ export default function AdminProgressPage() {
 
   const selectedStudent = detail?.progress;
 
+  const handleAnalyze = async () => {
+    if (!detail) return;
+    setIsAnalyzing(true);
+    setShowAnalysis(true);
+    setAnalysisResult('');
+    const chartData = detail.radarData.map((r) => ({ name: r.subject, score: r.student }));
+    const exams = [
+      { title: 'میانگین کلاس‌ها', score: detail.progress.averageScore },
+    ];
+    try {
+      const response = await fetch('/api/ai/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ chartData, exams }),
+      });
+      const data = await response.json();
+      setAnalysisResult(
+        response.ok && data.result
+          ? data.result
+          : 'خطا در تحلیل هوشمند. کلید GAPGPT را در env بررسی کنید.',
+      );
+    } catch {
+      setAnalysisResult('خطا در ارتباط با سرور تحلیل هوشمند.');
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -152,8 +184,17 @@ export default function AdminProgressPage() {
             بازگشت به لیست
           </button>
           <Card>
-            <div className="mb-6">
+            <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <h2 className="text-xl font-bold text-slate-900">{selectedStudent.studentName}</h2>
+              <Button
+                variant="magic"
+                size="sm"
+                icon={<Sparkles size={16} />}
+                disabled={isAnalyzing}
+                onClick={handleAnalyze}
+              >
+                {isAnalyzing ? 'در حال تحلیل...' : 'تحلیل هوشمند'}
+              </Button>
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
               <Card>
@@ -180,6 +221,16 @@ export default function AdminProgressPage() {
           )}
         </Card>
       )}
+
+      <Modal isOpen={showAnalysis} onClose={() => setShowAnalysis(false)} title="تحلیل هوشمند (مدیر)">
+        <div className="space-y-3 text-sm text-slate-700 whitespace-pre-wrap max-h-[60vh] overflow-y-auto">
+          {isAnalyzing ? (
+            <p className="text-slate-500">در حال تحلیل با GapGPT / fallback...</p>
+          ) : (
+            analysisResult || '—'
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

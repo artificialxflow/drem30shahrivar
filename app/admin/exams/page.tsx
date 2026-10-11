@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Card, Button, Tabs, Badge, Input, Table } from '@/components/UIComponents';
-import { Plus, FileText, Activity, PieChart, Clock3, Upload, Users, Lock, Unlock, Filter, Search } from 'lucide-react';
+import { Card, Button, Tabs, Badge, Input, Table, Column } from '@/components/UIComponents';
+import { Plus, FileText, Activity, PieChart, Upload } from 'lucide-react';
 import { trackAction } from '@/lib/actionEvents';
 
-const PdfPlaceholder = dynamic(() => import('@/components/pdf/PdfPlaceholder'), {
+const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
   ssr: false,
-  loading: () => <div className="text-xs text-slate-500">در حال بارگذاری پیش‌نمایش PDF...</div>,
+  loading: () => <div className="text-xs text-slate-500 p-4">در حال بارگذاری PDF...</div>,
 });
 
 type ExamStatus = 'scheduled' | 'ongoing' | 'finished';
@@ -21,7 +21,33 @@ interface ExamItem {
   endAt: string;
   status: ExamStatus;
   showAnswerAfterEnd: boolean;
+  questionPdfName?: string | null;
 }
+
+type StudentRow = { id: string; name: string | null; phone: string };
+type PackRow = {
+  id: string;
+  title: string;
+  lesson: string;
+  grade: string;
+  missingCount: number;
+};
+
+type ExamStats = {
+  examCount: number;
+  submissionCount: number;
+  estimatedQuestions: number;
+  studentCount: number;
+  absentTrackingEnabled: boolean;
+};
+
+type ResultRow = {
+  id: string;
+  examTitle: string;
+  studentName: string;
+  score: number | null;
+  questionCount: number;
+};
 
 export default function ExamsPage() {
   const [form, setForm] = useState({
@@ -32,38 +58,61 @@ export default function ExamsPage() {
     answerKey: '',
     questionPdfName: '',
     answerPdfName: '',
+    questionOriginalName: '',
+    answerOriginalName: '',
   });
   const [exams, setExams] = useState<ExamItem[]>([]);
-  const students = useMemo(() => [
-    { id: 1, name: 'آرمان ایازیان', grade: '۱۰', checked: false },
-    { id: 2, name: 'آمیتیس عبادی', grade: '۱۰', checked: false },
-    { id: 3, name: 'امیر حسین عباس پور', grade: '۱۰', checked: true },
-  ], []);
-  const packList = [
-    { id: 1, title: 'فیزیک دوازدهم نوسان تا موج 1', lesson: 'فیزیک ۳', grade: 'دوازدهم', booklet: 3, coefficient: 12, missing: false },
-    { id: 2, title: 'شیمی یازدهم 2گاز کنکور سراسری', lesson: 'شیمی 2', grade: 'یازدهم', booklet: 2, coefficient: 9, missing: true },
-  ];
+  const [stats, setStats] = useState<ExamStats | null>(null);
+  const [students, setStudents] = useState<StudentRow[]>([]);
+  const [packs, setPacks] = useState<PackRow[]>([]);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<Set<string>>(new Set());
+  const [selectedPackIds, setSelectedPackIds] = useState<Set<string>>(new Set());
+  const [studentSearch, setStudentSearch] = useState('');
+  const [packSearch, setPackSearch] = useState('');
+  const [resultRows, setResultRows] = useState<ResultRow[]>([]);
 
-  const mapExamRow = (e: { id: string; title: string; audience: string; startAt: string; endAt: string; status: string; answerPdfName?: string | null }) => ({
+  const mapExamRow = (e: {
+    id: string;
+    title: string;
+    audience: string;
+    startAt: string;
+    endAt: string;
+    status: string;
+    answerPdfName?: string | null;
+    questionPdfName?: string | null;
+  }): ExamItem => ({
     id: e.id,
     title: e.title,
     audience: e.audience,
-    startAt: new Date(e.startAt).toLocaleString(),
-    endAt: new Date(e.endAt).toLocaleString(),
+    startAt: new Date(e.startAt).toLocaleString('fa-IR'),
+    endAt: new Date(e.endAt).toLocaleString('fa-IR'),
     status: (e.status === 'finished' ? 'finished' : e.status === 'ongoing' ? 'ongoing' : 'scheduled') as ExamStatus,
     showAnswerAfterEnd: Boolean(e.answerPdfName),
+    questionPdfName: e.questionPdfName,
   });
 
-  React.useEffect(() => {
-    fetch('/api/admin/exams')
-      .then((r) => r.json())
-      .then((d) => {
-        if (Array.isArray(d.exams)) {
-          setExams(d.exams.map(mapExamRow));
-        }
-      })
-      .catch(() => {});
+  const loadAll = useCallback(async () => {
+    const [examRes, summaryRes, usersRes, packsRes, resultsRes] = await Promise.all([
+      fetch('/api/admin/exams').then((r) => r.json()).catch(() => ({ exams: [] })),
+      fetch('/api/admin/exams/summary').then((r) => r.json()).catch(() => ({})),
+      fetch('/api/admin/users?role=student&limit=200').then((r) => r.json()).catch(() => ({ users: [] })),
+      fetch('/api/admin/packs').then((r) => r.json()).catch(() => ({ packs: [] })),
+      fetch('/api/admin/exams/results').then((r) => r.json()).catch(() => ({ rows: [] })),
+    ]);
+    if (Array.isArray(examRes.exams)) setExams(examRes.exams.map(mapExamRow));
+    if (summaryRes.stats) setStats(summaryRes.stats);
+    setStudents(usersRes.users || []);
+    setPacks(packsRes.packs || []);
+    setResultRows(resultsRes.rows || []);
   }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const questionPreviewUrl = form.questionPdfName
+    ? `/api/admin/exams/file?kind=question&fileName=${encodeURIComponent(form.questionPdfName)}`
+    : null;
 
   const uploadPdf = async (file: File, kind: 'question' | 'answer') => {
     const fd = new FormData();
@@ -72,49 +121,119 @@ export default function ExamsPage() {
     const res = await fetch('/api/admin/exams/upload', { method: 'POST', body: fd });
     const data = await res.json();
     if (!res.ok) return null;
-    return data.fileName as string;
+    return data as { fileName: string; originalFileName?: string };
   };
 
   const saveExam = async () => {
+    if (!form.title.trim() || !form.audience.trim() || !form.startAt || !form.endAt) {
+      window.alert('عنوان، گروه هدف و بازه زمانی الزامی است');
+      return;
+    }
     const res = await fetch('/api/admin/exams', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form),
+      body: JSON.stringify({
+        title: form.title.trim(),
+        audience: form.audience.trim(),
+        startAt: form.startAt,
+        endAt: form.endAt,
+        answerKey: form.answerKey,
+        questionPdfName: form.questionPdfName || null,
+        answerPdfName: form.answerPdfName || null,
+      }),
     });
-    if (!res.ok) return;
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      window.alert(err.error || 'خطا در ذخیره');
+      return;
+    }
     await trackAction('exams.create', 'success', 'admin/exams', { title: form.title });
-    const d = await fetch('/api/admin/exams').then((r) => r.json());
-    setExams((d.exams || []).map(mapExamRow));
+    setForm({
+      title: '',
+      audience: '',
+      startAt: '',
+      endAt: '',
+      answerKey: '',
+      questionPdfName: '',
+      answerPdfName: '',
+      questionOriginalName: '',
+      answerOriginalName: '',
+    });
+    await loadAll();
+  };
+
+  const filteredStudents = useMemo(() => {
+    const q = studentSearch.trim();
+    if (!q) return students;
+    return students.filter(
+      (s) => (s.name || '').includes(q) || s.phone.includes(q),
+    );
+  }, [students, studentSearch]);
+
+  const filteredPacks = useMemo(() => {
+    const q = packSearch.trim();
+    if (!q) return packs;
+    return packs.filter(
+      (p) => p.title.includes(q) || p.lesson.includes(q) || p.grade.includes(q),
+    );
+  }, [packs, packSearch]);
+
+  const ongoingExam = exams.find((e) => e.status === 'ongoing');
+  const finishedExams = exams.filter((e) => e.status === 'finished');
+
+  const resultColumns: Column<ResultRow>[] = [
+    { header: 'آزمون', accessor: (r) => r.examTitle },
+    { header: 'دانش‌آموز', accessor: (r) => r.studentName },
+    { header: 'نمره', accessor: (r) => (r.score != null ? r.score.toFixed(1) : '—') },
+    { header: 'تعداد سوال (کلید)', accessor: (r) => r.questionCount },
+  ];
+
+  const toggleStudent = (id: string) => {
+    setSelectedStudentIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const togglePack = (id: string) => {
+    setSelectedPackIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">مرکز آزمون</h1>
-          <p className="text-slate-500 text-sm mt-1">آپلود PDF، زمان‌بندی، قفل پاسخ‌نامه و درصدگیری سریع</p>
-        </div>
+    <div className="space-y-6" dir="rtl">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">مرکز آزمون</h1>
+        <p className="text-slate-500 text-sm mt-1">داده از پایگاه داده — مانیتور زنده تخلفات در فاز بعد</p>
       </div>
 
-      {/* کارت‌های آمار آزمون */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard label="تعداد سوال" value="20" />
-        <StatCard label="تعداد شرکت‌کنندگان" value="55" />
-        <StatCard label="محاسبه غیبت" value="غیر فعال" warning />
+        <StatCard label="تعداد سوال (جمع کلیدها)" value={stats ? String(stats.estimatedQuestions) : '—'} />
+        <StatCard label="شرکت در آزمون‌های مرکز" value={stats ? String(stats.submissionCount) : '—'} />
+        <StatCard
+          label="محاسبه غیبت"
+          value={stats?.absentTrackingEnabled ? 'فعال' : 'غیرفعال — فاز بعد'}
+          warning={!stats?.absentTrackingEnabled}
+        />
       </div>
 
-      {/* فرم ساخت آزمون */}
       <Card>
         <div className="flex items-start justify-between gap-4 flex-col lg:flex-row">
           <div className="flex-1 space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-slate-500">عنوان آزمون</label>
-                <Input placeholder="مثلاً ریاضی جامع دهم" value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} />
+                <Input value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} />
               </div>
               <div>
                 <label className="text-xs text-slate-500">گروه/کلاس هدف</label>
-                <Input placeholder="۱۰ تجربی الف" value={form.audience} onChange={(e) => setForm((p) => ({ ...p, audience: e.target.value }))} />
+                <Input value={form.audience} onChange={(e) => setForm((p) => ({ ...p, audience: e.target.value }))} />
               </div>
               <div>
                 <label className="text-xs text-slate-500">زمان شروع</label>
@@ -125,19 +244,11 @@ export default function ExamsPage() {
                 <Input type="datetime-local" value={form.endAt} onChange={(e) => setForm((p) => ({ ...p, endAt: e.target.value }))} />
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <div>
-                <label className="text-xs text-slate-500">مهلت ورود به آزمون (دقیقه)</label>
-                <Input placeholder="۱۵" />
-              </div>
-              <div>
-                <label className="text-xs text-slate-500">وقت اضافه (ثانیه)</label>
-                <Input placeholder="۱۲۰" />
-              </div>
-              <div>
-                <label className="text-xs text-slate-500">رشته تحصیلی</label>
-                <Input placeholder="تجربی / ریاضی / انسانی" />
-              </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 opacity-60">
+              <Input placeholder="مهلت ورود — فاز بعد" disabled />
+              <Input placeholder="وقت اضافه — فاز بعد" disabled />
+              <Input placeholder="رشته — فاز بعد" disabled />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -145,94 +256,87 @@ export default function ExamsPage() {
                 <p className="text-sm font-medium text-slate-800 flex items-center gap-2">
                   <Upload size={16} /> PDF سوالات
                 </p>
-                <p className="text-xs text-slate-500 mt-1">Drag & Drop یا انتخاب فایل</p>
+                {form.questionOriginalName && (
+                  <p className="text-xs text-slate-600 mt-1 truncate" dir="rtl">{form.questionOriginalName}</p>
+                )}
                 <input
                   type="file"
                   accept="application/pdf"
-                  className="mt-2 text-xs"
+                  className="mt-2 text-xs w-full"
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
-                    const name = await uploadPdf(file, 'question');
-                    if (name) setForm((p) => ({ ...p, questionPdfName: name }));
+                    const data = await uploadPdf(file, 'question');
+                    if (data) {
+                      setForm((p) => ({
+                        ...p,
+                        questionPdfName: data.fileName,
+                        questionOriginalName: data.originalFileName || file.name,
+                      }));
+                    }
                   }}
                 />
               </div>
               <div className="border border-dashed border-slate-300 rounded-lg p-3">
                 <p className="text-sm font-medium text-slate-800 flex items-center gap-2">
-                  <Upload size={16} /> PDF پاسخ‌نامه (اختیاری)
+                  <Upload size={16} /> PDF پاسخ‌نامه
                 </p>
-                <p className="text-xs text-slate-500 mt-1">برای نمایش پس از اتمام زمان</p>
+                {form.answerOriginalName && (
+                  <p className="text-xs text-slate-600 mt-1 truncate" dir="rtl">{form.answerOriginalName}</p>
+                )}
                 <input
                   type="file"
                   accept="application/pdf"
-                  className="mt-2 text-xs"
+                  className="mt-2 text-xs w-full"
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
-                    const name = await uploadPdf(file, 'answer');
-                    if (name) setForm((p) => ({ ...p, answerPdfName: name }));
+                    const data = await uploadPdf(file, 'answer');
+                    if (data) {
+                      setForm((p) => ({
+                        ...p,
+                        answerPdfName: data.fileName,
+                        answerOriginalName: data.originalFileName || file.name,
+                      }));
+                    }
                   }}
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs text-slate-500">کلید پاسخ (مثال: ABCD...)</label>
-                <Input placeholder="مثلاً: ABBCCDA..." value={form.answerKey} onChange={(e) => setForm((p) => ({ ...p, answerKey: e.target.value }))} />
-              </div>
-              <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                <label className="text-sm text-slate-700 flex items-center gap-2">
-                  <Lock size={16} /> قفل پاسخ‌نامه تا پایان زمان
-                </label>
-                <Input type="checkbox" className="h-5 w-5" />
-              </div>
+            <div>
+              <label className="text-xs text-slate-500">کلید پاسخ</label>
+              <Input value={form.answerKey} onChange={(e) => setForm((p) => ({ ...p, answerKey: e.target.value }))} />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                <label className="text-sm text-slate-700 flex items-center gap-2">
-                  جلوگیری از تکرار آزمون
-                </label>
-                <Input type="checkbox" className="h-5 w-5" />
-              </div>
-              <div className="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                <label className="text-sm text-slate-700 flex items-center gap-2">
-                  محاسبه در میانگین
-                </label>
-                <Input type="checkbox" className="h-5 w-5" defaultChecked />
-              </div>
-            </div>
-
-            <div className="border border-dashed border-slate-200 rounded-lg p-3">
-              <p className="text-sm font-medium text-slate-800 mb-2">پیش‌نمایش PDF (Lazy Load)</p>
-              <p className="text-xs text-slate-500 mb-3">پیش‌نمایش پس از انتخاب فایل و به صورت lazy بارگذاری می‌شود تا سرعت حفظ شود.</p>
-              <PdfPlaceholder />
+            <div className="border border-dashed border-slate-200 rounded-lg p-3 min-h-[200px]">
+              <p className="text-sm font-medium text-slate-800 mb-2">پیش‌نمایش PDF سوالات</p>
+              {questionPreviewUrl ? (
+                <div className="h-64 border border-slate-100 rounded-lg overflow-hidden bg-slate-50">
+                  <ExamPdfViewer fileUrl={questionPreviewUrl} />
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500">پس از آپلود PDF سوالات، پیش‌نمایش اینجا نمایش داده می‌شود.</p>
+              )}
             </div>
           </div>
 
           <div className="w-full lg:w-72 shrink-0 space-y-3">
-            <div className="p-3 rounded-xl bg-blue-50 border border-blue-100">
-              <p className="text-sm font-bold text-blue-700 flex items-center gap-2">
-                <Clock3 size={16} /> انتشار زمان‌بندی‌شده
-              </p>
-              <p className="text-xs text-blue-600 mt-1">آزمون در زمان شروع فعال می‌شود و در پایان جمع‌آوری می‌گردد.</p>
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-100 text-xs text-amber-800">
+              انتخاب دانش‌آموز/بسته فعلاً یادداشت است؛ همه دانش‌آموزان آزمون‌های منتشرشده را در پنل خود می‌بینند (فاز بعد: محدودسازی).
             </div>
-            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
-              <p className="text-sm font-bold text-emerald-700 flex items-center gap-2">
-                <Users size={16} /> چند آزمون همزمان
-              </p>
-              <p className="text-xs text-emerald-600 mt-1">امکان برگزاری چند آزمون در یک زمان برای کلاس‌های مختلف.</p>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-600">
-                <span>تعداد بسته انتخاب‌شده</span>
-                <Badge variant="info">0</Badge>
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs text-slate-600">
+              <div className="flex justify-between">
+                <span>بسته انتخاب‌شده</span>
+                <Badge variant="info">{selectedPackIds.size}</Badge>
               </div>
-              <div className="flex items-center justify-between text-xs text-slate-600">
-                <span>دانش‌آموزان انتخاب شده</span>
-                <Badge variant="neutral">{students.filter(s => s.checked).length}</Badge>
+              <div className="flex justify-between">
+                <span>دانش‌آموز انتخاب‌شده</span>
+                <Badge variant="neutral">{selectedStudentIds.size}</Badge>
+              </div>
+              <div className="flex justify-between">
+                <span>آزمون ثبت‌شده</span>
+                <Badge variant="neutral">{stats?.examCount ?? 0}</Badge>
               </div>
             </div>
             <Button icon={<Plus size={18} />} className="w-full" onClick={saveExam}>ذخیره و زمان‌بندی</Button>
@@ -240,208 +344,169 @@ export default function ExamsPage() {
         </div>
       </Card>
 
-      {/* انتخاب دانش‌آموزان و بسته‌ها */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between mb-3 gap-2">
             <h3 className="font-bold text-slate-800">انتخاب دانش‌آموزان</h3>
-            <Input placeholder="جستجو دانش‌آموز..." className="max-w-xs" />
+            <Input
+              placeholder="جستجو..."
+              className="max-w-[140px]"
+              value={studentSearch}
+              onChange={(e) => setStudentSearch(e.target.value)}
+            />
           </div>
-          <div className="space-y-2 text-sm">
-            {students.map((st) => (
-              <div key={st.id} className="flex items-center justify-between p-2 border border-slate-100 rounded-lg bg-slate-50">
-                <div className="flex items-center gap-2">
-                  <input type="checkbox" defaultChecked={st.checked} />
-                  <span className="font-medium text-slate-800">{st.name}</span>
+          <div className="space-y-2 text-sm max-h-64 overflow-y-auto">
+            {filteredStudents.length === 0 ? (
+              <p className="text-slate-500 text-center py-4">دانش‌آموزی در سیستم نیست</p>
+            ) : (
+              filteredStudents.map((st) => (
+                <div key={st.id} className="flex items-center justify-between p-2 border border-slate-100 rounded-lg bg-slate-50">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={selectedStudentIds.has(st.id)}
+                      onChange={() => toggleStudent(st.id)}
+                    />
+                    <span className="font-medium text-slate-800">{st.name || st.phone}</span>
+                  </div>
                 </div>
-                <Badge variant="neutral">{st.grade}</Badge>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </Card>
         <Card>
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center justify-between mb-3 gap-2">
             <h3 className="font-bold text-slate-800">انتخاب بسته سوال</h3>
-            <Button size="sm" variant="outline" icon={<Search size={14} />}>جستجو بسته</Button>
+            <Input
+              placeholder="جستجو..."
+              className="max-w-[140px]"
+              value={packSearch}
+              onChange={(e) => setPackSearch(e.target.value)}
+            />
           </div>
-          <div className="space-y-2">
-            {packList.map((pack) => (
-              <div key={pack.id} className="p-3 border border-slate-100 rounded-lg bg-slate-50 flex items-center justify-between">
-                <div className="flex flex-col gap-1 text-sm">
-                  <span className="font-bold text-slate-800">{pack.title}</span>
-                  <span className="text-xs text-slate-500">{pack.lesson} • {pack.grade}</span>
-                  <span className="text-xs text-slate-500">دفترچه: {pack.booklet} • ضریب: {pack.coefficient}</span>
+          <div className="space-y-2 max-h-64 overflow-y-auto">
+            {filteredPacks.length === 0 ? (
+              <p className="text-slate-500 text-center py-4">بسته‌ای ثبت نشده — از منوی بسته‌های سوال</p>
+            ) : (
+              filteredPacks.map((pack) => (
+                <div key={pack.id} className="p-3 border border-slate-100 rounded-lg bg-slate-50 flex items-center justify-between gap-2">
+                  <div className="flex flex-col gap-1 text-sm min-w-0">
+                    <span className="font-bold text-slate-800 truncate">{pack.title}</span>
+                    <span className="text-xs text-slate-500">{pack.lesson} • {pack.grade}</span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {pack.missingCount > 0 ? <Badge variant="warning">ناقص</Badge> : <Badge variant="success">کامل</Badge>}
+                    <input type="checkbox" checked={selectedPackIds.has(pack.id)} onChange={() => togglePack(pack.id)} />
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  {pack.missing ? <Badge variant="warning">ناقص</Badge> : <Badge variant="success">کامل</Badge>}
-                  <input type="checkbox" />
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </Card>
       </div>
 
-      {/* لیست آزمون‌ها */}
       <Card>
         <h3 className="font-bold text-slate-800 mb-4">آزمون‌های زمان‌بندی شده</h3>
-        <div className="space-y-3">
-          {exams.map((exam) => (
-            <div key={exam.id} className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 p-4 border border-slate-100 rounded-lg">
-              <div className="space-y-1">
-                <p className="font-bold text-slate-800">{exam.title}</p>
-                <p className="text-xs text-slate-500">گروه: {exam.audience}</p>
-                <p className="text-xs text-slate-500">شروع: {exam.startAt} • پایان: {exam.endAt}</p>
+        {exams.length === 0 ? (
+          <p className="text-slate-500 text-sm text-center py-6">هنوز آزمونی ثبت نشده</p>
+        ) : (
+          <div className="space-y-3">
+            {exams.map((exam) => (
+              <div key={exam.id} className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 p-4 border border-slate-100 rounded-lg">
+                <div className="space-y-1">
+                  <p className="font-bold text-slate-800">{exam.title}</p>
+                  <p className="text-xs text-slate-500">گروه: {exam.audience}</p>
+                  <p className="text-xs text-slate-500">شروع: {exam.startAt} • پایان: {exam.endAt}</p>
+                </div>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <Badge variant={exam.status === 'ongoing' ? 'info' : exam.status === 'scheduled' ? 'neutral' : 'success'}>
+                    {exam.status === 'ongoing' ? 'در حال برگزاری' : exam.status === 'scheduled' ? 'زمان‌بندی شده' : 'پایان یافته'}
+                  </Badge>
+                  <Badge variant={exam.showAnswerAfterEnd ? 'success' : 'warning'}>
+                    {exam.showAnswerAfterEnd ? 'پاسخ‌نامه' : 'بدون پاسخ PDF'}
+                  </Badge>
+                </div>
               </div>
-              <div className="flex items-center gap-3">
-                <Badge variant={exam.status === 'ongoing' ? 'info' : exam.status === 'scheduled' ? 'neutral' : 'success'}>
-                  {exam.status === 'ongoing' ? 'در حال برگزاری' : exam.status === 'scheduled' ? 'زمان‌بندی شده' : 'پایان یافته'}
-                </Badge>
-                <Badge variant={exam.showAnswerAfterEnd ? 'success' : 'warning'}>
-                  {exam.showAnswerAfterEnd ? 'پاسخ‌نامه بعد از پایان' : 'پاسخ‌نامه قفل است'}
-                </Badge>
-                <Button variant="outline" size="sm">مشاهده</Button>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </Card>
 
-      <Tabs 
+      <Tabs
         tabs={[
           {
             id: 'ongoing',
             label: 'در حال برگزاری',
-            content: <LiveMonitor />
+            content: (
+              <div className="space-y-4">
+                {ongoingExam ? (
+                  <Card>
+                    <h3 className="font-bold text-slate-800">{ongoingExam.title}</h3>
+                    <p className="text-sm text-slate-500 mt-1">گروه: {ongoingExam.audience}</p>
+                    <p className="text-xs text-slate-500 mt-2">
+                      ارسال‌های ثبت‌شده: {stats?.submissionCount ?? 0} (همه آزمون‌ها)
+                    </p>
+                  </Card>
+                ) : (
+                  <Card>
+                    <p className="text-slate-600 text-sm">اکنون آزمون ongoing در سیستم نیست.</p>
+                  </Card>
+                )}
+                <Card className="bg-slate-50 border-dashed">
+                  <p className="text-sm text-slate-600 flex items-center gap-2">
+                    <Activity size={18} className="text-rose-500" />
+                    گزارش تخلفات و پیشرفت زنده — نیاز به رویداد سمت کلاینت (WebSocket) در فاز بعد
+                  </p>
+                </Card>
+              </div>
+            ),
           },
           {
             id: 'archive',
             label: 'آرشیو آزمون‌ها',
-            content: <ExamArchive />
+            content: (
+              <div className="grid md:grid-cols-2 gap-4">
+                {finishedExams.length === 0 ? (
+                  <Card><p className="text-slate-500 text-sm">آزمون پایان‌یافته‌ای نیست</p></Card>
+                ) : (
+                  finishedExams.map((exam) => (
+                    <Card key={exam.id} className="flex justify-between items-center gap-3">
+                      <div className="flex gap-3 min-w-0">
+                        <div className="bg-slate-100 p-3 rounded-xl text-slate-500 shrink-0">
+                          <FileText size={24} />
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-slate-800 truncate">{exam.title}</h4>
+                          <p className="text-xs text-slate-500 mt-1">{exam.audience}</p>
+                          <p className="text-xs text-slate-400">{exam.endAt}</p>
+                        </div>
+                      </div>
+                      <Button variant="outline" size="sm" icon={<PieChart size={16} />}>کارنامه</Button>
+                    </Card>
+                  ))
+                )}
+              </div>
+            ),
           },
           {
             id: 'analysis',
             label: 'تحلیل و کارنامه',
-            content: <ParticipantsTable />
-          }
+            content: (
+              <Card>
+                <h3 className="font-bold text-slate-800 mb-4">نتایج آزمون مرکز</h3>
+                {resultRows.length === 0 ? (
+                  <p className="text-slate-500 text-sm">هنوز نتیجه‌ای ثبت نشده</p>
+                ) : (
+                  <Table columns={resultColumns} data={resultRows} />
+                )}
+              </Card>
+            ),
+          },
         ]}
       />
     </div>
   );
 }
-
-const LiveMonitor = () => {
-  const students = [
-    { id: 1, name: 'علی محمدی', progress: 45, status: 'online' },
-    { id: 2, name: 'رضا کریمی', progress: 10, status: 'online' },
-    { id: 3, name: 'مریم حسینی', progress: 0, status: 'offline' },
-    { id: 4, name: 'سارا امینی', progress: 100, status: 'finished' },
-  ];
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-       <div className="lg:col-span-2 space-y-4">
-          <Card className="bg-slate-900 text-white border-none">
-             <div className="flex justify-between items-center mb-8">
-               <div>
-                  <h3 className="text-xl font-bold">ریاضی جامع دهم</h3>
-                  <p className="text-slate-400 text-sm mt-1">کلاس ۱۰۱ و ۱۰۲ • زمان باقی‌مانده: ۴۵:۰۰</p>
-               </div>
-               <Badge variant="success">در حال اجرا</Badge>
-             </div>
-             <div className="grid grid-cols-3 gap-4 text-center">
-                <div className="bg-white/10 p-4 rounded-xl">
-                   <div className="text-3xl font-bold">۲۸</div>
-                   <div className="text-xs text-slate-400 mt-1">حاضرین</div>
-                </div>
-                <div className="bg-white/10 p-4 rounded-xl">
-                   <div className="text-3xl font-bold">۲</div>
-                   <div className="text-xs text-slate-400 mt-1">غایبین</div>
-                </div>
-                <div className="bg-white/10 p-4 rounded-xl">
-                   <div className="text-3xl font-bold">۱۲٪</div>
-                   <div className="text-xs text-slate-400 mt-1">میانگین پیشرفت</div>
-                </div>
-             </div>
-          </Card>
-
-          <Card>
-             <h3 className="font-bold text-slate-800 mb-4">وضعیت زنده دانش‌آموزان</h3>
-             <div className="space-y-3">
-               {students.map(std => (
-                 <div key={std.id} className="flex items-center gap-4 p-3 border border-slate-100 rounded-lg">
-                    <div className={`w-2 h-2 rounded-full ${std.status === 'online' ? 'bg-green-500' : std.status === 'finished' ? 'bg-blue-500' : 'bg-red-500'}`} />
-                    <span className="w-32 font-medium text-sm text-slate-700">{std.name}</span>
-                    <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
-                       <div 
-                         className="h-full bg-indigo-500 transition-all duration-500" 
-                         style={{ width: `${std.progress}%` }} 
-                       />
-                    </div>
-                    <span className="text-xs text-slate-500 w-10 text-left">{std.progress}%</span>
-                 </div>
-               ))}
-             </div>
-          </Card>
-       </div>
-
-       <div className="space-y-4">
-          <Card>
-             <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-               <Activity className="text-rose-500" size={20}/>
-               گزارش تخلفات
-             </h3>
-             <div className="space-y-2">
-                <div className="text-sm p-3 bg-rose-50 text-rose-700 rounded-lg border border-rose-100">
-                   ⚠️ <b>رضا کریمی</b>: خروج از صفحه آزمون (۱۰:۱۵)
-                </div>
-                <div className="text-sm p-3 bg-rose-50 text-rose-700 rounded-lg border border-rose-100">
-                   ⚠️ <b>رضا کریمی</b>: باز کردن تب جدید (۱۰:۱۶)
-                </div>
-             </div>
-          </Card>
-       </div>
-    </div>
-  );
-};
-
-const ExamArchive = () => (
-  <div className="grid md:grid-cols-2 gap-4">
-    {[1, 2, 3, 4, 5, 6].map(i => (
-      <Card key={i} className="flex justify-between items-center">
-         <div className="flex gap-4">
-            <div className="bg-slate-100 p-3 rounded-xl text-slate-500">
-               <FileText size={24} />
-            </div>
-            <div>
-               <h4 className="font-bold text-slate-800">کوییز فیزیک فصل {i}</h4>
-               <p className="text-xs text-slate-500 mt-1">برگزار شده در ۱۴ آبان</p>
-            </div>
-         </div>
-         <Button variant="outline" size="sm" icon={<PieChart size={16}/>}>کارنامه</Button>
-      </Card>
-    ))}
-  </div>
-);
-
-const ParticipantsTable = () => {
-  const participants = [
-    { id: 1, lesson: 'فیزیک ۳', count: 20, time: 30 },
-    { id: 2, lesson: 'شیمی ۲', count: 20, time: 30 },
-  ];
-  const columns = [
-    { header: 'درس', accessor: (r: any) => r.lesson },
-    { header: 'تعداد سوال', accessor: (r: any) => r.count },
-    { header: 'زمان (دقیقه)', accessor: (r: any) => r.time },
-    { header: 'عملیات', accessor: () => <Button size="sm" variant="outline">سوالات</Button> },
-  ];
-  return (
-    <Card>
-      <h3 className="font-bold text-slate-800 mb-4">جدول شرکت‌کنندگان / درس</h3>
-      <Table data={participants} columns={columns} />
-    </Card>
-  );
-};
 
 const StatCard = ({ label, value, warning = false }: { label: string; value: string; warning?: boolean }) => (
   <Card>
@@ -449,4 +514,3 @@ const StatCard = ({ label, value, warning = false }: { label: string; value: str
     <div className={`text-xl font-bold ${warning ? 'text-amber-600' : 'text-slate-900'}`}>{value}</div>
   </Card>
 );
-

@@ -1,8 +1,9 @@
 'use client';
 
 import { Card, Table, Badge, Button, Column, Input } from '@/components/UIComponents';
-import { Search, Plus, Upload } from 'lucide-react';
-import React, { useCallback, useEffect, useState } from 'react';
+import type { CurriculumTreeNode } from '@/lib/curriculum/buildTree';
+import { Download, FileSpreadsheet, Plus, Search, Upload } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type PackRow = {
   id: string;
@@ -14,25 +15,80 @@ type PackRow = {
   coefficient: number;
   missingCount: number;
   fileName?: string | null;
+  originalFileName?: string | null;
 };
 
-const emptyForm = { title: '', grade: '', lesson: '', packages: 1, booklets: 1, coefficient: 1, fileName: '' as string | null };
+const selectClass =
+  'w-full h-10 rounded-lg border border-slate-300 px-3 text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-primary/30';
+
+const emptyForm = {
+  title: '',
+  grade: '',
+  lesson: '',
+  packages: 1,
+  booklets: 1,
+  coefficient: 1,
+  fileName: null as string | null,
+  originalFileName: null as string | null,
+};
+
+function pdfDisplayName(row: PackRow): string {
+  return row.originalFileName || row.fileName || '';
+}
 
 export default function QuestionPacksPage() {
   const [packs, setPacks] = useState<PackRow[]>([]);
+  const [tree, setTree] = useState<CurriculumTreeNode[]>([]);
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [uploading, setUploading] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importMessage, setImportMessage] = useState<string | null>(null);
+  const excelInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    const d = await fetch('/api/admin/packs').then((r) => r.json()).catch(() => ({ packs: [] }));
-    setPacks(d.packs || []);
+    const [packRes, curRes] = await Promise.all([
+      fetch('/api/admin/packs').then((r) => r.json()).catch(() => ({ packs: [] })),
+      fetch('/api/admin/curriculum').then((r) => r.json()).catch(() => ({ tree: [] })),
+    ]);
+    setPacks(packRes.packs || []);
+    setTree(curRes.tree || []);
   }, []);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const grades = useMemo(
+    () => tree.filter((n) => n.type === 'grade'),
+    [tree],
+  );
+
+  const subjectsForGrade = useMemo(() => {
+    const gradeNode = grades.find((g) => g.title === form.grade);
+    if (!gradeNode) return [];
+    return gradeNode.children.filter((c) => c.type === 'subject');
+  }, [grades, form.grade]);
+
+  const onGradeChange = (gradeTitle: string) => {
+    setForm((f) => ({
+      ...f,
+      grade: gradeTitle,
+      lesson: '',
+      title: f.title,
+    }));
+  };
+
+  const onLessonChange = (lessonTitle: string) => {
+    setForm((f) => {
+      const next = { ...f, lesson: lessonTitle };
+      if (!f.title.trim() && lessonTitle && f.grade) {
+        next.title = `${lessonTitle} ${f.grade}`;
+      }
+      return next;
+    });
+  };
 
   const uploadPdf = async (file: File) => {
     setUploading(true);
@@ -42,14 +98,18 @@ export default function QuestionPacksPage() {
     const data = await res.json();
     setUploading(false);
     if (res.ok && data.fileName) {
-      setForm((f) => ({ ...f, fileName: data.fileName }));
+      setForm((f) => ({
+        ...f,
+        fileName: data.fileName,
+        originalFileName: data.originalFileName || file.name,
+      }));
     }
   };
 
   const addPack = async () => {
     const { title, grade, lesson } = form;
     if (!title.trim() || !grade.trim() || !lesson.trim()) return;
-    await fetch('/api/admin/packs', {
+    const res = await fetch('/api/admin/packs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -60,8 +120,14 @@ export default function QuestionPacksPage() {
         booklets: form.booklets,
         coefficient: form.coefficient,
         fileName: form.fileName || null,
+        originalFileName: form.originalFileName || null,
       }),
     });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      window.alert(err.error || 'خطا در ذخیره');
+      return;
+    }
     setForm(emptyForm);
     setShowForm(false);
     await load();
@@ -76,8 +142,32 @@ export default function QuestionPacksPage() {
     await fetch(`/api/admin/packs/${packId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fileName: data.fileName }),
+      body: JSON.stringify({
+        fileName: data.fileName,
+        originalFileName: data.originalFileName || file.name,
+      }),
     });
+    await load();
+  };
+
+  const importExcel = async (file: File) => {
+    setImporting(true);
+    setImportMessage(null);
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/api/admin/packs/import', { method: 'POST', body: fd });
+    const data = await res.json();
+    setImporting(false);
+    if (!res.ok) {
+      setImportMessage(data.error || 'خطا در import');
+      return;
+    }
+    const errLines = (data.errors || [])
+      .map((e: { row: number; message: string }) => `سطر ${e.row}: ${e.message}`)
+      .join('\n');
+    setImportMessage(
+      errLines ? `${data.message}\n${errLines}` : data.message || 'انجام شد',
+    );
     await load();
   };
 
@@ -107,25 +197,34 @@ export default function QuestionPacksPage() {
     },
     {
       header: 'PDF',
-      accessor: (row) => (
-        <div className="flex flex-col gap-1 items-start">
-          {row.fileName ? <span className="text-[10px] text-slate-500 max-w-[120px] truncate">{row.fileName}</span> : <span className="text-xs text-slate-400">—</span>}
-          <label className="text-xs text-primary cursor-pointer flex items-center gap-1">
-            <Upload size={12} />
-            {row.fileName ? 'تعویض' : 'آپلود'}
-            <input
-              type="file"
-              accept="application/pdf"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) attachPdfToRow(row.id, f);
-                e.target.value = '';
-              }}
-            />
-          </label>
-        </div>
-      ),
+      accessor: (row) => {
+        const label = pdfDisplayName(row);
+        return (
+          <div className="flex flex-col gap-1 items-start max-w-[160px]">
+            {label ? (
+              <span className="text-[10px] text-slate-600 break-words text-right w-full" dir="rtl">
+                {label}
+              </span>
+            ) : (
+              <span className="text-xs text-slate-400">—</span>
+            )}
+            <label className="text-xs text-primary cursor-pointer flex items-center gap-1">
+              <Upload size={12} />
+              {label ? 'تعویض' : 'آپلود'}
+              <input
+                type="file"
+                accept="application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) attachPdfToRow(row.id, f);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+        );
+      },
     },
     {
       header: 'حذف',
@@ -146,26 +245,126 @@ export default function QuestionPacksPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       <div className="flex flex-col sm:flex-row justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">بسته‌های سوال</h1>
-          <p className="text-slate-500 text-sm mt-1">مدیریت بسته‌ها و فایل PDF</p>
+          <p className="text-slate-500 text-sm mt-1">پایه و درس از مدیریت دروس؛ ورود دسته‌ای با اکسل</p>
         </div>
-        <Button icon={<Plus size={16} />} onClick={() => setShowForm((v) => !v)}>بسته جدید</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            icon={<Download size={16} />}
+            onClick={() => {
+              window.location.href = '/api/admin/packs/import-template';
+            }}
+          >
+            دانلود قالب اکسل
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            icon={<FileSpreadsheet size={16} />}
+            disabled={importing}
+            onClick={() => excelInputRef.current?.click()}
+          >
+            {importing ? 'در حال import...' : 'آپلود اکسل'}
+          </Button>
+          <input
+            ref={excelInputRef}
+            type="file"
+            accept=".xlsx,.xls"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) importExcel(f);
+              e.target.value = '';
+            }}
+          />
+          <Button icon={<Plus size={16} />} onClick={() => setShowForm((v) => !v)}>بسته جدید</Button>
+        </div>
       </div>
+
+      {importMessage && (
+        <Card className="text-sm text-slate-700 whitespace-pre-wrap">{importMessage}</Card>
+      )}
 
       {showForm && (
         <Card className="space-y-3">
+          {grades.length === 0 && (
+            <p className="text-amber-700 text-sm bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              ابتدا در «مدیریت دروس» پایه و درس تعریف کنید.
+            </p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <Input placeholder="عنوان بسته" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
-            <Input placeholder="پایه" value={form.grade} onChange={(e) => setForm((f) => ({ ...f, grade: e.target.value }))} />
-            <Input placeholder="درس" value={form.lesson} onChange={(e) => setForm((f) => ({ ...f, lesson: e.target.value }))} />
+            <div>
+              <label className="text-xs text-slate-500 mb-1 block">پایه</label>
+              <select
+                className={selectClass}
+                value={form.grade}
+                onChange={(e) => onGradeChange(e.target.value)}
+              >
+                <option value="">انتخاب پایه</option>
+                {grades.map((g) => (
+                  <option key={g.id} value={g.title}>{g.title}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-slate-500 mb-1 block">درس</label>
+              <select
+                className={selectClass}
+                value={form.lesson}
+                disabled={!form.grade}
+                onChange={(e) => onLessonChange(e.target.value)}
+              >
+                <option value="">انتخاب درس</option>
+                {subjectsForGrade.map((s) => (
+                  <option key={s.id} value={s.title}>{s.title}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-slate-500 mb-1 block">عنوان بسته</label>
+              <Input
+                placeholder="عنوان بسته"
+                value={form.title}
+                onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              type="number"
+              min={0}
+              placeholder="تعداد بسته"
+              value={form.packages}
+              onChange={(e) => setForm((f) => ({ ...f, packages: Number(e.target.value) || 0 }))}
+            />
+            <Input
+              type="number"
+              min={1}
+              placeholder="دفترچه"
+              value={form.booklets}
+              onChange={(e) => setForm((f) => ({ ...f, booklets: Number(e.target.value) || 1 }))}
+            />
+            <Input
+              type="number"
+              min={1}
+              placeholder="ضریب"
+              value={form.coefficient}
+              onChange={(e) => setForm((f) => ({ ...f, coefficient: Number(e.target.value) || 1 }))}
+            />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="text-sm text-slate-700 flex items-center gap-2 cursor-pointer border border-dashed border-slate-300 rounded-lg px-3 py-2">
+            <label className="text-sm text-slate-700 flex items-center gap-2 cursor-pointer border border-dashed border-slate-300 rounded-lg px-3 py-2 max-w-full">
               <Upload size={16} />
-              {uploading ? 'در حال آپلود...' : form.fileName ? form.fileName : 'انتخاب PDF بسته'}
+              <span className="truncate max-w-[240px]" dir="rtl">
+                {uploading
+                  ? 'در حال آپلود...'
+                  : form.originalFileName || form.fileName || 'انتخاب PDF بسته'}
+              </span>
               <input
                 type="file"
                 accept="application/pdf"
@@ -176,8 +375,19 @@ export default function QuestionPacksPage() {
                 }}
               />
             </label>
-            <Button size="sm" onClick={addPack}>ذخیره بسته</Button>
-            <Button size="sm" variant="ghost" onClick={() => { setShowForm(false); setForm(emptyForm); }}>انصراف</Button>
+            <Button size="sm" onClick={addPack} disabled={!form.grade || !form.lesson}>
+              ذخیره بسته
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setShowForm(false);
+                setForm(emptyForm);
+              }}
+            >
+              انصراف
+            </Button>
           </div>
         </Card>
       )}

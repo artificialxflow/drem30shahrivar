@@ -25,11 +25,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'فقط PDF مجاز است' }, { status: 400 });
   }
 
-  const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+  const originalFileName = file.name.normalize('NFC');
+  const safeName = `${Date.now()}-${originalFileName.replace(/[^a-zA-Z0-9._\u0600-\u06FF-]/g, '_')}`;
   const dir = join(baseDir, 'exams', kind === 'answer' ? 'answers' : 'questions');
   await mkdir(dir, { recursive: true });
   const buffer = Buffer.from(await file.arrayBuffer());
   await writeFile(join(dir, safeName), buffer);
 
-  return NextResponse.json({ success: true, fileName: safeName });
+  return NextResponse.json({ success: true, fileName: safeName, originalFileName });
 }
