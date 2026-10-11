@@ -1,6 +1,6 @@
 'use client';
 
-import { Card, Tabs, Table, Badge, Button, Column, Input } from '@/components/UIComponents';
+import { Card, Table, Badge, Button, Column, Input } from '@/components/UIComponents';
 import { Search, Plus, Upload } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
 
@@ -194,7 +194,6 @@ export default function QuestionPacksPage() {
             />
           </div>
         </div>
-        <Tabs tabs={[{ id: 'all', label: 'همه' }]} />
         <Table columns={columns} data={filtered} />
       </Card>
     </div>
