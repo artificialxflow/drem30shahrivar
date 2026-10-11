@@ -111,6 +111,103 @@
 
 ---
 
+## فاز ۱۰ — هوش مصنوعی پایه (GapGPT اول)
+
+سرویس یکپارچه: **گپ‌جی‌پی‌تی** — OpenAI-compatible (`base_url` = `https://api.gapgpt.app/v1`).  
+مستند: [`docs/ai-rag-gapgpt.md`](docs/ai-rag-gapgpt.md)
+
+### اپراتور / Secrets
+
+- [ ] `GAPGPT_API_KEY` در Secrets Coolify (نه commit)
+- [ ] `GAPGPT_BASE_URL=https://api.gapgpt.app/v1`
+- [ ] `GAPGPT_CHAT_MODEL` — مثلاً `gpt-4o` یا `gemini-2.0-flash` (طبق پلن حساب)
+- [ ] `AI_ENABLED` — پیش‌فرض فعال؛ برای خاموشی کامل: `false`
+- [ ] (اختیاری fallback) `GOOGLE_GENAI_API_KEY` + `GOOGLE_GENAI_CHAT_MODEL=gemini-2.0-flash`
+- [ ] redeploy؛ تست داشبورد والد → «تحلیل هوشمند»
+
+### مهندسی
+
+- [x] `lib/ai/config.ts`, `lib/ai/gapgpt.ts`, `lib/ai/chat.ts`
+- [x] `POST /api/ai/analyze` — GapGPT اول، سپس Google، بدون کلید → متن mock
+- [x] `env.example` + هشدار startup در `lib/env/productionWarnings.ts`
+- [ ] rate limit / سقف روزانه برای `/api/ai/*` (جلوگیری از سوءمصرف کلید)
+- [ ] لاگ مصرف (مدل، توکن تقریبی، userId) — بدون ذخیرهٔ prompt کامل در لاگ پروداکشن
+
+---
+
+## فاز ۱۱ — R0 زیرساخت RAG (pgvector + schema)
+
+**وضعیت:** هنوز در DB/Prisma پیاده نشده — فقط طراحی در `docs/ai-rag-gapgpt.md`.
+
+### اپراتور
+
+- [ ] Postgres با **pgvector** (image یا `CREATE EXTENSION vector` روی dremdb)
+- [ ] پس از migrate: `RAG_ENABLED=false` تا ingest آماده شود
+- [ ] `GAPGPT_EMBEDDING_MODEL=text-embedding-3-small` (یا مدل embedding پشتیبانی‌شده در پنل)
+- [ ] `RAG_TOP_K=6`, `RAG_MIN_SCORE=0.75` (تنظیم پس از UAT)
+
+### مهندسی
+
+- [ ] migration SQL: `CREATE EXTENSION IF NOT EXISTS vector`
+- [ ] جدول `KnowledgeChunk` (یا raw SQL): `content`, `metadata` JSON, `embedding vector(n)`, `sourceType`, `sourceId`, `visibility` (public/parent/student/admin)
+- [ ] `lib/ai/rag/embed.ts` — wrap `gapGptEmbed`
+- [ ] `lib/ai/rag/search.ts` — `ORDER BY embedding <=> query` + فیلتر RBAC
+- [ ] اسکریپت ingest خالی + health: `GET /api/ai/health` (provider + rag ready)
+- [ ] تست یکپارچگی: insert ۳ chunk FAQ → search فارسی
+
+---
+
+## فاز ۱۲ — R1 مشاوره والد + FAQ (retrieval)
+
+### اپراتور
+
+- [ ] seed FAQ اولیه (متن ثابت در DB یا فایل `data/faq-fa.md` در deploy)
+- [ ] `RAG_ENABLED=true` پس از UAT فاز ۱۱
+
+### مهندسی
+
+- [ ] گسترش `/api/ai/analyze`: اگر `RAG_ENABLED` → retrieve FAQ + «راهنمای مطالعه» عمومی → در prompt
+- [ ] RBAC: والد فقط context مرتبط با `childId` انتخاب‌شده (آمار از API موجود؛ **بدون** PII دیگران در chunk)
+- [ ] UI والد: نمایش «منابع» (عنوان chunk) در صورت وجود retrieval
+- [ ] ادمین: CRUD ساده FAQ chunks (`/admin/ai-faq` یا بخش messages)
+
+---
+
+## فاز ۱۳ — R2 ingest محتوای آموزشی (PDF / curriculum)
+
+### اپراتور
+
+- [ ] سیاست: کدام PDFها index شوند (بسته‌ها، برنامه درسی — نه کلید پاسخ آزمون)
+- [ ] cron یا دکمه ادمین «بازسازی index» پس از آپلود pack
+
+### مهندسی
+
+- [ ] استخراج متن PDF از مسیر `UPLOAD_BASE_DIR` (packs/exams جدا — exams فقط metadata عمومی)
+- [ ] chunking (اندازه/overlap ثابت) + `sourceType=pack|curriculum`
+- [ ] job پس از `POST /api/admin/packs/upload` (async یا queue ساده)
+- [ ] جستجو در ادمین curriculum: «پرسش از محتوا» (read-only)
+
+---
+
+## فاز ۱۴ — R3/R4 پیشرفته (بعد از پایدار شدن R1–R2)
+
+### R3 — ادمین copilot
+
+- [ ] chat ادمین با RAG روی FAQ + مستندات اپراتور (بدون SQL خودکار در فاز اول)
+- [ ] (اختیاری) query read-only با allowlist جداول + audit log
+
+### R4 — transcript کلاس
+
+- [ ] پس از transcription واقعی رکورد → chunk + embed
+- [ ] والد/دانش‌آموز: خلاصه جلسه با retrieval محدود به کلاس ثبت‌نام
+
+### اپراتور (هر دو)
+
+- [ ] بودجه و سقف مصرف GapGPT در داشبورد vendor
+- [ ] بازبینی دوره‌ای chunkهای حاوی PII
+
+---
+
 ## فاز ۸ — تست و کیفیت
 
 - [x] تست واحد/یکپارچگی سبک: `npm run test:integration` (`tests/integration/curriculum-tree.mjs`)
@@ -136,6 +233,8 @@
 1. **فاز ۱** اپراتور (env روی سرور) + `migrate deploy`
 2. **فاز ۲** smoke رکورد/اینستا (دستی)
 3. UAT فاز ۳ و ۵
+4. **فاز ۱۰** `GAPGPT_API_KEY` + تحلیل والد واقعی (بدون RAG)
+5. **فاز ۱۱–۱۲** RAG FAQ پس از pgvector
 
 ---
 
@@ -147,3 +246,5 @@
 | `COOLIFY_DEPLOY.md` | Coolify / nixpacks / ffmpeg |
 | `docs/backend-runbook.md` | deploy / rollback / backup |
 | `tests/CHECKLIST.md` | UAT دستی UI |
+| `docs/ai-rag-gapgpt.md` | GapGPT، env، معماری RAG |
+| `lib/ai/*` | کلاینت chat/embed و config |

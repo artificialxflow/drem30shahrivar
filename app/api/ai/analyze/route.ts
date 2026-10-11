@@ -1,26 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenAI } from '@google/genai';
 import { getUserFromJWT } from '@/lib/auth';
+import { resolveChatProvider } from '@/lib/ai/config';
+import { runEducationalAdvisorChat } from '@/lib/ai/chat';
 
-export async function POST(req: NextRequest) {
-  const user = await getUserFromJWT(req);
-  if (!user || (user.role !== 'parent' && user.role !== 'admin')) {
-    return NextResponse.json(
-      { error: 'دسترسی غیرمجاز' },
-      { status: 403 }
-    );
-  }
-
-  try {
-    const body = await req.json();
-    const { chartData, exams } = body;
-
-    // بررسی وجود API Key
-    const apiKey = process.env.GOOGLE_GENAI_API_KEY || process.env.API_KEY;
-    if (!apiKey) {
-      // در صورت نبودن API Key، یک پاسخ نمونه برمی‌گردانیم
-      return NextResponse.json({ 
-        result: `بر اساس داده‌های ارائه شده:
+const MOCK_RESULT = `بر اساس داده‌های ارائه شده:
 
 خلاصه وضعیت کلی:
 میانگین نمرات دانش‌آموز در حال بهبود است. روند پیشرفت مثبت است و نشان می‌دهد که تلاش‌های انجام شده موثر بوده‌اند.
@@ -39,14 +22,28 @@ export async function POST(req: NextRequest) {
 - تمرکز بیشتر بر دروسی که نمره پایین‌تری دارند
 - استفاده از منابع آموزشی تکمیلی
 
-(توجه: برای دریافت تحلیل دقیق‌تر، لطفاً API Key را تنظیم کنید)`
-      });
+(توجه: برای تحلیل واقعی، GAPGPT_API_KEY یا GOOGLE_GENAI_API_KEY را در env تنظیم کنید — docs/ai-rag-gapgpt.md)`;
+
+const FALLBACK_RESULT =
+  'بر اساس داده‌های ارائه شده، وضعیت تحصیلی دانش‌آموز در حال بهبود است. پیشنهاد می‌شود به برنامه مطالعاتی منظم ادامه دهد و بر دروسی که نیاز به تمرین بیشتری دارند تمرکز کند.';
+
+export async function POST(req: NextRequest) {
+  const user = await getUserFromJWT(req);
+  if (!user || (user.role !== 'parent' && user.role !== 'admin')) {
+    return NextResponse.json(
+      { error: 'دسترسی غیرمجاز' },
+      { status: 403 }
+    );
+  }
+
+  try {
+    const body = await req.json();
+    const { chartData, exams } = body;
+
+    if (resolveChatProvider() === 'none') {
+      return NextResponse.json({ result: MOCK_RESULT });
     }
 
-    // ایجاد کلاینت GenAI
-    const genAI = new GoogleGenAI({ apiKey });
-    
-    // ساخت prompt برای تحلیل
     const prompt = `
 شما یک مشاور تحصیلی هوشمند هستید. بر اساس داده‌های زیر، یک تحلیل جامع و مفید از وضعیت تحصیلی دانش‌آموز ارائه دهید:
 
@@ -66,33 +63,21 @@ ${JSON.stringify(exams, null, 2)}
 `;
 
     try {
-      const response = await genAI.models.generateContent({
-        model: 'gemini-pro',
-        contents: prompt,
-        config: {
-          systemInstruction: 'شما یک مشاور تحصیلی حرفه‌ای هستید که به والدین کمک می‌کنید تا وضعیت تحصیلی فرزندشان را بهتر درک کنند.',
-          temperature: 0.7,
-        },
+      const text = await runEducationalAdvisorChat({
+        systemInstruction:
+          'شما یک مشاور تحصیلی حرفه‌ای هستید که به والدین کمک می‌کنید تا وضعیت تحصیلی فرزندشان را بهتر درک کنند.',
+        userPrompt: prompt,
+        temperature: 0.7,
       });
 
-      const text = response.text || 'متاسفانه نتوانستم تحلیل تولید کنم.';
-
-      return NextResponse.json({ 
-        result: text
-      });
-    } catch (aiError: any) {
+      return NextResponse.json({ result: text });
+    } catch (aiError: unknown) {
       console.error('AI API Error:', aiError);
-      // در صورت خطا در API، یک پاسخ پیش‌فرض برمی‌گردانیم
-      return NextResponse.json({ 
-        result: `بر اساس داده‌های ارائه شده، وضعیت تحصیلی دانش‌آموز در حال بهبود است. پیشنهاد می‌شود به برنامه مطالعاتی منظم ادامه دهد و بر دروسی که نیاز به تمرین بیشتری دارند تمرکز کند.`
-      });
+      return NextResponse.json({ result: FALLBACK_RESULT });
     }
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'خطا در تحلیل هوشمند';
     console.error('Error in AI analysis:', error);
-    return NextResponse.json(
-      { error: error.message || 'خطا در تحلیل هوشمند' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
-

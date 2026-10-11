@@ -65,6 +65,7 @@
 | آپلود | `UPLOAD_BASE_DIR`, `UPLOAD_RETENTION_DAYS` | مسیر + volume |
 | سرویس‌های realtime | `NEXT_PUBLIC_SIGNALING_URL`, … | همان origin یا wss جدا |
 | یکپارچه‌سازی اختیاری | کلید API هر vendor | IP allowlist در پنل vendor |
+| هوش مصنوعی (drem) | `GAPGPT_API_KEY`, `GAPGPT_BASE_URL`, `GAPGPT_CHAT_MODEL` | اولویت **گپ‌جی‌پی‌تی** (`https://api.gapgpt.app/v1`); fallback `GOOGLE_GENAI_API_KEY` — جزئیات [`docs/ai-rag-gapgpt.md`](ai-rag-gapgpt.md) و `todo-v3.md` فاز ۱۰+ |
 
 **`DATABASE_URL_REMOTE` یا اتصال DB از بیرون:** فقط برای توسعه/ابزار؛ روی سرور پروداکشن معمولاً **حذف** یا خالی — سطح حمله کمتر.
 

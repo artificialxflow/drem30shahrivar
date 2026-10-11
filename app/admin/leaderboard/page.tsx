@@ -4,6 +4,7 @@ import { Card, Table, Badge, Button, Input } from '@/components/UIComponents';
 import React, { useCallback, useEffect, useState } from 'react';
 
 type LeaderRow = {
+  id: string;
   rank: number;
   name: string;
   grade: string;
@@ -12,6 +13,8 @@ type LeaderRow = {
   absence: number;
 };
 
+type LeaderboardApiRow = Omit<LeaderRow, 'id'> & { id?: string; studentId?: string };
+
 export default function LeaderboardPage() {
   const [rows, setRows] = useState<LeaderRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,7 +22,13 @@ export default function LeaderboardPage() {
   const load = useCallback(async () => {
     setLoading(true);
     const d = await fetch('/api/admin/leaderboard').then((r) => r.json()).catch(() => ({ rows: [] }));
-    setRows(d.rows || []);
+    const raw = (d.rows || []) as LeaderboardApiRow[];
+    setRows(
+      raw.map((r) => ({
+        ...r,
+        id: r.id ?? r.studentId ?? `rank-${r.rank}`,
+      })),
+    );
     setLoading(false);
   }, []);
 

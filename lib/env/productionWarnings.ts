@@ -1,3 +1,4 @@
+import { resolveChatProvider } from '@/lib/ai/config';
 import { getBypassPhones } from '@/lib/otp';
 
 const WEAK_JWT_PLACEHOLDER = 'your-secret-key-change-in-production';
@@ -32,6 +33,16 @@ export function logProductionEnvWarnings(): void {
   const uploadDir = process.env.UPLOAD_BASE_DIR?.trim();
   if (!uploadDir) {
     warnings.push('UPLOAD_BASE_DIR is not set — uploads may use ephemeral storage.');
+  }
+
+  if (process.env.AI_ENABLED !== 'false' && resolveChatProvider() === 'none') {
+    warnings.push(
+      'No AI key (GAPGPT_API_KEY or GOOGLE_GENAI_API_KEY) — parent smart analysis returns mock text.',
+    );
+  }
+
+  if (process.env.RAG_ENABLED === 'true' && resolveChatProvider() !== 'gapgpt') {
+    warnings.push('RAG_ENABLED=true but GapGPT is not configured — RAG will not work.');
   }
 
   if (warnings.length === 0) return;

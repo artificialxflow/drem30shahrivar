@@ -38,6 +38,7 @@ export async function GET(request: NextRequest) {
     const scores = [e1, e2].filter((x) => x != null && x > 0) as number[];
     const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
     return {
+      id: s.id,
       studentId: s.id,
       name: s.name || s.phone,
       grade: '-',
