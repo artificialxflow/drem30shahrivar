@@ -34,6 +34,9 @@ export async function POST(request: NextRequest) {
       questionPdfName: body.questionPdfName ? String(body.questionPdfName) : null,
       answerPdfName: body.answerPdfName ? String(body.answerPdfName) : null,
       answerKey: body.answerKey ? String(body.answerKey) : null,
+      showAnswerAfterEnd: body.showAnswerAfterEnd !== false,
+      preventRetake: Boolean(body.preventRetake),
+      includeInAverage: body.includeInAverage !== false,
       createdById: user.id,
     },
   });

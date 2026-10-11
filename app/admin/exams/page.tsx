@@ -60,6 +60,9 @@ export default function ExamsPage() {
     answerPdfName: '',
     questionOriginalName: '',
     answerOriginalName: '',
+    showAnswerAfterEnd: true,
+    preventRetake: false,
+    includeInAverage: true,
   });
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [stats, setStats] = useState<ExamStats | null>(null);
@@ -80,6 +83,7 @@ export default function ExamsPage() {
     status: string;
     answerPdfName?: string | null;
     questionPdfName?: string | null;
+    showAnswerAfterEnd?: boolean;
   }): ExamItem => ({
     id: e.id,
     title: e.title,
@@ -87,7 +91,7 @@ export default function ExamsPage() {
     startAt: new Date(e.startAt).toLocaleString('fa-IR'),
     endAt: new Date(e.endAt).toLocaleString('fa-IR'),
     status: (e.status === 'finished' ? 'finished' : e.status === 'ongoing' ? 'ongoing' : 'scheduled') as ExamStatus,
-    showAnswerAfterEnd: Boolean(e.answerPdfName),
+    showAnswerAfterEnd: e.showAnswerAfterEnd ?? Boolean(e.answerPdfName),
     questionPdfName: e.questionPdfName,
   });
 
@@ -140,6 +144,9 @@ export default function ExamsPage() {
         answerKey: form.answerKey,
         questionPdfName: form.questionPdfName || null,
         answerPdfName: form.answerPdfName || null,
+        showAnswerAfterEnd: form.showAnswerAfterEnd,
+        preventRetake: form.preventRetake,
+        includeInAverage: form.includeInAverage,
       }),
     });
     if (!res.ok) {
@@ -158,6 +165,9 @@ export default function ExamsPage() {
       answerPdfName: '',
       questionOriginalName: '',
       answerOriginalName: '',
+      showAnswerAfterEnd: true,
+      preventRetake: false,
+      includeInAverage: true,
     });
     await loadAll();
   };
@@ -307,6 +317,33 @@ export default function ExamsPage() {
             <div>
               <label className="text-xs text-slate-500">کلید پاسخ</label>
               <Input value={form.answerKey} onChange={(e) => setForm((p) => ({ ...p, answerKey: e.target.value }))} />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-slate-700">
+              <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={form.showAnswerAfterEnd}
+                  onChange={(e) => setForm((p) => ({ ...p, showAnswerAfterEnd: e.target.checked }))}
+                />
+                نمایش پاسخ‌نامه پس از پایان
+              </label>
+              <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={form.preventRetake}
+                  onChange={(e) => setForm((p) => ({ ...p, preventRetake: e.target.checked }))}
+                />
+                جلوگیری از تکرار آزمون
+              </label>
+              <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={form.includeInAverage}
+                  onChange={(e) => setForm((p) => ({ ...p, includeInAverage: e.target.checked }))}
+                />
+                محاسبه در میانگین
+              </label>
             </div>
 
             <div className="border border-dashed border-slate-200 rounded-lg p-3 min-h-[200px]">

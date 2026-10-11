@@ -20,6 +20,11 @@ export async function GET(
   const result = await prisma.managedExamResult.findUnique({
     where: { managedExamId_studentId: { managedExamId: id, studentId: user.id } },
   });
+  const hasSubmitted = Boolean(result);
+  const canTake =
+    status === 'ongoing' && (!hasSubmitted || !exam.preventRetake);
+  const showAnswer =
+    status === 'finished' && exam.showAnswerAfterEnd && Boolean(exam.answerPdfName);
 
   return NextResponse.json({
     success: true,
@@ -31,9 +36,17 @@ export async function GET(
       status,
       questionCount: exam.answerKey?.trim().length || 0,
       questionPdfName: exam.questionPdfName,
-      hasSubmitted: Boolean(result),
+      questionPdfUrl:
+        status === 'ongoing' && exam.questionPdfName
+          ? `/api/student/exams/file?examId=${encodeURIComponent(exam.id)}&kind=question`
+          : null,
+      answerPdfUrl: showAnswer
+        ? `/api/student/exams/file?examId=${encodeURIComponent(exam.id)}&kind=answer`
+        : null,
+      showAnswerAfterEnd: exam.showAnswerAfterEnd,
+      hasSubmitted,
       score: result?.score ?? null,
-      canTake: status === 'ongoing' && !result,
+      canTake,
     },
   });
 }

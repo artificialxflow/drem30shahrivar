@@ -15,7 +15,7 @@
 | بسته‌های سوال | واقعی + اکسل | dropdown curriculum + import — **انجام شد** |
 | مرکز آزمون | summary/results/file API + DB | UI از DB — تخلفات زنده و انتساب دانش‌آموز **فاز بعد** |
 | پیشرفت / لیدربورد | واقعی | progress + **تحلیل هوشمند** ادمین |
-| مانیتورینگ | — | عمداً placeholder |
+| مانیتورینگ | `GET /api/admin/monitoring/live` | از DB (ongoing + نتایج) — پیشرفت زنده **فاز بعد** |
 | هوش مصنوعی ادمین | `analyze` | دکمه در `/admin/progress` — سایدبار/chat **فاز بعد** |
 
 ---
@@ -40,7 +40,7 @@
 - [ ] `ENABLE_DEV_BYPASS=false`؛ `BYPASS_*` خالی یا محدود
 - [ ] `TABANSMS_*` تست OTP واقعی
 - [ ] `NEXT_PUBLIC_*` با https / wss
-- [ ] هر deploy: `npx prisma migrate deploy` (شامل `20260421160000`, `20260421170000_add_pack_original_file_name`)
+- [ ] هر deploy: `npx prisma migrate deploy` (شامل `20260421160000`, `20260421170000`, `20260421180000_add_managed_exam_flags`)
 - [ ] چک‌لیست بخش ۷ در `BACKEND-OPERATOR-GUIDE.md`
 
 ### مهاجرت DB (Runflare / DB از قبل پر یا failed)
@@ -87,7 +87,7 @@
 - [x] دانش‌آموز: لیست، شروع، submit + نمره از `answerKey`
 - [ ] smoke staging: آزمون ongoing + submit
 - [x] `GET /api/admin/exams/file` — سرو PDF ادمین (پیش‌نمایش)
-- [ ] سرو PDF برای دانش‌آموز در حین آزمون (مسیر جدا + auth)
+- [x] سرو PDF برای دانش‌آموز (`GET /api/student/exams/file` — سوال در ongoing، پاسخ پس از پایان + `showAnswerAfterEnd`)
 
 ---
 
@@ -107,7 +107,7 @@
 - [x] پیش‌نمایش `ExamPdfViewer` + `/api/admin/exams/file`
 - [x] نام فارسی فایل در آپلود (`originalFileName` در پاسخ upload)
 - [x] فیلدهای مهلت/رشته — disabled «فاز بعد»
-- [ ] چک‌باکس‌های قفل/تکرار/میانگین → فیلدهای `ManagedExam` + API
+- [x] چک‌باکس‌های نمایش پاسخ‌نامه / جلوگیری از تکرار / میانگین → `ManagedExam` + API + `preventRetake` در submit
 
 ### تب‌ها
 
@@ -131,7 +131,8 @@
 
 ## فاز ۷ — منوهای کمکی ادمین
 
-- [x] packs, messages, attendance, leaderboard, monitoring placeholder
+- [x] packs, messages, attendance, leaderboard
+- [x] **مانیتورینگ:** `GET /api/admin/monitoring/live` + UI بدون mock ثابت
 - [x] **بسته‌ها:** dropdown پایه/درس از curriculum
 - [x] **بسته‌ها:** `originalFileName` + migration `20260421170000`
 - [x] **بسته‌ها:** `GET import-template` + `POST import` اکسل

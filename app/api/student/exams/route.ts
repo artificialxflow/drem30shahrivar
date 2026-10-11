@@ -25,6 +25,9 @@ export async function GET(request: NextRequest) {
   const list = exams.map((exam) => {
     const status = resolveManagedExamStatus(exam.status, exam.startAt, exam.endAt, now);
     const result = resultMap.get(exam.id);
+    const hasSubmitted = Boolean(result);
+    const showAnswer =
+      status === 'finished' && exam.showAnswerAfterEnd && Boolean(exam.answerPdfName);
     return {
       id: exam.id,
       title: exam.title,
@@ -33,9 +36,12 @@ export async function GET(request: NextRequest) {
       endAt: exam.endAt,
       status,
       questionPdfName: exam.questionPdfName,
-      hasSubmitted: Boolean(result),
+      answerPdfUrl: showAnswer
+        ? `/api/student/exams/file?examId=${encodeURIComponent(exam.id)}&kind=answer`
+        : null,
+      hasSubmitted,
       score: result?.score ?? null,
-      canTake: status === 'ongoing' && !result,
+      canTake: status === 'ongoing' && (!hasSubmitted || !exam.preventRetake),
     };
   });
 

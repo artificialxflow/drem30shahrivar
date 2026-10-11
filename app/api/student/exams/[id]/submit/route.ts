@@ -26,7 +26,7 @@ export async function POST(
   const existing = await prisma.managedExamResult.findUnique({
     where: { managedExamId_studentId: { managedExamId: id, studentId: user.id } },
   });
-  if (existing) {
+  if (existing && exam.preventRetake) {
     return NextResponse.json({ error: 'پاسخ قبلاً ثبت شده است' }, { status: 400 });
   }
 
@@ -38,16 +38,25 @@ export async function POST(
       ? body.score
       : null;
 
-  const result = await prisma.managedExamResult.create({
-    data: {
-      managedExamId: id,
-      studentId: user.id,
-      answers,
-      score,
-      status: 'completed',
-      submittedAt: new Date(),
-    },
-  });
+  const payload = {
+    answers,
+    score,
+    status: 'completed' as const,
+    submittedAt: new Date(),
+  };
+
+  const result = existing
+    ? await prisma.managedExamResult.update({
+        where: { id: existing.id },
+        data: payload,
+      })
+    : await prisma.managedExamResult.create({
+        data: {
+          managedExamId: id,
+          studentId: user.id,
+          ...payload,
+        },
+      });
 
   return NextResponse.json({ success: true, result });
 }

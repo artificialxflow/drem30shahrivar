@@ -13,6 +13,7 @@ type ExamListItem = {
   hasSubmitted: boolean;
   score: number | null;
   canTake: boolean;
+  answerPdfUrl?: string | null;
 };
 
 export default function StudentExamsPage() {
@@ -21,6 +22,7 @@ export default function StudentExamsPage() {
   const [questionCount, setQuestionCount] = useState(0);
   const [answers, setAnswers] = useState<(string | null)[]>([]);
   const [submitScore, setSubmitScore] = useState<number | null>(null);
+  const [questionPdfUrl, setQuestionPdfUrl] = useState<string | null>(null);
 
   const loadExams = useCallback(async () => {
     const d = await fetch('/api/student/exams').then((r) => r.json()).catch(() => ({ exams: [] }));
@@ -39,6 +41,7 @@ export default function StudentExamsPage() {
     setQuestionCount(count);
     setAnswers(Array(count).fill(null));
     setSubmitScore(null);
+    setQuestionPdfUrl(d.exam.questionPdfUrl || null);
   };
 
   const handleSelect = (qIndex: number, value: string) => {
@@ -77,6 +80,16 @@ export default function StudentExamsPage() {
       {activeId && (
         <Card>
           <h3 className="text-lg font-bold text-slate-900 mb-4">{activeTitle}</h3>
+          {questionPdfUrl && (
+            <a
+              href={questionPdfUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-primary font-medium mb-4 inline-block"
+            >
+              باز کردن PDF سوالات
+            </a>
+          )}
           <div className="space-y-3">
             {Array.from({ length: questionCount }).map((_, idx) => (
               <div key={idx} className="p-3 rounded-lg border border-slate-200 bg-slate-50">
@@ -134,13 +147,25 @@ export default function StudentExamsPage() {
                     )}
                   </div>
                 </div>
-                <div>
+                <div className="flex flex-col sm:items-end gap-2">
                   {exam.canTake ? (
-                    <Button onClick={() => startExam(exam.id)}>شروع آزمون</Button>
+                    <Button onClick={() => startExam(exam.id)}>
+                      {exam.hasSubmitted ? 'شرکت مجدد' : 'شروع آزمون'}
+                    </Button>
                   ) : exam.hasSubmitted ? (
                     <Button variant="outline" disabled>کارنامه ثبت شد</Button>
                   ) : (
                     <Button variant="outline" disabled>خارج از بازه زمانی</Button>
+                  )}
+                  {exam.answerPdfUrl && (
+                    <a
+                      href={exam.answerPdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-primary font-medium"
+                    >
+                      پاسخ‌نامه PDF
+                    </a>
                   )}
                 </div>
               </div>
