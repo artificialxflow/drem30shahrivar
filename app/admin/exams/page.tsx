@@ -5,6 +5,8 @@ import dynamic from 'next/dynamic';
 import { Card, Button, Tabs, Badge, Input, Table, Column } from '@/components/UIComponents';
 import { Plus, FileText, Activity, PieChart, Upload } from 'lucide-react';
 import { trackAction } from '@/lib/actionEvents';
+import { JalaliDateTimeInput } from '@/components/forms/JalaliDateTimeInput';
+import { defaultDatetimeLocalNow, defaultDatetimeLocalPlusHours } from '@/lib/datetime/jalali';
 
 const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
   ssr: false,
@@ -50,11 +52,12 @@ type ResultRow = {
 };
 
 export default function ExamsPage() {
+  const [questionLocalBlob, setQuestionLocalBlob] = useState<string | null>(null);
   const [form, setForm] = useState({
     title: '',
     audience: '',
-    startAt: '',
-    endAt: '',
+    startAt: defaultDatetimeLocalNow(),
+    endAt: defaultDatetimeLocalPlusHours(2),
     answerKey: '',
     questionPdfName: '',
     answerPdfName: '',
@@ -114,6 +117,12 @@ export default function ExamsPage() {
     loadAll();
   }, [loadAll]);
 
+  useEffect(() => {
+    return () => {
+      if (questionLocalBlob) URL.revokeObjectURL(questionLocalBlob);
+    };
+  }, [questionLocalBlob]);
+
   const questionPreviewUrl = form.questionPdfName
     ? `/api/admin/exams/file?kind=question&fileName=${encodeURIComponent(form.questionPdfName)}`
     : null;
@@ -155,11 +164,13 @@ export default function ExamsPage() {
       return;
     }
     await trackAction('exams.create', 'success', 'admin/exams', { title: form.title });
+    if (questionLocalBlob) URL.revokeObjectURL(questionLocalBlob);
+    setQuestionLocalBlob(null);
     setForm({
       title: '',
       audience: '',
-      startAt: '',
-      endAt: '',
+      startAt: defaultDatetimeLocalNow(),
+      endAt: defaultDatetimeLocalPlusHours(2),
       answerKey: '',
       questionPdfName: '',
       answerPdfName: '',
@@ -245,14 +256,16 @@ export default function ExamsPage() {
                 <label className="text-xs text-slate-500">گروه/کلاس هدف</label>
                 <Input value={form.audience} onChange={(e) => setForm((p) => ({ ...p, audience: e.target.value }))} />
               </div>
-              <div>
-                <label className="text-xs text-slate-500">زمان شروع</label>
-                <Input type="datetime-local" value={form.startAt} onChange={(e) => setForm((p) => ({ ...p, startAt: e.target.value }))} />
-              </div>
-              <div>
-                <label className="text-xs text-slate-500">زمان پایان</label>
-                <Input type="datetime-local" value={form.endAt} onChange={(e) => setForm((p) => ({ ...p, endAt: e.target.value }))} />
-              </div>
+              <JalaliDateTimeInput
+                label="زمان شروع (شمسی)"
+                value={form.startAt}
+                onChange={(startAt) => setForm((p) => ({ ...p, startAt }))}
+              />
+              <JalaliDateTimeInput
+                label="زمان پایان (شمسی)"
+                value={form.endAt}
+                onChange={(endAt) => setForm((p) => ({ ...p, endAt }))}
+              />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 opacity-60">
@@ -276,6 +289,10 @@ export default function ExamsPage() {
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
+                    setQuestionLocalBlob((prev) => {
+                      if (prev) URL.revokeObjectURL(prev);
+                      return URL.createObjectURL(file);
+                    });
                     const data = await uploadPdf(file, 'question');
                     if (data) {
                       setForm((p) => ({
@@ -348,9 +365,9 @@ export default function ExamsPage() {
 
             <div className="border border-dashed border-slate-200 rounded-lg p-3 min-h-[200px]">
               <p className="text-sm font-medium text-slate-800 mb-2">پیش‌نمایش PDF سوالات</p>
-              {questionPreviewUrl ? (
+              {questionPreviewUrl || questionLocalBlob ? (
                 <div className="h-64 border border-slate-100 rounded-lg overflow-hidden bg-slate-50">
-                  <ExamPdfViewer fileUrl={questionPreviewUrl} />
+                  <ExamPdfViewer fileUrl={questionPreviewUrl} localBlobUrl={questionLocalBlob} />
                 </div>
               ) : (
                 <p className="text-xs text-slate-500">پس از آپلود PDF سوالات، پیش‌نمایش اینجا نمایش داده می‌شود.</p>

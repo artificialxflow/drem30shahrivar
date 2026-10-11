@@ -25,7 +25,7 @@
 - [x] به‌روزرسانی [`docs/action-matrix.md`](docs/action-matrix.md)
 - [x] `env.example` + هشدار امنیت پروداکشن
 - [x] لینک runbook → `BACKEND-OPERATOR-GUIDE.md`
-- [ ] به‌روزرسانی `docs/action-matrix.md` پس از فاز ۵ب و ۱۰ب (مرکز آزمون + AI ادمین)
+- [x] به‌روزرسانی `docs/action-matrix.md` پس از فاز ۵ب و ۱۰ب (مرکز آزمون + AI ادمین)
 
 ---
 
@@ -45,8 +45,8 @@
 
 ### مهاجرت DB (Runflare / DB از قبل پر یا failed)
 
-- [ ] حذف پوشه orphan `20250205000000_*` روی دیسک در صورت P3015
-- [ ] `scripts/prisma-recover-p3009.sh` یا دستی طبق recovery doc
+- [x] حذف پوشه orphan `20250205000000_*` — `prisma-preflight-migrate.js` در build + `npm run prisma:recover`
+- [ ] اجرای یک‌بار recovery روی سرور Runflare (اپراتور)
 - [ ] DB موجود با جداول از قبل: `scripts/prisma-baseline-existing-db.sh` + `resolve --applied` برای migrationهای «already exists»
 - [ ] `npx prisma migrate status` — همه Applied
 
@@ -106,6 +106,8 @@
 
 - [x] پیش‌نمایش `ExamPdfViewer` + `/api/admin/exams/file`
 - [x] نام فارسی فایل در آپلود (`originalFileName` در پاسخ upload)
+- [x] زمان شروع/پایان شمسی (`JalaliDateTimeInput` + `lib/datetime/jalali.ts`)
+- [x] پیش‌نمایش PDF (fetch با cookie + blob محلی پس از انتخاب فایل)
 - [x] فیلدهای مهلت/رشته — disabled «فاز بعد»
 - [x] چک‌باکس‌های نمایش پاسخ‌نامه / جلوگیری از تکرار / میانگین → `ManagedExam` + API + `preventRetake` در submit
 
