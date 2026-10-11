@@ -38,6 +38,16 @@ ensureDir(examQuestionsDir);
 ensureDir(examAnswersDir);
 ensureDir(path.join(baseDir, 'packs'));
 
+try {
+  const { runPreflight } = require('./prisma-preflight-migrate');
+  const { removed } = runPreflight();
+  if (removed > 0) {
+    console.log(`[ensure-dirs] prisma preflight removed ${removed} orphan migration dir(s)`);
+  }
+} catch (err) {
+  console.warn('[ensure-dirs] prisma preflight skipped:', err.message || err);
+}
+
 console.log('[ensure-dirs] Directories ensured');
 
 

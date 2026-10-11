@@ -28,10 +28,20 @@ sh scripts/prisma-recover-p3009.sh
 
 ### فقط P3015 (پوشه orphan روی volume)
 
+**ترجیحاً** (preflight خودکار):
+
+```bash
+npm run prisma:migrate:deploy
+```
+
+یا:
+
 ```bash
 node scripts/prisma-preflight-migrate.js
 npx prisma migrate deploy
 ```
+
+از `npx prisma migrate deploy` تنها استفاده نکنید — پوشهٔ `202502` روی volume برمی‌گردد.
 
 از نسخهٔ جدید ریپو، **هر build** قبل از `migrate deploy` همان preflight را اجرا می‌کند (`nixpacks.toml`).
 
