@@ -21,8 +21,19 @@
 ### روش سریع (اسکریپت)
 
 ```bash
+npm run prisma:recover
+# یا
 sh scripts/prisma-recover-p3009.sh
 ```
+
+### فقط P3015 (پوشه orphan روی volume)
+
+```bash
+node scripts/prisma-preflight-migrate.js
+npx prisma migrate deploy
+```
+
+از نسخهٔ جدید ریپو، **هر build** قبل از `migrate deploy` همان preflight را اجرا می‌کند (`nixpacks.toml`).
 
 ### روش دستی
 

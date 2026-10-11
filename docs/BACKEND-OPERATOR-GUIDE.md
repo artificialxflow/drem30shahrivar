@@ -31,7 +31,7 @@
 |-----|--------|
 | `DATABASE_URL` | اتصال PostgreSQL **داخل شبکهٔ هاست** (نام سرویس داخلی، نه IP عمومی مگر ضرورت) |
 | Volume جدا برای DB | مسیر معمول `/var/lib/postgresql` — **بدون volume دادهٔ DB با ری‌دیپلوی از بین می‌رود** |
-| بعد از هر deploy با اسکیمای جدید | `npx prisma migrate deploy` (یا در Build Command پروژه) **قبل از** ترافیک واقعی |
+| بعد از هر deploy با اسکیمای جدید | `npm run prisma:migrate:deploy` (preflight + deploy) یا همان در Build — [`prisma-migration-recovery.md`](prisma-migration-recovery.md) برای P3015 |
 | پشتیبان | `pg_dump` روزانه + **آزمون restore** هفتگی |
 
 ### ۲.۲ دیسک پایدار برای آپلود (در صورت وجود `UPLOAD_BASE_DIR` یا معادل)

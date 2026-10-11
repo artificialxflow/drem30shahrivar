@@ -23,7 +23,7 @@ Nixpacks نوع اپ (Node) را تشخیص نمی‌داد. با فایل `nixp
 
 اگر خالی بگذاری، همان دستورات داخل `nixpacks.toml` استفاده می‌شوند. در غیر این صورت می‌توانی این‌ها را در Coolify ست کنی:
 
-- **Build Command:** `npx prisma generate && npx prisma migrate deploy && npm run build`
+- **Build Command:** `npx prisma generate && node scripts/prisma-preflight-migrate.js && npx prisma migrate deploy && npm run build`
 - **Start Command:** `node scripts/ensure-dirs.js && NODE_ENV=production node server.js`
 
 و **Environment Variables** مثل `DATABASE_URL`، `JWT_SECRET` و بقیه را حتماً در Coolify تنظیم کن.

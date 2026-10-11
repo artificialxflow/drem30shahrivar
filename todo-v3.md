@@ -53,7 +53,7 @@
 ### مهندسی
 
 - [x] `productionWarnings.ts` + smoke `GET /api/health/ready`
-- [x] اسکریپت‌های `scripts/prisma-recover-p3009.sh`, `scripts/prisma-baseline-existing-db.sh`
+- [x] اسکریپت‌های `scripts/prisma-recover-p3009.sh`, `scripts/prisma-baseline-existing-db.sh`, `scripts/prisma-preflight-migrate.js` (در build قبل از migrate)
 
 ---
 

@@ -15,6 +15,7 @@ cmds = ["npm ci"]
 [phases.build]
 cmds = [
   "npx prisma generate",
+  "node scripts/prisma-preflight-migrate.js",
   "npx prisma migrate deploy",
   "npm run build"
 ]
