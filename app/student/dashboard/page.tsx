@@ -7,6 +7,7 @@ import { Card, Button } from '@/components/UIComponents';
 import { useAuth } from '@/contexts/AuthContext';
 import { BookOpen, ClipboardList, TrendingUp, Calendar, Target, ArrowLeft } from 'lucide-react';
 import type { StudentProgress, ProgressStats } from '@/types';
+import { AiStatusHint, RagCitationList, type RagCitationItem } from '@/components/ai/AiAnalysisExtras';
 
 const ProgressDonutChart = dynamic(() => import('@/components/charts/ProgressDonutChart').then(mod => ({ default: mod.ProgressDonutChart })), {
   ssr: false,
@@ -199,9 +200,20 @@ function StudentAiAdvise() {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
   const [loading, setLoading] = useState(false);
+  const [aiHealth, setAiHealth] = useState<string | null>(null);
+  const [citations, setCitations] = useState<RagCitationItem[]>([]);
+  const [lastProvider, setLastProvider] = useState<string | undefined>();
+
+  useEffect(() => {
+    fetch('/api/ai/health')
+      .then((r) => r.json())
+      .then((d) => setAiHealth(d.activeProvider ?? null))
+      .catch(() => setAiHealth(null));
+  }, []);
 
   const ask = async () => {
     setLoading(true);
+    setCitations([]);
     const res = await fetch('/api/ai/advise', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -209,14 +221,24 @@ function StudentAiAdvise() {
     });
     const data = await res.json();
     setLoading(false);
-    if (res.ok) setAnswer(data.result);
-    else setAnswer(data.error || 'خطا');
+    if (res.ok) {
+      setAnswer(data.result);
+      setLastProvider(data.provider);
+      setCitations(data.ragCitations || []);
+    } else setAnswer(data.error || 'خطا');
   };
 
   return (
     <Card>
       <h2 className="text-lg font-bold text-slate-900 mb-2">مشاور هوشمند</h2>
-      <p className="text-sm text-slate-500 mb-3">بر اساس پیشرفت و آزمون‌های شما (بدون افشای آزمون جاری)</p>
+      <p className="text-sm text-slate-500 mb-3">
+        بر اساس پیشرفت و آزمون‌های شما (بدون افشای آزمون جاری)
+        {aiHealth ? (
+          <span className="mr-1">
+            · AI: <span className="font-medium text-slate-700">{aiHealth}</span>
+          </span>
+        ) : null}
+      </p>
       <textarea
         className="w-full border border-slate-200 rounded-lg p-3 text-sm min-h-[72px] mb-3"
         placeholder="سؤال خود را بپرسید…"
@@ -227,7 +249,11 @@ function StudentAiAdvise() {
         {loading ? '…' : 'دریافت مشاوره'}
       </Button>
       {answer && (
-        <pre className="mt-4 text-sm text-slate-800 whitespace-pre-wrap bg-slate-50 p-3 rounded-lg">{answer}</pre>
+        <>
+          <AiStatusHint provider={lastProvider} />
+          <pre className="mt-2 text-sm text-slate-800 whitespace-pre-wrap bg-slate-50 p-3 rounded-lg">{answer}</pre>
+          <RagCitationList citations={citations} />
+        </>
       )}
     </Card>
   );

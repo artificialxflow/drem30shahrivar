@@ -9,6 +9,14 @@ export default function AdminAiCopilotPage() {
   const [context, setContext] = useState('');
   const [result, setResult] = useState('');
   const [loading, setLoading] = useState(false);
+  const [aiHealth, setAiHealth] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch('/api/ai/health')
+      .then((r) => r.json())
+      .then((d) => setAiHealth(d.activeProvider ?? null))
+      .catch(() => setAiHealth(null));
+  }, []);
 
   const send = async () => {
     setLoading(true);
@@ -25,9 +33,12 @@ export default function AdminAiCopilotPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <MessageSquare className="text-primary" />
           <h1 className="text-2xl font-bold">مشاور هوشمند (ادمین)</h1>
+          {aiHealth ? (
+            <span className="text-sm text-slate-500">· AI: {aiHealth}</span>
+          ) : null}
         </div>
         <Card>
           <textarea

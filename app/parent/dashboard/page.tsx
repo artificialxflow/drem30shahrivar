@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, Badge, Table, Button, Modal, Column, Input } from '@/components/UIComponents';
 import { TrendingUp, Award, Calendar, Sparkles, BrainCircuit, Filter, UserPlus } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { AiStatusHint, RagCitationList, type RagCitationItem } from '@/components/ai/AiAnalysisExtras';
 
 interface Child {
   id: string;
@@ -30,6 +31,12 @@ export default function ParentDashboardPage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [analysisResult, setAnalysisResult] = useState('');
+  const [analysisMeta, setAnalysisMeta] = useState<{
+    provider?: string;
+    mock?: boolean;
+    ragCitations?: RagCitationItem[];
+  }>({});
+  const [aiHealth, setAiHealth] = useState<string | null>(null);
   const [range, setRange] = useState<'month' | 'quarter' | 'year'>('month');
   const [showAddChild, setShowAddChild] = useState(false);
   const [addChildPhone, setAddChildPhone] = useState('');
@@ -54,6 +61,13 @@ export default function ParentDashboardPage() {
       }
     };
     fetchChildren();
+  }, []);
+
+  useEffect(() => {
+    fetch('/api/ai/health')
+      .then((r) => r.json())
+      .then((d) => setAiHealth(d.activeProvider ?? null))
+      .catch(() => setAiHealth(null));
   }, []);
 
   useEffect(() => {
@@ -148,9 +162,17 @@ export default function ParentDashboardPage() {
   };
 
   const handleAnalyze = async () => {
+    if (children.length === 0) {
+      setShowAddChild(true);
+      return;
+    }
+    if (!selectedChildId) {
+      return;
+    }
     setIsAnalyzing(true);
     setShowAnalysis(true);
     setAnalysisResult('');
+    setAnalysisMeta({});
     try {
       const response = await fetch('/api/ai/analyze', {
         method: 'POST',
@@ -159,12 +181,17 @@ export default function ParentDashboardPage() {
         body: JSON.stringify({ chartData: childStats?.chartData || [], exams: childStats?.exams || [] }),
       });
       const data = await response.json();
+      setAnalysisMeta({
+        provider: data.provider,
+        mock: data.mock,
+        ragCitations: data.ragCitations,
+      });
       if (response.ok && data.result) {
         setAnalysisResult(data.result);
       } else {
         setAnalysisResult('متاسفانه در برقراری ارتباط با سیستم هوشمند خطایی رخ داد. لطفاً مجدداً تلاش کنید.');
       }
-    } catch (error) {
+    } catch {
       setAnalysisResult('متاسفانه در برقراری ارتباط با سیستم هوشمند خطایی رخ داد. لطفاً مجدداً تلاش کنید.');
     } finally {
       setIsAnalyzing(false);
@@ -178,7 +205,14 @@ export default function ParentDashboardPage() {
       <div className="flex flex-col sm:flex-row justify-between items-end sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">داشبورد والدین</h1>
-          <p className="text-slate-500 mt-1">نمای کلی وضعیت تحصیلی فرزند شما</p>
+          <p className="text-slate-500 mt-1">
+            نمای کلی وضعیت تحصیلی فرزند شما
+            {aiHealth ? (
+              <span className="mr-2 text-slate-400">
+                · AI: <span className="font-medium text-slate-600">{aiHealth}</span>
+              </span>
+            ) : null}
+          </p>
         </div>
         <div className="flex gap-2">
           {children.length > 0 && (
@@ -201,12 +235,21 @@ export default function ParentDashboardPage() {
             variant="magic"
             onClick={handleAnalyze}
             icon={<Sparkles size={18} />}
-            disabled={isAnalyzing || !selectedChildId}
+            disabled={isAnalyzing}
+            title={children.length === 0 ? 'ابتدا فرزند را با شماره موبایل اضافه کنید' : undefined}
           >
             {isAnalyzing ? 'در حال تحلیل...' : 'تحلیل هوشمند وضعیت'}
           </Button>
         </div>
       </div>
+
+      {children.length === 0 && !loadingChildren && (
+        <Card className="border-amber-200 bg-amber-50/80">
+          <p className="text-sm text-amber-900">
+            برای «تحلیل هوشمند» ابتدا فرزند را با شمارهٔ موبایل دانش‌آموز اضافه کنید.
+          </p>
+        </Card>
+      )}
 
       {loadingChildren ? (
         <Card><div className="py-12 text-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div></div></Card>
@@ -344,6 +387,7 @@ export default function ParentDashboardPage() {
 
       <Modal isOpen={showAnalysis} onClose={() => setShowAnalysis(false)} title="تحلیل هوشمند وضعیت تحصیلی">
         <div className="space-y-4">
+          <AiStatusHint provider={analysisMeta.provider} mock={analysisMeta.mock} />
           <div className="flex items-center gap-3 bg-indigo-50 p-4 rounded-xl text-indigo-700">
             <BrainCircuit size={32} className="shrink-0 animate-pulse" />
             <p className="text-sm font-medium">این تحلیل توسط هوش مصنوعی بر اساس داده‌های اخیر فرزند شما تولید شده است.</p>
@@ -358,6 +402,7 @@ export default function ParentDashboardPage() {
               </div>
             )}
           </div>
+          <RagCitationList citations={analysisMeta.ragCitations} />
         </div>
       </Modal>
     </div>

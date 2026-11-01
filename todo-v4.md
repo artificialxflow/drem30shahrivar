@@ -1,6 +1,6 @@
 # TODO v4 — AI، RAG، اسکیما، UAT (Runflare)
 
-ادامهٔ [`todo-v3.md`](todo-v3.md) و خواستهٔ [`updates/01/New Text Document.txt`](updates/01/New Text Document.txt).
+ادامهٔ [`todo-v3.md`](todo-v3.md) و خواستهٔ [`updates/01/New Text Document.txt`](updates/01/New Text Document.txt). **مرحلهٔ بعد (UAT/go-live):** [`todo-v5.md`](todo-v5.md).
 
 **مستندات:** [`docs/ai-rag-gapgpt.md`](docs/ai-rag-gapgpt.md) · [`docs/schema-audit-v4.md`](docs/schema-audit-v4.md) · [`tests/BROWSER-UAT-v4.md`](tests/BROWSER-UAT-v4.md) · [`docs/BACKEND-OPERATOR-GUIDE.md`](docs/BACKEND-OPERATOR-GUIDE.md)
 

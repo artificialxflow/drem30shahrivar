@@ -2,7 +2,9 @@
 
 پیش‌نیاز: `npm run dev`, bypass OTP، migrate v4، اختیاری `GAPGPT_API_KEY` در env یا DB.
 
-اسکرین‌شات‌ها: `tests/results/uat-v4/`
+**UAT کامل (Copilot):** [`COPILOT-UAT-FULL.md`](COPILOT-UAT-FULL.md) · چک‌لیست [`todo-v5.md`](../todo-v5.md) · seed: `npm run seed:uat`
+
+اسکرین‌شات‌ها: `tests/results/uat-v4/` (legacy) · **`tests/results/uat-v5/`** (v5)
 
 ## 1. تنظیمات AI (admin)
 

@@ -18,6 +18,7 @@ type LeaderboardApiRow = Omit<LeaderRow, 'id'> & { id?: string; studentId?: stri
 export default function LeaderboardPage() {
   const [rows, setRows] = useState<LeaderRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [nameFilter, setNameFilter] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -44,6 +45,10 @@ export default function LeaderboardPage() {
     { header: 'رکورد حضور', accessor: (r: LeaderRow) => r.absence },
   ];
 
+  const filteredRows = nameFilter.trim()
+    ? rows.filter((r) => r.name.includes(nameFilter.trim()))
+    : rows;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between gap-3">
@@ -56,13 +61,17 @@ export default function LeaderboardPage() {
 
       <Card>
         <div className="grid md:grid-cols-3 gap-3 text-xs text-slate-600 mb-4">
-          <Input placeholder="فیلتر نام (محلی)" disabled title="فیلتر پیشرفته در نسخه بعد" />
+          <Input
+            placeholder="فیلتر نام (محلی)"
+            value={nameFilter}
+            onChange={(e) => setNameFilter(e.target.value)}
+          />
           <Badge variant="info">بازه: همه زمان‌ها</Badge>
         </div>
         {loading ? (
           <p className="text-center text-slate-500 py-8">در حال بارگذاری...</p>
         ) : (
-          <Table columns={columns} data={rows} />
+          <Table columns={columns} data={filteredRows} />
         )}
       </Card>
     </div>

@@ -77,7 +77,9 @@ export default function AdminDashboardPage() {
           <p className="text-slate-500 mt-1">خلاصه وضعیت آموزشی مدرسه در یک نگاه</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">دریافت گزارش</Button>
+          <Button variant="outline" onClick={() => router.push('/admin/progress')}>
+            دریافت گزارش
+          </Button>
           <Button icon={<BookOpen size={18} />} onClick={() => router.push('/admin/exams')}>
             آزمون جدید
           </Button>
@@ -129,8 +131,8 @@ export default function AdminDashboardPage() {
                 <option>یک سال اخیر</option>
               </select>
             </div>
-            <div className="h-[300px] min-h-[200px] w-full min-w-0" dir="ltr">
-              <ResponsiveContainer width="100%" height="100%" minHeight={200}>
+            <div className="h-[300px] w-full min-w-0" dir="ltr">
+              <ResponsiveContainer width="100%" height={300}>
                 <AreaChart data={chartData.length > 0 ? chartData : [{ name: '-', score: 0, avg: 0 }]}>
                   <defs>
                     <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">

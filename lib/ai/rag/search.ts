@@ -73,3 +73,17 @@ export function formatRagContext(hits: RagHit[]): string {
     .map((h, i) => `[${i + 1}] (${h.sourceType}) ${h.content}`)
     .join('\n\n');
 }
+
+export type RagCitation = {
+  index: number;
+  sourceType: string;
+  excerpt: string;
+};
+
+export function formatRagCitationList(hits: RagHit[]): RagCitation[] {
+  return hits.map((h, i) => ({
+    index: i + 1,
+    sourceType: h.sourceType,
+    excerpt: h.content.length > 140 ? `${h.content.slice(0, 140)}…` : h.content,
+  }));
+}

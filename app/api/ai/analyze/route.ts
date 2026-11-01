@@ -3,7 +3,7 @@ import { getUserFromJWT } from '@/lib/auth';
 import { runEducationalAdvisorChat } from '@/lib/ai/chat';
 import { checkAiRateLimit, logAiUsage } from '@/lib/ai/rateLimit';
 import { resolveChatProviderAsync } from '@/lib/ai/settings';
-import { formatRagContext, searchRag } from '@/lib/ai/rag/search';
+import { formatRagContext, searchRag, formatRagCitationList } from '@/lib/ai/rag/search';
 
 const MOCK_RESULT = `بر اساس داده‌های ارائه شده:
 
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
 
     const provider = await resolveChatProviderAsync();
     if (provider === 'none') {
-      return NextResponse.json({ result: MOCK_RESULT });
+      return NextResponse.json({ result: MOCK_RESULT, provider: 'none', mock: true });
     }
 
     const ragQuery = `تحلیل پیشرفت تحصیلی ${JSON.stringify(exams?.slice?.(0, 3) || exams)}`;
@@ -88,10 +88,16 @@ ${ragBlock ? `منابع سامانه:\n${ragBlock}\n` : ''}
       });
 
       await logAiUsage({ userId: user.id, endpoint: 'analyze', provider });
-      return NextResponse.json({ result: text, ragSources: ragHits.length });
+      return NextResponse.json({
+        result: text,
+        provider,
+        mock: false,
+        ragSources: ragHits.length,
+        ragCitations: formatRagCitationList(ragHits),
+      });
     } catch (aiError: unknown) {
       console.error('AI API Error:', aiError);
-      return NextResponse.json({ result: FALLBACK_RESULT });
+      return NextResponse.json({ result: FALLBACK_RESULT, provider, mock: false, degraded: true });
     }
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : 'خطا در تحلیل هوشمند';

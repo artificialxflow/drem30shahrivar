@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { Card, Badge, Input, Table, Column, Button, Modal } from '@/components/UIComponents';
 import { Search, Eye, Filter, Sparkles } from 'lucide-react';
 import type { StudentProgress, ProgressStats } from '@/types';
+import { RagCitationList, type RagCitationItem } from '@/components/ai/AiAnalysisExtras';
 
 const ProgressDonutChart = dynamic(() => import('@/components/charts/ProgressDonutChart').then(mod => ({ default: mod.ProgressDonutChart })), {
   ssr: false,
@@ -41,6 +42,8 @@ export default function AdminProgressPage() {
   const [showAnalysis, setShowAnalysis] = useState(false);
   const [analysisResult, setAnalysisResult] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [aiHealth, setAiHealth] = useState<{ activeProvider?: string } | null>(null);
+  const [analysisCitations, setAnalysisCitations] = useState<RagCitationItem[]>([]);
 
   const loadSummaries = useCallback(async () => {
     setLoading(true);
@@ -60,6 +63,13 @@ export default function AdminProgressPage() {
   useEffect(() => {
     loadSummaries();
   }, [loadSummaries]);
+
+  useEffect(() => {
+    fetch('/api/ai/health')
+      .then((r) => r.json())
+      .then((d) => setAiHealth({ activeProvider: d.activeProvider }))
+      .catch(() => setAiHealth(null));
+  }, []);
 
   useEffect(() => {
     if (!selectedStudentId) {
@@ -130,6 +140,7 @@ export default function AdminProgressPage() {
     setIsAnalyzing(true);
     setShowAnalysis(true);
     setAnalysisResult('');
+    setAnalysisCitations([]);
     const chartData = detail.radarData.map((r) => ({ name: r.subject, score: r.student }));
     const exams = [
       { title: 'میانگین کلاس‌ها', score: detail.progress.averageScore },
@@ -142,10 +153,15 @@ export default function AdminProgressPage() {
         body: JSON.stringify({ chartData, exams }),
       });
       const data = await response.json();
+      setAnalysisCitations(data.ragCitations || []);
+      const prefix =
+        data.mock || data.provider === 'none'
+          ? '⚠️ حالت نمایشی (کلید AI فعال نیست)\n\n'
+          : '';
       setAnalysisResult(
         response.ok && data.result
-          ? data.result
-          : 'خطا در تحلیل هوشمند. کلید GAPGPT را در env بررسی کنید.',
+          ? prefix + data.result
+          : 'خطا در تحلیل هوشمند. کلید GAPGPT را در env یا تنظیمات AI بررسی کنید.',
       );
     } catch {
       setAnalysisResult('خطا در ارتباط با سرور تحلیل هوشمند.');
@@ -158,7 +174,14 @@ export default function AdminProgressPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">پیشرفت دانش‌آموزان</h1>
-        <p className="text-slate-500 text-sm mt-1">داده از پایگاه داده (ثبت‌نام، آزمون، topic_progress)</p>
+        <p className="text-slate-500 text-sm mt-1">
+          داده از پایگاه داده (ثبت‌نام، آزمون، topic_progress)
+          {aiHealth?.activeProvider ? (
+            <span className="mr-2 text-slate-400">
+              · AI: <span className="font-medium text-slate-600">{aiHealth.activeProvider}</span>
+            </span>
+          ) : null}
+        </p>
       </div>
 
       <Card>
@@ -223,12 +246,15 @@ export default function AdminProgressPage() {
       )}
 
       <Modal isOpen={showAnalysis} onClose={() => setShowAnalysis(false)} title="تحلیل هوشمند (مدیر)">
-        <div className="space-y-3 text-sm text-slate-700 whitespace-pre-wrap max-h-[60vh] overflow-y-auto">
-          {isAnalyzing ? (
-            <p className="text-slate-500">در حال تحلیل با GapGPT / fallback...</p>
-          ) : (
-            analysisResult || '—'
-          )}
+        <div className="space-y-3 text-sm text-slate-700 max-h-[60vh] overflow-y-auto">
+          <div className="whitespace-pre-wrap">
+            {isAnalyzing ? (
+              <p className="text-slate-500">در حال تحلیل با GapGPT / fallback...</p>
+            ) : (
+              analysisResult || '—'
+            )}
+          </div>
+          {!isAnalyzing && <RagCitationList citations={analysisCitations} />}
         </div>
       </Modal>
     </div>

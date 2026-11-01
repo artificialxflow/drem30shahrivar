@@ -4,7 +4,7 @@ import { getUserFromJWT } from '@/lib/auth';
 import { runEducationalAdvisorChat } from '@/lib/ai/chat';
 import { checkAiRateLimit, logAiUsage } from '@/lib/ai/rateLimit';
 import { resolveChatProviderAsync } from '@/lib/ai/settings';
-import { formatRagContext, searchRag } from '@/lib/ai/rag/search';
+import { formatRagContext, searchRag, formatRagCitationList } from '@/lib/ai/rag/search';
 
 export async function POST(req: NextRequest) {
   const user = await getUserFromJWT(req);
@@ -64,7 +64,12 @@ ${question}
       temperature: 0.7,
     });
     await logAiUsage({ userId: user.id, endpoint: 'advise', provider });
-    return NextResponse.json({ result: text });
+    return NextResponse.json({
+      result: text,
+      provider,
+      ragSources: ragHits.length,
+      ragCitations: formatRagCitationList(ragHits),
+    });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : 'خطا';
     return NextResponse.json({ error: msg }, { status: 502 });

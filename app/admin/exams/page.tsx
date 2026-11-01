@@ -335,6 +335,10 @@ export default function ExamsPage() {
             <div>
               <label className="text-xs text-slate-500">کلید پاسخ</label>
               <Input value={form.answerKey} onChange={(e) => setForm((p) => ({ ...p, answerKey: e.target.value }))} />
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                یک حرف به ازای هر سؤال: <strong>A</strong> تا <strong>D</strong> (گزینهٔ صحیح). مثال ۴ سؤالی:{' '}
+                <code className="bg-slate-100 px-1 rounded" dir="ltr">ABCD</code>
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-slate-700">

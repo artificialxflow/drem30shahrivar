@@ -17,7 +17,9 @@
     "test:admin-actions": "node tests/scripts/check-admin-actions.js",
     "test:e2e": "npx playwright test --config=tests/e2e/playwright.config.ts",
     "test:all": "node tests/scripts/run-all.js",
-    "test:integration": "npx tsx tests/integration/curriculum-tree.mjs"
+    "test:integration": "npx tsx tests/integration/curriculum-tree.mjs",
+    "seed:uat": "npx tsx scripts/seed-uat.ts",
+    "smoke:health": "node scripts/smoke-health.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

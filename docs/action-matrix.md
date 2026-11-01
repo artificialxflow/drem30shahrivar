@@ -1,6 +1,6 @@
 # Action Matrix
 
-آخرین به‌روزرسانی: مرکز آزمون (DB + PDF + شمسی)، مانیتورینگ live، تحلیل AI ادمین — `todo-v3.md`.
+آخرین به‌روزرسانی: **todo-v5** — provider/RAG citation در UI والد/ادمین/دانش‌آموز؛ UAT staging با `npm run seed:uat` + [`tests/COPILOT-UAT-FULL.md`](../tests/COPILOT-UAT-FULL.md).
 
 ## Admin
 
