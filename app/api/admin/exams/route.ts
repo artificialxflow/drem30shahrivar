@@ -40,5 +40,19 @@ export async function POST(request: NextRequest) {
       createdById: user.id,
     },
   });
+
+  const studentIds = Array.isArray(body.studentIds)
+    ? body.studentIds.map(String).filter(Boolean)
+    : [];
+  if (studentIds.length > 0) {
+    await prisma.managedExamEnrollment.createMany({
+      data: studentIds.map((studentId) => ({
+        managedExamId: exam.id,
+        studentId,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
   return NextResponse.json({ success: true, exam }, { status: 201 });
 }

@@ -24,6 +24,7 @@ model User {
   examResults           ExamResult[]
   topicProgress         TopicProgress[]
   managedExamResults    ManagedExamResult[]
+  managedExamEnrollments ManagedExamEnrollment[]
   attendanceRecords     AttendanceRecord[] @relation("StudentAttendance")
   attendanceRecorded    AttendanceRecord[] @relation("AttendanceRecorder")
 
@@ -235,23 +236,97 @@ model ManagedExam {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  results ManagedExamResult[]
+  results     ManagedExamResult[]
+  enrollments ManagedExamEnrollment[]
 
   @@index([startAt, endAt])
   @@index([createdById])
   @@map("managed_exams")
 }
 
-model ManagedExamResult {
-  id            String    @id @default(cuid())
+model ManagedExamEnrollment {
+  id            String   @id @default(cuid())
   managedExamId String
   studentId     String
-  score         Float?
-  answers       Json?
-  status        String    @default("completed") @db.VarChar(20)
-  submittedAt   DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  packId        String?  @db.VarChar(100)
+  enrolledAt    DateTime @default(now())
+
+  managedExam ManagedExam @relation(fields: [managedExamId], references: [id], onDelete: Cascade)
+  student     User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([managedExamId, studentId])
+  @@index([studentId])
+  @@map("managed_exam_enrollments")
+}
+
+model AppSetting {
+  id              String   @id @default(cuid())
+  key             String   @unique @db.VarChar(100)
+  valueEncrypted  String   @db.Text
+  updatedById     String?  @db.VarChar(100)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("app_settings")
+}
+
+model FaqEntry {
+  id        String   @id @default(cuid())
+  question  String   @db.Text
+  answer    String   @db.Text
+  scope     String   @default("public") @db.VarChar(50)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ragChunks RagChunk[]
+
+  @@index([published, scope])
+  @@map("faq_entries")
+}
+
+model RagChunk {
+  id         String   @id @default(cuid())
+  sourceType String   @db.VarChar(50)
+  sourceId   String?  @db.VarChar(100)
+  content    String   @db.Text
+  metadata   Json?
+  faqEntryId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  faqEntry FaqEntry? @relation(fields: [faqEntryId], references: [id], onDelete: Cascade)
+
+  @@index([sourceType, sourceId])
+  @@index([faqEntryId])
+  @@map("rag_chunks")
+}
+
+model AiUsageLog {
+  id        String   @id @default(cuid())
+  userId    String   @db.VarChar(100)
+  endpoint  String   @db.VarChar(100)
+  provider  String   @db.VarChar(20)
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("ai_usage_logs")
+}
+
+model ManagedExamResult {
+  id                    String    @id @default(cuid())
+  managedExamId         String
+  studentId             String
+  score                 Float?
+  answers               Json?
+  status                String    @default("in_progress") @db.VarChar(20)
+  startedAt             DateTime?
+  lastHeartbeatAt       DateTime?
+  currentQuestionIndex  Int       @default(0)
+  answersDraft          Json?
+  submittedAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   managedExam ManagedExam @relation(fields: [managedExamId], references: [id], onDelete: Cascade)
   student     User        @relation(fields: [studentId], references: [id], onDelete: Cascade)

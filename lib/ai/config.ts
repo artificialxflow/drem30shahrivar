@@ -1,7 +1,8 @@
 /** GapGPT — OpenAI-compatible gateway (https://api.gapgpt.app/v1) */
 export type AiProvider = 'gapgpt' | 'google' | 'none';
 
-export function getGapGptConfig() {
+/** Sync env-only helpers (health warnings, legacy). Prefer getResolvedAiConfig() async. */
+export function getGapGptConfigFromEnv() {
   const apiKey =
     process.env.GAPGPT_API_KEY?.trim() ||
     process.env.GAPGPT_API_KEY_SECRET?.trim() ||
@@ -17,6 +18,10 @@ export function getGapGptConfig() {
   return { apiKey, baseUrl, chatModel, embeddingModel, enabled };
 }
 
+export function getGapGptConfig() {
+  return getGapGptConfigFromEnv();
+}
+
 export function getGoogleGenAiKey(): string {
   return (
     process.env.GOOGLE_GENAI_API_KEY?.trim() ||
@@ -25,14 +30,14 @@ export function getGoogleGenAiKey(): string {
   );
 }
 
-/** Preferred chat provider: GapGPT first, then Google GenAI. */
+/** Sync fallback — use resolveChatProviderAsync in API routes. */
 export function resolveChatProvider(): AiProvider {
-  const gap = getGapGptConfig();
+  const gap = getGapGptConfigFromEnv();
   if (gap.enabled) return 'gapgpt';
   if (getGoogleGenAiKey()) return 'google';
   return 'none';
 }
 
 export function isRagEnabled(): boolean {
-  return process.env.RAG_ENABLED === 'true' && getGapGptConfig().enabled;
+  return process.env.RAG_ENABLED === 'true' && getGapGptConfigFromEnv().enabled;
 }

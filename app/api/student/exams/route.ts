@@ -3,6 +3,17 @@ import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { resolveManagedExamStatus } from '@/lib/managedExam/status';
 
+async function isStudentEligible(examId: string, studentId: string): Promise<boolean> {
+  const count = await prisma.managedExamEnrollment.count({
+    where: { managedExamId: examId },
+  });
+  if (count === 0) return true;
+  const enrolled = await prisma.managedExamEnrollment.findUnique({
+    where: { managedExamId_studentId: { managedExamId: examId, studentId } },
+  });
+  return Boolean(enrolled);
+}
+
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
   if (!user || user.role !== 'student') {
@@ -22,13 +33,17 @@ export async function GET(request: NextRequest) {
   });
   const resultMap = new Map(results.map((r) => [r.managedExamId, r]));
 
-  const list = exams.map((exam) => {
+  const list = [];
+  for (const exam of exams) {
+    const eligible = await isStudentEligible(exam.id, user.id);
+    if (!eligible) continue;
+
     const status = resolveManagedExamStatus(exam.status, exam.startAt, exam.endAt, now);
     const result = resultMap.get(exam.id);
-    const hasSubmitted = Boolean(result);
+    const hasSubmitted = Boolean(result?.submittedAt);
     const showAnswer =
       status === 'finished' && exam.showAnswerAfterEnd && Boolean(exam.answerPdfName);
-    return {
+    list.push({
       id: exam.id,
       title: exam.title,
       audience: exam.audience,
@@ -42,8 +57,8 @@ export async function GET(request: NextRequest) {
       hasSubmitted,
       score: result?.score ?? null,
       canTake: status === 'ongoing' && (!hasSubmitted || !exam.preventRetake),
-    };
-  });
+    });
+  }
 
   return NextResponse.json({ success: true, exams: list });
 }

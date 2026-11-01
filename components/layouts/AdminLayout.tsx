@@ -23,6 +23,8 @@ import {
   Activity,
   Video,
   BarChart,
+  Sparkles,
+  HelpCircle,
 } from 'lucide-react';
 import { Button } from '../UIComponents';
 import { useAuth } from '@/contexts/AuthContext';
@@ -52,6 +54,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     { label: 'مرکز آزمون', icon: <ClipboardList size={20} />, path: '/admin/exams' },
     { label: 'کلاس‌های آنلاین', icon: <Video size={20} />, path: '/admin/classes' },
     { label: 'پیشرفت دانش‌آموزان', icon: <BarChart size={20} />, path: '/admin/progress' },
+    { label: 'مشاور هوشمند', icon: <Sparkles size={20} />, path: '/admin/ai' },
+    { label: 'تنظیمات AI', icon: <Sparkles size={20} />, path: '/admin/settings/ai' },
+    { label: 'FAQ هوش مصنوعی', icon: <HelpCircle size={20} />, path: '/admin/faq' },
     { label: 'مانیتورینگ', icon: <Activity size={20} />, path: '/admin/monitoring' },
     { label: 'لیدربورد', icon: <Trophy size={20} />, path: '/admin/leaderboard' },
     { label: 'پیام سریع', icon: <MessageCircle size={20} />, path: '/admin/messages' },

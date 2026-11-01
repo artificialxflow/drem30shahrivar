@@ -12,7 +12,10 @@
 | `app/admin/exams/page.tsx` | زمان شروع/پایان | `JalaliDateTimeInput` (شمسی) | OK |
 | `app/admin/exams/page.tsx` | `ذخیره و زمان‌بندی` | POST `ManagedExam` + flags | انتساب student/pack **فاز بعد** |
 | `app/admin/exams/page.tsx` | تب‌ها / نتایج | summary, results, ongoing از DB | تخلفات زنده **فاز بعد** |
-| `app/admin/progress/page.tsx` | پیشرفت + تحلیل هوشمند | API + `POST /api/ai/analyze` Modal | rate limit / provider UI **فاز بعد** |
+| `app/admin/progress/page.tsx` | پیشرفت + تحلیل هوشمند | API + `POST /api/ai/analyze` Modal | OK |
+| `app/admin/settings/ai/page.tsx` | تنظیمات provider/کلید | `GET/PATCH /api/admin/settings/ai` | OK |
+| `app/admin/ai/page.tsx` | copilot | `POST /api/ai/chat` | OK |
+| `app/admin/faq/page.tsx` | FAQ RAG | `/api/admin/faq` | OK |
 | `app/admin/packs/page.tsx` | CRUD + import اکسل | Prisma + curriculum dropdown | UAT |
 | `app/admin/messages/page.tsx` | افزودن/حذف | API | UAT کوتاه |
 | `app/admin/attendance/page.tsx` | ورود | API | UAT |
@@ -26,11 +29,11 @@
 | Page | Action | Current State | Target State |
 |---|---|---|---|
 | `app/student/progress/page.tsx` | تب‌ها / نمودار | API progress | OK |
-| `app/student/exams/page.tsx` | شروع / submit | API + PDF سوال | smoke staging |
+| `app/student/exams/page.tsx` | شروع / submit / heartbeat | API + progress PATCH | OK |
 | `app/student/schedule/page.tsx` | رویدادها | GET API | UAT |
 
 ## Parent
 
 | Page | Action | Current State | Target State |
 |---|---|---|---|
-| `app/parent/dashboard/page.tsx` | فرزند / تحلیل هوشمند | API + `POST /api/ai/analyze` | GapGPT در Secrets |
+| `app/parent/dashboard/page.tsx` | فرزند / تحلیل هوشمند | API + `POST /api/ai/analyze` + RAG | OK |

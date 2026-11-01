@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { isValidGradeLessonPair } from '@/lib/packs/curriculumLookup';
+import { ingestQuestionPackPdf } from '@/lib/ai/rag/packIngest';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
@@ -39,5 +40,10 @@ export async function POST(request: NextRequest) {
       originalFileName: body.originalFileName ? String(body.originalFileName) : null,
     },
   });
+  if (pack.fileName) {
+    ingestQuestionPackPdf(pack.id, pack.fileName).catch((err) =>
+      console.warn('[RAG] pack ingest failed', err),
+    );
+  }
   return NextResponse.json({ success: true, pack }, { status: 201 });
 }

@@ -1,13 +1,17 @@
 import { GoogleGenAI } from '@google/genai';
 import { gapGptChatCompletion } from '@/lib/ai/gapgpt';
-import { getGoogleGenAiKey, resolveChatProvider } from '@/lib/ai/config';
+import {
+  getResolvedAiConfig,
+  resolveChatProviderAsync,
+} from '@/lib/ai/settings';
 
 export async function runEducationalAdvisorChat(params: {
   systemInstruction: string;
   userPrompt: string;
   temperature?: number;
 }): Promise<string> {
-  const provider = resolveChatProvider();
+  const provider = await resolveChatProviderAsync();
+  const cfg = await getResolvedAiConfig();
 
   if (provider === 'gapgpt') {
     return gapGptChatCompletion({
@@ -16,14 +20,14 @@ export async function runEducationalAdvisorChat(params: {
         { role: 'user', content: params.userPrompt },
       ],
       temperature: params.temperature,
+      config: cfg,
     });
   }
 
   if (provider === 'google') {
-    const apiKey = getGoogleGenAiKey();
+    const apiKey = cfg.google.apiKey;
     const genAI = new GoogleGenAI({ apiKey });
-    const model =
-      process.env.GOOGLE_GENAI_CHAT_MODEL?.trim() || 'gemini-2.0-flash';
+    const model = cfg.google.chatModel;
     const response = await genAI.models.generateContent({
       model,
       contents: params.userPrompt,

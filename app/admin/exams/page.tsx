@@ -156,6 +156,7 @@ export default function ExamsPage() {
         showAnswerAfterEnd: form.showAnswerAfterEnd,
         preventRetake: form.preventRetake,
         includeInAverage: form.includeInAverage,
+        studentIds: Array.from(selectedStudentIds),
       }),
     });
     if (!res.ok) {

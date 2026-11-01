@@ -17,7 +17,10 @@
 | `lib/ai/config.ts` | خواندن env، ترتیب provider |
 | `lib/ai/gapgpt.ts` | chat + embeddings |
 | `lib/ai/chat.ts` | مشاور تحصیلی (GapGPT → fallback Google) |
-| `POST /api/ai/analyze` | تحلیل والد/ادمین از نمودار و آزمون‌ها (**بدون RAG**) |
+| `POST /api/ai/analyze` | تحلیل والد/ادمین (+ RAG FAQ) |
+| `GET/PATCH /api/admin/settings/ai` | تنظیمات provider (DB + env) |
+| `POST /api/ai/advise` | مشاور دانش‌آموز |
+| `POST /api/ai/chat` | copilot ادمین |
 
 ## RAG (فاز ۱۱ به بعد — طراحی)
 

@@ -42,7 +42,31 @@ export default function StudentExamsPage() {
     setAnswers(Array(count).fill(null));
     setSubmitScore(null);
     setQuestionPdfUrl(d.exam.questionPdfUrl || null);
+    await fetch(`/api/student/exams/${id}/progress`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentQuestionIndex: 0, answers: [] }),
+    });
   };
+
+  useEffect(() => {
+    if (!activeId) return;
+    const tick = () => {
+      const idx = answers.findIndex((a) => a == null);
+      const current = idx === -1 ? answers.length - 1 : idx;
+      fetch(`/api/student/exams/${activeId}/progress`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentQuestionIndex: current,
+          answers: answers.map((a) => a || ''),
+        }),
+      }).catch(() => {});
+    };
+    tick();
+    const t = setInterval(tick, 15000);
+    return () => clearInterval(t);
+  }, [activeId, answers]);
 
   const handleSelect = (qIndex: number, value: string) => {
     const next = [...answers];

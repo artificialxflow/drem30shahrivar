@@ -191,9 +191,30 @@
 
 | موضوع | ارجاع |
 |--------|--------|
-| دیپلوی Coolify | `COOLIFY_DEPLOY.md` |
-| تکمیل بک‌اند و منوها | `todo-v3.md` |
+| دیپلوی Runflare | Environment Variables پنل Runflare + [`todo-v4.md`](../todo-v4.md) |
+| تکمیل AI / RAG / آزمون | [`todo-v4.md`](../todo-v4.md) |
 | env نمونه | `env.example` |
-| چک‌لیست دستی UI | `tests/CHECKLIST.md` |
+| چک‌لیست دستی UI | `tests/CHECKLIST.md` + `tests/BROWSER-UAT-v4.md` |
+| pgvector | extension `vector` روی DB (`dremdbpsl_db`) |
+
+### Runflare — env پیشنهادی (Secrets)
+
+| متغیر | توضیح |
+|--------|--------|
+| `DATABASE_URL` | PostgreSQL داخلی Runflare |
+| `JWT_SECRET` | قوی، فقط Secrets |
+| `UPLOAD_BASE_DIR` | `/app/uploads` + volume |
+| `GAPGPT_*` / `GOOGLE_*` | bootstrap؛ ترجیحاً تکمیل از `/admin/settings/ai` |
+| `RAG_ENABLED` | `true` پس از migrate v4 و FAQ seed |
+| `ENABLE_DEV_BYPASS` | `false` در go-live |
+| `BYPASS_PHONE` / `MASTER_OTP_CODE` | فقط staging |
+
+### Smoke پس از deploy
+
+1. `npx prisma migrate deploy`
+2. `GET /api/health/ready` → 200
+3. `GET /api/ai/health` → provider + pgvector
+4. `/admin/settings/ai` → تست اتصال
+5. [`tests/BROWSER-UAT-v4.md`](../tests/BROWSER-UAT-v4.md) (خلاصه)
 
 سایر پروژه‌ها: همین سند + `env.example` + `todo` همان ریپو کافی است؛ بخش ۱۲ را نادیده بگیرید یا معادل محلی اضافه کنید.

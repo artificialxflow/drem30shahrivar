@@ -186,11 +186,11 @@
 
 ---
 
-## فاز ۱۱ — R0 زیرساخت RAG (pgvector)
+## فاز ۱۱+ (پیاده‌سازی در todo-v4)
 
-- [ ] extension `vector` + جدول chunk + embed/search
-- [ ] `GET /api/ai/health`
-- [ ] `RAG_ENABLED=false` تا ingest آماده
+- [x] migration `20260421190000_v4_ai_rag_exams`
+- [x] `lib/ai/rag/*` + `/api/ai/health`
+- [x] تنظیمات `/admin/settings/ai`
 
 ---
 

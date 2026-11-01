@@ -35,10 +35,15 @@ export async function GET(request: NextRequest) {
     orderBy: { submittedAt: 'desc' },
   });
 
-  const maxScore = exam.answerKey?.length || 1;
+  const maxScore = exam.answerKey?.length || 5;
   const endMs = exam.endAt.getTime();
   const remainingSec = Math.max(0, Math.floor((endMs - now.getTime()) / 1000));
   const totalSec = Math.max(1, Math.floor((endMs - exam.startAt.getTime()) / 1000));
+
+  const enrollments = await prisma.managedExamEnrollment.findMany({
+    where: { managedExamId: exam.id },
+    include: { student: { select: { id: true, name: true, phone: true } } },
+  });
 
   const formatTime = (sec: number) => {
     const h = Math.floor(sec / 3600);
@@ -47,16 +52,30 @@ export async function GET(request: NextRequest) {
     return [h, m, s].map((n) => String(n).padStart(2, '0')).join(':');
   };
 
-  const rows = results.map((r) => {
-    const progress =
-      r.score != null && maxScore > 0
-        ? Math.min(100, Math.round((r.score / maxScore) * 100))
+  const resultByStudent = new Map(results.map((r) => [r.studentId, r]));
+
+  const studentRows =
+    enrollments.length > 0
+      ? enrollments.map((e) => ({ student: e.student }))
+      : results.map((r) => ({ student: r.student }));
+
+  const rows = studentRows.map(({ student }) => {
+    const r = resultByStudent.get(student.id);
+    const progress = r?.submittedAt && r.score != null && maxScore > 0
+      ? Math.min(100, Math.round((r.score / maxScore) * 100))
+      : r?.startedAt
+        ? Math.min(100, Math.round(((r.currentQuestionIndex || 0) / maxScore) * 100))
         : 0;
+    const status = r?.submittedAt
+      ? ('finished' as const)
+      : r?.startedAt
+        ? ('running' as const)
+        : ('idle' as const);
     return {
-      id: r.studentId,
-      name: r.student.name || r.student.phone,
+      id: student.id,
+      name: student.name || student.phone,
       audience: exam.audience,
-      status: r.submittedAt ? 'finished' as const : 'running' as const,
+      status,
       progress,
       remaining: formatTime(remainingSec),
       total: formatTime(totalSec),

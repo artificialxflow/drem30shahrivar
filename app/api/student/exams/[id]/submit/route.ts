@@ -43,6 +43,8 @@ export async function POST(
     score,
     status: 'completed' as const,
     submittedAt: new Date(),
+    answersDraft: answers,
+    currentQuestionIndex: answers.length,
   };
 
   const result = existing

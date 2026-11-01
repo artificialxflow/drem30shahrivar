@@ -189,6 +189,46 @@ export default function StudentDashboardPage() {
           <p className="text-slate-500 text-center py-8">هنوز کلاسی ثبت‌نام نشده است. پس از ثبت‌نام در کلاس‌ها، پیشرفت شما اینجا نمایش داده می‌شود.</p>
         </Card>
       )}
+
+      <StudentAiAdvise />
     </div>
+  );
+}
+
+function StudentAiAdvise() {
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const ask = async () => {
+    setLoading(true);
+    const res = await fetch('/api/ai/advise', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question }),
+    });
+    const data = await res.json();
+    setLoading(false);
+    if (res.ok) setAnswer(data.result);
+    else setAnswer(data.error || 'خطا');
+  };
+
+  return (
+    <Card>
+      <h2 className="text-lg font-bold text-slate-900 mb-2">مشاور هوشمند</h2>
+      <p className="text-sm text-slate-500 mb-3">بر اساس پیشرفت و آزمون‌های شما (بدون افشای آزمون جاری)</p>
+      <textarea
+        className="w-full border border-slate-200 rounded-lg p-3 text-sm min-h-[72px] mb-3"
+        placeholder="سؤال خود را بپرسید…"
+        value={question}
+        onChange={(e) => setQuestion(e.target.value)}
+      />
+      <Button onClick={ask} disabled={loading || !question.trim()}>
+        {loading ? '…' : 'دریافت مشاوره'}
+      </Button>
+      {answer && (
+        <pre className="mt-4 text-sm text-slate-800 whitespace-pre-wrap bg-slate-50 p-3 rounded-lg">{answer}</pre>
+      )}
+    </Card>
   );
 }

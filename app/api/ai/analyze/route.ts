@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserFromJWT } from '@/lib/auth';
-import { resolveChatProvider } from '@/lib/ai/config';
 import { runEducationalAdvisorChat } from '@/lib/ai/chat';
+import { checkAiRateLimit, logAiUsage } from '@/lib/ai/rateLimit';
+import { resolveChatProviderAsync } from '@/lib/ai/settings';
+import { formatRagContext, searchRag } from '@/lib/ai/rag/search';
 
 const MOCK_RESULT = `بر اساس داده‌های ارائه شده:
 
@@ -22,7 +24,7 @@ const MOCK_RESULT = `بر اساس داده‌های ارائه شده:
 - تمرکز بیشتر بر دروسی که نمره پایین‌تری دارند
 - استفاده از منابع آموزشی تکمیلی
 
-(توجه: برای تحلیل واقعی، GAPGPT_API_KEY یا GOOGLE_GENAI_API_KEY را در env تنظیم کنید — docs/ai-rag-gapgpt.md)`;
+(توجه: برای تحلیل واقعی، کلید AI را در تنظیمات یا env تنظیم کنید — docs/ai-rag-gapgpt.md)`;
 
 const FALLBACK_RESULT =
   'بر اساس داده‌های ارائه شده، وضعیت تحصیلی دانش‌آموز در حال بهبود است. پیشنهاد می‌شود به برنامه مطالعاتی منظم ادامه دهد و بر دروسی که نیاز به تمرین بیشتری دارند تمرکز کند.';
@@ -36,13 +38,26 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const limit = checkAiRateLimit(user.id);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: 'تعداد درخواست زیاد است', retryAfterSec: limit.retryAfterSec },
+      { status: 429 },
+    );
+  }
+
   try {
     const body = await req.json();
     const { chartData, exams } = body;
 
-    if (resolveChatProvider() === 'none') {
+    const provider = await resolveChatProviderAsync();
+    if (provider === 'none') {
       return NextResponse.json({ result: MOCK_RESULT });
     }
+
+    const ragQuery = `تحلیل پیشرفت تحصیلی ${JSON.stringify(exams?.slice?.(0, 3) || exams)}`;
+    const ragHits = await searchRag(ragQuery, { excludeSourceTypes: ['exam_live'] });
+    const ragBlock = formatRagContext(ragHits);
 
     const prompt = `
 شما یک مشاور تحصیلی هوشمند هستید. بر اساس داده‌های زیر، یک تحلیل جامع و مفید از وضعیت تحصیلی دانش‌آموز ارائه دهید:
@@ -52,6 +67,8 @@ ${JSON.stringify(chartData, null, 2)}
 
 آخرین آزمون‌ها:
 ${JSON.stringify(exams, null, 2)}
+
+${ragBlock ? `منابع سامانه:\n${ragBlock}\n` : ''}
 
 لطفاً تحلیل خود را به صورت:
 1. خلاصه وضعیت کلی
@@ -70,7 +87,8 @@ ${JSON.stringify(exams, null, 2)}
         temperature: 0.7,
       });
 
-      return NextResponse.json({ result: text });
+      await logAiUsage({ userId: user.id, endpoint: 'analyze', provider });
+      return NextResponse.json({ result: text, ragSources: ragHits.length });
     } catch (aiError: unknown) {
       console.error('AI API Error:', aiError);
       return NextResponse.json({ result: FALLBACK_RESULT });
