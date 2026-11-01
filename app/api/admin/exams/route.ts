@@ -42,7 +42,9 @@ export async function POST(request: NextRequest) {
   });
 
   const studentIds: string[] = Array.isArray(body.studentIds)
-    ? body.studentIds.map((id: unknown) => String(id)).filter((id) => id.length > 0)
+    ? (body.studentIds as unknown[])
+        .map((id) => String(id))
+        .filter((id: string) => id.length > 0)
     : [];
   if (studentIds.length > 0) {
     await prisma.managedExamEnrollment.createMany({
