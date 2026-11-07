@@ -4,6 +4,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Card, Button, Input, Table } from '@/components/UIComponents';
 
 type Service = { id: string; code: string; title: string; defaultPrice: number; unit: string };
+type InstallmentPlan = {
+  id: string;
+  totalAmount: number;
+  user: { name: string | null; phone: string };
+  payments: { id: string; dueAt: string; amount: number; status: string; paidAt: string | null }[];
+};
+
 type Charge = {
   id: string;
   userName: string;
@@ -14,7 +21,7 @@ type Charge = {
 };
 
 export default function AccountingPage() {
-  const [tab, setTab] = useState<'services' | 'charges'>('services');
+  const [tab, setTab] = useState<'services' | 'charges' | 'installments'>('services');
   const [services, setServices] = useState<Service[]>([]);
   const [charges, setCharges] = useState<Charge[]>([]);
   const [code, setCode] = useState('');
@@ -26,6 +33,10 @@ export default function AccountingPage() {
   const [chargeNote, setChargeNote] = useState('');
   const [lookupPhone, setLookupPhone] = useState('');
   const [lookupBalance, setLookupBalance] = useState<number | null>(null);
+  const [plans, setPlans] = useState<InstallmentPlan[]>([]);
+  const [instPhone, setInstPhone] = useState('');
+  const [instTotal, setInstTotal] = useState(0);
+  const [instDue, setInstDue] = useState('');
 
   const loadServices = useCallback(async () => {
     const d = await fetch('/api/admin/accounting/services').then((r) => r.json()).catch(() => ({ services: [] }));
@@ -37,10 +48,16 @@ export default function AccountingPage() {
     setCharges(d.charges || []);
   }, []);
 
+  const loadPlans = useCallback(async () => {
+    const d = await fetch('/api/admin/accounting/installments').then((r) => r.json()).catch(() => ({ plans: [] }));
+    setPlans(d.plans || []);
+  }, []);
+
   useEffect(() => {
     loadServices();
     loadCharges();
-  }, [loadServices, loadCharges]);
+    loadPlans();
+  }, [loadServices, loadCharges, loadPlans]);
 
   const addService = async () => {
     await fetch('/api/admin/accounting/services', {
@@ -123,6 +140,13 @@ export default function AccountingPage() {
         >
           ثبت مصرف / بدهکار
         </button>
+        <button
+          type="button"
+          className={`px-4 py-2 text-sm rounded-lg ${tab === 'installments' ? 'bg-primary/10 text-primary font-medium' : 'text-slate-600'}`}
+          onClick={() => setTab('installments')}
+        >
+          اقساط
+        </button>
       </div>
 
       {tab === 'services' && (
@@ -166,7 +190,69 @@ export default function AccountingPage() {
           </Card>
           <Card>
             <Table columns={chargeColumns} data={charges} />
-            <p className="text-xs text-slate-500 mt-4">اقساط — فاز بعدی.</p>
+          </Card>
+        </>
+      )}
+
+      {tab === 'installments' && (
+        <>
+          <Card className="grid md:grid-cols-4 gap-3 items-end">
+            <Input placeholder="موبایل" value={instPhone} onChange={(e) => setInstPhone(e.target.value)} />
+            <Input type="number" placeholder="مبلغ کل" value={instTotal} onChange={(e) => setInstTotal(Number(e.target.value))} />
+            <Input type="date" value={instDue} onChange={(e) => setInstDue(e.target.value)} />
+            <Button
+              onClick={async () => {
+                await fetch('/api/admin/accounting/installments', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    phone: instPhone,
+                    totalAmount: instTotal,
+                    payments: instDue ? [{ dueAt: instDue, amount: instTotal }] : [],
+                  }),
+                });
+                setInstPhone('');
+                setInstTotal(0);
+                setInstDue('');
+                await loadPlans();
+              }}
+            >
+              ایجاد طرح
+            </Button>
+          </Card>
+          <Card className="space-y-3">
+            {plans.map((p) => (
+              <div key={p.id} className="border border-slate-100 rounded-lg p-3 text-sm">
+                <p className="font-bold">{p.user.name || p.user.phone}</p>
+                <p className="text-slate-500">کل: {p.totalAmount.toLocaleString('fa-IR')}</p>
+                {p.payments.map((pay) => (
+                  <div key={pay.id} className="flex justify-between items-center mt-2">
+                    <span>
+                      {new Date(pay.dueAt).toLocaleDateString('fa-IR')} — {pay.amount.toLocaleString('fa-IR')}
+                    </span>
+                    {pay.status === 'paid' ? (
+                      <span className="text-emerald-600 text-xs">پرداخت‌شده</span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          await fetch('/api/admin/accounting/payments', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ paymentId: pay.id }),
+                          });
+                          await loadPlans();
+                        }}
+                      >
+                        ثبت پرداخت
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ))}
+            {plans.length === 0 && <p className="text-slate-500 text-center py-4">طرح اقساطی نیست.</p>}
           </Card>
         </>
       )}

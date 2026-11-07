@@ -5,18 +5,24 @@ export const PACK_IMPORT_HEADERS = [
   'پایه',
   'درس',
   'عنوان بسته',
+  'رشته',
   'تعداد بسته',
   'دفترچه',
   'ضریب',
+  'تعداد سوال',
+  'زمان (دقیقه)',
 ] as const;
 
 export type PackImportRow = {
   grade: string;
   lesson: string;
   title: string;
+  major: string;
   packages: number;
   booklets: number;
   coefficient: number;
+  questionCount: number;
+  durationMinutes: number;
 };
 
 export function buildPackImportTemplate(
@@ -27,10 +33,20 @@ export function buildPackImportTemplate(
 
   const dataSheet: (string | number)[][] = [
     [...PACK_IMPORT_HEADERS],
-    ['یازدهم', 'زمین‌شناسی', 'نمونه — این سطر را حذف کنید', 1, 1, 1],
+    ['یازدهم', 'زمین‌شناسی', 'نمونه — این سطر را حذف کنید', 'تجربی', 1, 1, 1, 10, 15],
   ];
   const wsData = XLSX.utils.aoa_to_sheet(dataSheet);
-  wsData['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 28 }, { wch: 12 }, { wch: 10 }, { wch: 8 }];
+  wsData['!cols'] = [
+    { wch: 14 },
+    { wch: 18 },
+    { wch: 28 },
+    { wch: 10 },
+    { wch: 12 },
+    { wch: 10 },
+    { wch: 8 },
+    { wch: 10 },
+    { wch: 12 },
+  ];
   XLSX.utils.book_append_sheet(wb, wsData, 'بسته‌ها');
 
   const refRows: string[][] = [['پایه', 'درس']];
@@ -77,17 +93,23 @@ export function parsePackImportWorkbook(buffer: Buffer): PackImportRow[] {
     if (!grade && !lesson && !title) continue;
     if (title.includes('نمونه') && title.includes('حذف')) continue;
 
+    const major = cellString(row['رشته'] ?? row.major) || 'تجربی';
     const packages = cellNumber(row['تعداد بسته'] ?? row.packages, 1);
     const booklets = cellNumber(row['دفترچه'] ?? row.booklets, 1);
     const coefficient = cellNumber(row['ضریب'] ?? row.coefficient, 1);
+    const questionCount = cellNumber(row['تعداد سوال'] ?? row.questionCount, 0);
+    const durationMinutes = cellNumber(row['زمان (دقیقه)'] ?? row.durationMinutes, 15);
 
     out.push({
       grade,
       lesson,
       title: title || `${lesson} ${grade}`.trim(),
+      major,
       packages,
       booklets,
       coefficient,
+      questionCount,
+      durationMinutes,
     });
   }
 

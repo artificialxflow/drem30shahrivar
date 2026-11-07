@@ -4,6 +4,7 @@ import { getUserFromJWT } from '@/lib/auth';
 import { isValidGradeLessonPair } from '@/lib/packs/curriculumLookup';
 import { ingestQuestionPackPdf } from '@/lib/ai/rag/packIngest';
 import { groupQuestionPacks } from '@/lib/packs/groupPacks';
+import { formatPackPdfSize } from '@/lib/packs/pdfSize';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
@@ -12,7 +13,15 @@ export async function GET(request: NextRequest) {
   const grouped = request.nextUrl.searchParams.get('grouped') === '1';
   const packs = await prisma.questionPack.findMany({ orderBy: { updatedAt: 'desc' } });
   if (grouped) {
-    return NextResponse.json({ success: true, groups: groupQuestionPacks(packs, major) });
+    const groups = groupQuestionPacks(packs, major);
+    await Promise.all(
+      groups.flatMap((g) =>
+        g.series.map(async (s) => {
+          s.questionPdfSize = await formatPackPdfSize(s.fileName);
+        }),
+      ),
+    );
+    return NextResponse.json({ success: true, groups });
   }
   const list = major ? packs.filter((p) => p.major === major) : packs;
   return NextResponse.json({ success: true, packs: list });

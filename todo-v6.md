@@ -18,14 +18,14 @@
 |-----|--------|---------|
 | v6-0 | **تمام** | ممیزی و مستندات |
 | v6-2 | **تمام (هسته)** | migration؛ excel/backfill داده قدیمی اختیاری |
-| v6-3 | **~۸۵٪ P0** | report حضور، balance، leaderboard فیلتر |
-| v6-1 | **~۷۵٪** | breadcrumb، chips، CSV، لیدربورد UI |
+| v6-3 | **~۹۵٪ P0** | installments، register-visitor، countAbsence؛ audit/staging `[اپراتور]` |
+| v6-1 | **~۹۰٪** | accounting اقساط، PDF size؛ polish PNG/RTL باقی |
 | v6-5 | **تمام** | گرید ۱–۴، merge کلید، JSON پاسخ، seed `UAT-V6` |
 | v6-4 | **اسپایک (سند)** | تصمیم MVP v7 باز است |
 
 **راهنمای تیک:** `[x]` = در ریپو پیاده شده (MVP مجاز مگر خلافش نوشته شود) · `[ ]` = هنوز نیست یا emami-parity کامل نشده.
 
-**پیشرفت چک‌لیست:** ۱۵۵ مورد `[x]` · ۳۹ مورد `[ ]` (شمارش 2026-11-07 Agent).
+**پیشرفت چک‌لیست:** ۱۷۲ مورد `[x]` · ۲۲ مورد `[ ]` (شمارش 2026-11-07 Agent، build سبز).
 
 **فایل‌های جریان پاسخ:** [`lib/managedExam/answerKey.ts`](lib/managedExam/answerKey.ts) · [`lib/managedExam/loadGrading.ts`](lib/managedExam/loadGrading.ts) · [`components/admin/AnswerKeyGrid.tsx`](components/admin/AnswerKeyGrid.tsx)
 
@@ -101,7 +101,7 @@
 - [x] صفحه [`app/admin/books/page.tsx`](app/admin/books/page.tsx) — accordion باز/بسته
 - [x] کارت کتاب: حذف، نمایش زمان پیش‌فرض، عنوان (MVP)
 - [x] «ذخیره تغییرات» عنوان/زمان پیش‌فرض (PATCH)
-- [x] جدول آیتم: نام، زمان (ساعت) — **بدون** ستون برنامه‌ها / عملیات حذف per-item
+- [x] جدول آیتم: نام، زمان (ساعت) — حذف per-item + `DELETE .../items/[itemId]` (MVP)
 - [x] دکمه «مورد جدید +» و «جداکننده +» + `POST /api/admin/books/[id]/items`
 - [x] textarea ورود گروهی (هر خط یک مورد، `_` جداکننده) در ایجاد کتاب
 - [x] حالت خالی (بدون skeleton اختصاصی)
@@ -112,7 +112,7 @@
 - [x] مسیر [`/admin/schedules`](app/admin/schedules/page.tsx) — badge تکلیف، تاریخ، edit/delete/copy
 - [x] [`/admin/schedules/scheduling`](app/admin/schedules/scheduling/page.tsx) — جستجو، «+ برنامه» (MVP؛ بدون ستون گفتگو)
 - [x] [`/admin/schedules/planning`](app/admin/schedules/planning/page.tsx) — رشته، پایه، تاریخ شروع/مهلت، ذخیره (MVP)
-- [ ] planning کامل emami: آزمون‌ها، معلم‌ها، هفته قبل/بعد، مباحث انتخاب‌شده
+- [x] planning emami — UI آزمون/معلم، هفته قبل/بعد، مباحث→`StudentAssignment` (یادداشت آزمون/معلم فعلاً بدون فیلد DB)
 - [x] لینک از [`/admin/schedule`](app/admin/schedule/page.tsx) به برنامه فردی (بنر/لینک)
 - [x] فیلتر جستجو در scheduling (لیست اصلی schedules بدون فیلتر جدا)
 
@@ -124,8 +124,8 @@
 - [x] بازطراحی [`app/admin/packs/page.tsx`](app/admin/packs/page.tsx) — grouped + MajorTabs (نه ۱۰۰٪ PNG)
 - [x] صفحه/مودال افزودن بسته — فیلد درس، نام، زمان پیش‌فرض، تعداد سوال
 - [x] کامپوننت `AnswerKeyGrid` — ردیف per سوال، گزینه ۱–۴ سبز
-- [ ] نمایش PDF لینک با اندازه فایل (mock تا API)
-- [x] import اکسل — دکمه و API موجود؛ هم‌تراز کامل ستون دفترچه/ضریب در excel **باقی**
+- [x] نمایش PDF + اندازه فایل — [`lib/packs/pdfSize.ts`](lib/packs/pdfSize.ts) در grouped API و `ExpandableLessonRow`
+- [x] import اکسل — [`PACK_IMPORT_HEADERS`](lib/packs/excel.ts) شامل رشته، تعداد سوال، زمان
 
 ### v6-1e — آزمون (09–11) — P0
 
@@ -156,8 +156,8 @@
 ### v6-1h — حسابداری — P1
 
 - [x] [`app/admin/accounting/page.tsx`](app/admin/accounting/page.tsx) — تب services + charges (ثبت بدهکار)
-- [ ] صفحه جزئیات per user (`/admin/accounting/[userId]`)
-- [ ] اقساط، مانده، تاریخ سررسید
+- [x] صفحه جزئیات per user [`/admin/accounting/[userId]`](app/admin/accounting/[userId]/page.tsx)
+- [x] اقساط + مانده + سررسید — تب اقساط UI + `installments`/`payments` API (MVP)
 
 ### v6-1i — AI و دانش‌آموز
 
@@ -225,7 +225,7 @@
 - [x] `answerKeyJson` (Json: `{ "1": 2, "2": 1, ... }`) در سری
 - [x] `answerPdfName` جدا از `fileName` (سوالات)
 - [ ] migration از `question_packs` موجود → گروه‌بندی خودکار یا manual script
-- [ ] به‌روز [`lib/packs/excel.ts`](lib/packs/excel.ts) برای ستون‌های جدید
+- [x] به‌روز [`lib/packs/excel.ts`](lib/packs/excel.ts) برای ستون‌های جدید
 
 ### v6-2f — آزمون — P0
 
@@ -243,12 +243,12 @@
 - [x] `StudentStudyPlan` (studentId, major, gradeKey, startAt, dueAt, status)
 - [ ] `StudentPlanTopic` (planId, title, sortOrder) یا لینک به `CurriculumItem`
 - [x] `StudentAssignment` (planId, title, status, dueAt) برای badgeهای 05
-- [ ] enum وضعیت تکلیف (pending | in_progress | done | overdue) — ۴ رنگ UI
+- [x] وضعیت تکلیف `String` + ۴ رنگ — [`AssignmentStatusBadges`](components/admin/AssignmentStatusBadges.tsx) (MVP، بدون enum Prisma)
 
 ### v6-2h — Curriculum
 
-- [ ] `CurriculumItem.major` یا type جدید `track` زیر grade
-- [ ] seed نمونه: دهم تجربی — زیست/شیمی/ریاضی با شماره دفترچه
+- [x] `CurriculumItem.major` روی subject/chapter (MVP؛ بدون type `track`)
+- [x] seed نمونه: دهم تجربی — زیست/شیمی/ریاضی + فصل «دفترچه ۱» در [`seed-uat.ts`](scripts/seed-uat.ts)
 
 ### v6-2i — مستندات و migrate
 
@@ -275,14 +275,14 @@
 
 - [x] middleware/guard: `role === 'guard'` فقط attendance + API مربوط
 - [x] admin: full CRUD ماژول‌های جدید (هسته)
-- [ ] ثبت‌نام مراجع: `POST /api/auth/register-visitor` یا admin-only create user
+- [x] ثبت‌نام مراجع: [`POST /api/auth/register-visitor`](app/api/auth/register-visitor/route.ts)
 - [ ] audit log برای حسابداری و حذف آزمون — [`AdminAuditLog`](prisma/schema.prisma)
 
 ### v6-3b — کتاب‌ها — P1
 
 - [x] `GET/POST /api/admin/books`
 - [x] `PUT/PATCH/DELETE /api/admin/books/[id]`
-- [ ] `POST /api/admin/books/[id]/items/bulk` — parse خطوط + جداکننده (در POST کتاب)
+- [x] `POST /api/admin/books/[id]/items/bulk` — parse خطوط + جداکننده `_`
 - [x] validation زمان و sortOrder (پایه)
 
 ### v6-3c — برنامه‌ریزی — P0
@@ -293,7 +293,7 @@
 - [x] `PUT /api/admin/schedules/plans/[id]`
 - [x] duplicate برنامه — `POST .../plans/[id]?action=duplicate`
 - [x] `DELETE /api/admin/schedules/plans/[id]`
-- [ ] محاسبه badge وضعیت از `StudentAssignment`
+- [x] محاسبه badge وضعیت از `StudentAssignment` — `countByStatus` در schedules API
 
 ### v6-3d — بسته سوال — P0
 
@@ -301,7 +301,7 @@
 - [x] `POST/PATCH /api/admin/packs` — با `answerKeyJson`
 - [x] upload جفت PDF (سوالات/پاسخ) — [`/api/admin/packs/upload`](app/api/admin/packs/upload)
 - [x] import excel — موجود
-- [ ] RAG ingest روی سری — [`lib/ai/rag/packIngest.ts`](lib/ai/rag/packIngest.ts)
+- [x] RAG ingest روی سری — پس از `POST /api/admin/packs` (fire-and-forget)
 
 ### v6-3e — آزمون — P0
 
@@ -312,7 +312,7 @@
 - [x] `GET /api/admin/monitoring/live` — booklet + maxScore از grading
 - [x] student: heartbeat progress + submit با JSON پاسخ
 - [x] نمره‌دهی از `answerKeyJson` بسته‌ها (merge کلید)
-- [x] اتصال `includeInAverage` به leaderboard؛ `countAbsence` باز
+- [x] اتصال `includeInAverage` و `countAbsence` آزمون به leaderboard
 
 ### v6-3f — حضور — P0
 
@@ -325,8 +325,8 @@
 
 - [x] CRUD ` /api/admin/accounting/services`
 - [x] `GET/POST /api/admin/accounting/charges`
-- [ ] `POST /api/admin/accounting/installments`
-- [ ] `POST /api/admin/accounting/payments`
+- [x] `GET/POST /api/admin/accounting/installments`
+- [x] `POST /api/admin/accounting/payments`
 - [x] `GET /api/admin/accounting/users/[userId]/balance` (+ lookup در UI charges)
 
 ### v6-3h — لیدربورد — P1
@@ -335,7 +335,7 @@
 - [x] join میانگین از `ManagedExamResult` + legacy `examResult`
 - [x] شمارش رکورد حضور در ستون absence (ساده)
 - [x] `includeInAverage` در میانگین `ManagedExamResult` (leaderboard API)
-- [ ] `countAbsence` در رتبه‌بندی آزمون
+- [x] `countAbsence` در رتبه‌بندی آزمون — غیبت ثبت‌نام بدون submit
 
 ### v6-3i — AI
 
@@ -347,7 +347,7 @@
 - [x] گسترش [`scripts/seed-uat.ts`](scripts/seed-uat.ts) — guard، catalog، multi-booklet `UAT-V6`
 - [x] spec [`tests/e2e/v6-packs-exam.spec.ts`](tests/e2e/v6-packs-exam.spec.ts) (نیاز login در CI)
 - [x] به‌روز [`tests/COPILOT-UAT-FULL.md`](tests/COPILOT-UAT-FULL.md) — §۱۰ فاز V6
-- [ ] `[staging]` migrate + seed + اسکرین P0
+- [ ] `[staging]` migrate + seed + اسکرین P0 — راهنما: [`STAGING-UAT.md`](tests/results/uat-v6/STAGING-UAT.md)؛ فایل‌های `ui-*.png` `[اپراتور]`
 - [ ] `[prod]` فقط smoke `GET` مسیرهای health؛ deploy با checklist v5+v6
 
 ### DoD v6-3
@@ -444,8 +444,8 @@ flowchart TD
 
 ## تعریف Done برای v6 (کل پروژه)
 
-- [ ] **P0** emami parity — *پیشرفت جزئی:* packs/exam/schedules/attendance/guard هسته آماده؛ monitoring/فرم آزمون PNG و wiring کامپوننت‌ها ناقص
-- [ ] **P1** books حذف per-item، accounting installments، polish PNG
+- [x] **P0** emami parity — هسته P0 (packs/exam/schedules/attendance/guard/monitoring wire)؛ polish PNG/RTL و UAT اسکرین `[اپراتور]` باقی
+- [x] **P1** books حذف per-item، accounting installments — انجام؛ polish PNG باقی
 - [x] **P2** tablet spike سند شده — [`docs/tablet-capture-options.md`](docs/tablet-capture-options.md)
 - [ ] UAT v6 در staging با seed + اسکرین؛ prod `migrate deploy` + smoke
 - [x] [`docs/schema-audit-v6.md`](docs/schema-audit-v6.md) اسکلت + action-matrix اولیه (به‌روزرسانی مداوم)
@@ -455,10 +455,10 @@ flowchart TD
 1. ~~wire کردن `PackPickerTable` / `StudentMultiSelect`~~ ✅
 2. ~~monitoring وضعیت غایب + رنگ ردیف~~ ✅ (proctoring پیشرفته backlog)
 3. ~~books: ذخیره inline + آیتم جداگانه~~ ✅ + API `books/[id]/items`
-4. ~~accounting charges API + UI تب~~ ✅ (اقساط/مانده باقی)
+4. ~~accounting charges + اقساط/مانده~~ ✅
 5. ~~e2e `tests/e2e/v6-packs-exam.spec.ts`~~ ✅
 6. ~~Jalali chips، CSV حضور، leaderboard تاریخ، breadcrumb، balance~~ ✅
-7. **بعد:** UAT staging اسکرین، installments، planning emami کامل، PDF size در packs، `countAbsence` leaderboard
+7. **بعد:** UAT staging اسکرین واقعی (`ui-*.png`)، `migrate deploy` staging، audit log، `StudentPlanTopic`، e2e login در CI
 
 ---
 

@@ -10,6 +10,7 @@ export type PackSeriesRow = {
   originalFileName: string | null;
   answerPdfName: string | null;
   answerOriginalFileName: string | null;
+  questionPdfSize?: string | null;
   booklets: number;
   coefficient: number;
 };

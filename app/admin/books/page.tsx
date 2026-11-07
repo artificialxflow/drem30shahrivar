@@ -26,6 +26,7 @@ export default function BooksPage() {
   const [draftTitle, setDraftTitle] = useState('');
   const [draftDuration, setDraftDuration] = useState(1);
   const [newItemName, setNewItemName] = useState('');
+  const [bulkItems, setBulkItems] = useState('');
 
   const load = useCallback(async () => {
     const d = await fetch('/api/admin/books').then((r) => r.json()).catch(() => ({ books: [] }));
@@ -72,6 +73,23 @@ export default function BooksPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: draftTitle, defaultDurationHours: draftDuration }),
     });
+    await load();
+  };
+
+  const addBulkItems = async (bookId: string) => {
+    const lines = bulkItems.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return;
+    await fetch(`/api/admin/books/${bookId}/items/bulk`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lines }),
+    });
+    setBulkItems('');
+    await load();
+  };
+
+  const removeItem = async (bookId: string, itemId: string) => {
+    await fetch(`/api/admin/books/${bookId}/items/${itemId}`, { method: 'DELETE' });
     await load();
   };
 
@@ -147,11 +165,19 @@ export default function BooksPage() {
                     جداکننده +
                   </Button>
                 </div>
+                <textarea
+                  className="w-full border rounded-lg p-2 text-sm min-h-[60px]"
+                  placeholder="افزودن گروهی به این کتاب (هر خط یک مورد، _ جداکننده)"
+                  value={bulkItems}
+                  onChange={(e) => setBulkItems(e.target.value)}
+                />
+                <Button size="sm" variant="outline" onClick={() => addBulkItems(b.id)}>افزودن گروهی</Button>
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="text-slate-500 text-xs">
                       <th className="text-right py-1">نام</th>
                       <th>زمان (ساعت)</th>
+                      <th />
                     </tr>
                   </thead>
                   <tbody>
@@ -159,6 +185,11 @@ export default function BooksPage() {
                       <tr key={it.id} className="border-t border-slate-50">
                         <td className="py-2">{it.isSeparator ? '— جداکننده —' : it.name}</td>
                         <td className="py-2 text-center">{it.durationHours}</td>
+                        <td className="py-2 text-left">
+                          <button type="button" className="text-error text-xs" onClick={() => removeItem(b.id, it.id)}>
+                            حذف
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

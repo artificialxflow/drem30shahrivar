@@ -54,6 +54,9 @@ export function ExpandableLessonRow({ group, onEditSeries }: Props) {
                   <td className="py-2 text-center">{s.durationMinutes} دقیقه</td>
                   <td className="py-2 text-primary text-xs">
                     {s.originalFileName || s.fileName || '—'}
+                    {s.questionPdfSize ? (
+                      <span className="text-slate-400 block">{s.questionPdfSize}</span>
+                    ) : null}
                   </td>
                   <td className="py-2">
                     {onEditSeries ? (

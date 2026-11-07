@@ -54,22 +54,30 @@ async function main() {
     });
   }
 
-  let subject = await prisma.curriculumItem.findFirst({
-    where: { type: 'subject', title: 'ریاضی', parentId: grade.id },
-  });
-  if (!subject) {
-    subject = await prisma.curriculumItem.create({
-      data: { type: 'subject', title: 'ریاضی', parentId: grade.id, gradeKey: '10' },
+  const expSubjects = ['زیست‌شناسی', 'شیمی', 'ریاضی'];
+  for (const title of expSubjects) {
+    const existing = await prisma.curriculumItem.findFirst({
+      where: { type: 'subject', title, parentId: grade.id },
     });
-  }
-
-  const chapterExists = await prisma.curriculumItem.findFirst({
-    where: { type: 'chapter', title: 'فصل ۱', parentId: subject.id },
-  });
-  if (!chapterExists) {
-    await prisma.curriculumItem.create({
-      data: { type: 'chapter', title: 'فصل ۱', parentId: subject.id, gradeKey: '10' },
+    const subj =
+      existing ??
+      (await prisma.curriculumItem.create({
+        data: { type: 'subject', title, parentId: grade.id, gradeKey: '10', major: 'تجربی' },
+      }));
+    const chExists = await prisma.curriculumItem.findFirst({
+      where: { type: 'chapter', title: 'فصل ۱ — دفترچه ۱', parentId: subj.id },
     });
+    if (!chExists) {
+      await prisma.curriculumItem.create({
+        data: {
+          type: 'chapter',
+          title: 'فصل ۱ — دفترچه ۱',
+          parentId: subj.id,
+          gradeKey: '10',
+          major: 'تجربی',
+        },
+      });
+    }
   }
 
   const now = new Date();

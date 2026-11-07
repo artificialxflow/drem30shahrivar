@@ -50,9 +50,12 @@ export async function POST(request: NextRequest) {
         grade: row.grade,
         lesson: row.lesson,
         title: row.title,
+        major: row.major,
         packages: row.packages,
         booklets: row.booklets,
         coefficient: row.coefficient,
+        questionCount: row.questionCount,
+        durationMinutes: row.durationMinutes,
         missingCount: 0,
       },
     });

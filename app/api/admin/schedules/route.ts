@@ -62,6 +62,13 @@ export async function POST(request: NextRequest) {
   if (!studentId || !startAt || !dueAt) {
     return NextResponse.json({ error: 'studentId و تاریخ‌ها الزامی است' }, { status: 400 });
   }
+  const topics: string[] = Array.isArray(body.topics)
+    ? body.topics.map((x: unknown) => String(x)).filter((t: string) => t.trim())
+    : String(body.topicsText || '')
+        .split('\n')
+        .map((t: string) => t.trim())
+        .filter(Boolean);
+
   const plan = await prisma.studentStudyPlan.create({
     data: {
       studentId,
@@ -69,7 +76,19 @@ export async function POST(request: NextRequest) {
       gradeKey: body.gradeKey ? String(body.gradeKey) : null,
       startAt,
       dueAt,
+      ...(topics.length
+        ? {
+            assignments: {
+              create: topics.map((title) => ({
+                title,
+                status: 'pending',
+                dueAt,
+              })),
+            },
+          }
+        : {}),
     },
+    include: { assignments: true },
   });
   return NextResponse.json({ success: true, plan }, { status: 201 });
 }

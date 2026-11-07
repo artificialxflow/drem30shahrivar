@@ -72,6 +72,34 @@ export async function GET(request: NextRequest) {
 
   const absenceMap = new Map(absences.map((a) => [a.studentId, a._count._all]));
 
+  const absenceExamWhere = {
+    countAbsence: true,
+    ...(range ? { endAt: { gte: range.from, lte: range.to } } : {}),
+  };
+  const absenceExams = await prisma.managedExam.findMany({
+    where: absenceExamWhere,
+    select: { id: true },
+  });
+  const absenceExamIds = absenceExams.map((e) => e.id);
+  const examAbsenceMap = new Map<string, number>();
+  if (absenceExamIds.length > 0) {
+    const [enrolls, submits] = await Promise.all([
+      prisma.managedExamEnrollment.findMany({
+        where: { managedExamId: { in: absenceExamIds } },
+        select: { studentId: true, managedExamId: true },
+      }),
+      prisma.managedExamResult.findMany({
+        where: { managedExamId: { in: absenceExamIds }, submittedAt: { not: null } },
+        select: { studentId: true, managedExamId: true },
+      }),
+    ]);
+    const submitted = new Set(submits.map((s) => `${s.studentId}:${s.managedExamId}`));
+    for (const en of enrolls) {
+      if (submitted.has(`${en.studentId}:${en.managedExamId}`)) continue;
+      examAbsenceMap.set(en.studentId, (examAbsenceMap.get(en.studentId) ?? 0) + 1);
+    }
+  }
+
   const rows = students.map((s) => {
     const scores = avgByStudent.get(s.id) ?? [];
     const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
@@ -82,7 +110,7 @@ export async function GET(request: NextRequest) {
       grade: s.gradeKey || '-',
       major: s.major || '-',
       avg: Number(avg.toFixed(2)),
-      absence: absenceMap.get(s.id) ?? 0,
+      absence: (absenceMap.get(s.id) ?? 0) + (examAbsenceMap.get(s.id) ?? 0),
     };
   });
 
