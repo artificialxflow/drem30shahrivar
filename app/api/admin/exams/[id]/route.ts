@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { resolveManagedExamStatus } from '@/lib/managedExam/status';
+import { writeAdminAuditLog } from '@/lib/admin/writeAuditLog';
 
 export async function GET(
   request: NextRequest,
@@ -68,4 +69,31 @@ export async function GET(
     },
     results: ranked,
   });
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const user = await getUserFromJWT(request);
+  if (!user || user.role !== 'admin') {
+    return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
+  }
+  const { id } = await params;
+  const exam = await prisma.managedExam.findUnique({
+    where: { id },
+    select: { id: true, title: true },
+  });
+  if (!exam) return NextResponse.json({ error: 'یافت نشد' }, { status: 404 });
+
+  await prisma.managedExam.delete({ where: { id } });
+  await writeAdminAuditLog({
+    actorId: user.id,
+    action: 'managed_exam.delete',
+    entityType: 'managed_exam',
+    entityId: id,
+    payload: { title: exam.title },
+  });
+
+  return NextResponse.json({ success: true });
 }

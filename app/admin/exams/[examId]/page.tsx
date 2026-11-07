@@ -3,10 +3,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Card, Button, Badge, Table } from '@/components/UIComponents';
 
 export default function ExamDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const examId = String(params.examId || '');
   const [data, setData] = useState<{
     exam?: {
@@ -48,9 +50,28 @@ export default function ExamDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3 flex-wrap">
-        <Link href="/admin/exams"><Button variant="outline" size="sm">بازگشت</Button></Link>
-        <h1 className="text-2xl font-bold text-slate-900">مدیریت آزمون — {exam.title}</h1>
+      <div className="flex items-center gap-3 flex-wrap justify-between">
+        <div className="flex items-center gap-3 flex-wrap">
+          <Link href="/admin/exams"><Button variant="outline" size="sm">بازگشت</Button></Link>
+          <h1 className="text-2xl font-bold text-slate-900">مدیریت آزمون — {exam.title}</h1>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="text-red-600 border-red-200 hover:bg-red-50"
+          onClick={async () => {
+            if (!window.confirm('حذف این آزمون؟ داده‌های نتیجه هم حذف می‌شود.')) return;
+            const res = await fetch(`/api/admin/exams/${examId}`, { method: 'DELETE' });
+            if (!res.ok) {
+              const e = await res.json().catch(() => ({}));
+              window.alert(e.error || 'خطا در حذف');
+              return;
+            }
+            router.push('/admin/exams');
+          }}
+        >
+          حذف آزمون
+        </Button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

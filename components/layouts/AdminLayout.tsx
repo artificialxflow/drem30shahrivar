@@ -188,9 +188,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         </header>
 
         {!isGuard && <AdminTopNav />}
-        <main className="flex-1 p-4 lg:p-8 overflow-y-auto">
+        <main className="flex-1 p-4 lg:p-8 overflow-y-auto text-slate-900 font-[family-name:var(--font-vazirmatn,Vazirmatn,system-ui)]">
           {!isGuard && <AdminBreadcrumb />}
-          {children}
+          <div className="max-w-[1600px] mx-auto w-full space-y-6">{children}</div>
         </main>
       </div>
     </div>

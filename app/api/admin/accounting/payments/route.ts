@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
+import { writeAdminAuditLog } from '@/lib/admin/writeAuditLog';
 
 export async function POST(request: NextRequest) {
   const user = await getUserFromJWT(request);
@@ -18,6 +19,14 @@ export async function POST(request: NextRequest) {
   const payment = await prisma.installmentPayment.update({
     where: { id: paymentId },
     data: { paidAt, status: 'paid' },
+  });
+
+  await writeAdminAuditLog({
+    actorId: user.id,
+    action: 'accounting.installment_payment.paid',
+    entityType: 'installment_payment',
+    entityId: payment.id,
+    payload: { planId: payment.planId, amount: payment.amount, paidAt: paidAt.toISOString() },
   });
 
   return NextResponse.json({ success: true, payment });

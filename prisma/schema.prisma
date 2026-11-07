@@ -424,22 +424,39 @@ model AttendanceRecord {
 }
 
 model StudentStudyPlan {
-  id        String   @id @default(cuid())
-  studentId String
-  major     String?  @db.VarChar(50)
-  gradeKey  String?  @db.VarChar(50)
-  startAt   DateTime
-  dueAt     DateTime
-  status    String   @default("active") @db.VarChar(20)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  studentId    String
+  major        String?  @db.VarChar(50)
+  gradeKey     String?  @db.VarChar(50)
+  startAt      DateTime
+  dueAt        DateTime
+  status       String   @default("active") @db.VarChar(20)
+  examNotes    String?  @db.Text
+  teacherNotes String?  @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   student     User                 @relation(fields: [studentId], references: [id], onDelete: Cascade)
   assignments StudentAssignment[]
+  topics      StudentPlanTopic[]
 
   @@index([studentId])
   @@index([startAt, dueAt])
   @@map("student_study_plans")
+}
+
+model StudentPlanTopic {
+  id               String   @id @default(cuid())
+  planId           String
+  title            String   @db.VarChar(255)
+  sortOrder        Int      @default(0)
+  curriculumItemId String?
+  createdAt        DateTime @default(now())
+
+  plan StudentStudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, sortOrder])
+  @@map("student_plan_topics")
 }
 
 model StudentAssignment {

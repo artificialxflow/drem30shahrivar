@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
+import { writeAdminAuditLog } from '@/lib/admin/writeAuditLog';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
@@ -66,6 +67,14 @@ export async function POST(request: NextRequest) {
       note,
       occurredAt: body.occurredAt ? new Date(body.occurredAt) : new Date(),
     },
+  });
+
+  await writeAdminAuditLog({
+    actorId: user.id,
+    action: 'accounting.charge.create',
+    entityType: 'person_ledger_entry',
+    entityId: entry.id,
+    payload: { userId: targetId, amount: entry.amount, serviceId },
   });
 
   return NextResponse.json({ success: true, entry }, { status: 201 });

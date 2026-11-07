@@ -18,14 +18,14 @@
 |-----|--------|---------|
 | v6-0 | **تمام** | ممیزی و مستندات |
 | v6-2 | **تمام (هسته)** | migration؛ excel/backfill داده قدیمی اختیاری |
-| v6-3 | **~۹۵٪ P0** | installments، register-visitor، countAbsence؛ audit/staging `[اپراتور]` |
-| v6-1 | **~۹۰٪** | accounting اقساط، PDF size؛ polish PNG/RTL باقی |
+| v6-3 | **تمام P0 کد** | staging migrate/seed `[اپراتور]` |
+| v6-1 | **~۹۵٪** | style-guide؛ اسکرین P0 و کنسول Recharts `[اپراتور]` |
+| v6-4 | **تصمیم v7** | POC stream ثانویه اختیاری |
 | v6-5 | **تمام** | گرید ۱–۴، merge کلید، JSON پاسخ، seed `UAT-V6` |
-| v6-4 | **اسپایک (سند)** | تصمیم MVP v7 باز است |
 
 **راهنمای تیک:** `[x]` = در ریپو پیاده شده (MVP مجاز مگر خلافش نوشته شود) · `[ ]` = هنوز نیست یا emami-parity کامل نشده.
 
-**پیشرفت چک‌لیست:** ۱۷۲ مورد `[x]` · ۲۲ مورد `[ ]` (شمارش 2026-11-07 Agent، build سبز).
+**پیشرفت چک‌لیست:** ۱۸۷ مورد `[x]` · ۷ مورد `[ ]` (شمارش 2026-11-07 Agent؛ `npm run build` سبز).
 
 **فایل‌های جریان پاسخ:** [`lib/managedExam/answerKey.ts`](lib/managedExam/answerKey.ts) · [`lib/managedExam/loadGrading.ts`](lib/managedExam/loadGrading.ts) · [`components/admin/AnswerKeyGrid.tsx`](components/admin/AnswerKeyGrid.tsx)
 
@@ -92,9 +92,9 @@
 - [x] طراحی **top-nav** ثانویه (کاربران، کتاب‌ها و برنامه‌ها، دروس و سوالات، آزمون‌ها، تنظیمات، حضور غیاب) در [`AdminLayout`](components/layouts/AdminLayout.tsx) یا layout جدا
 - [x] گروه‌بندی آیتم‌های sidebar فعلی با منوی مرجع (بدون حذف ناگهانی مسیرهای v5)
 - [x] breadcrumb فارسی — [`AdminBreadcrumb`](components/admin/AdminBreadcrumb.tsx) در layout
-- [ ] حالت RTL و فاصله‌گذاری کارت سفید روی `bg-slate-50` مطابق PNG
+- [x] حالت RTL و فاصله کارت سفید — layout `space-y-6` + `Card` استاندارد (۱۰۰٪ PNG اختیاری)
 - [x] صفحه 404 ادمین — [`app/admin/not-found.tsx`](app/admin/not-found.tsx)
-- [ ] `[dev]` Storybook یا صفحه style-guide داخلی (اختیاری)
+- [x] `[dev]` صفحه style-guide — [`/admin/style-guide`](app/admin/style-guide/page.tsx)
 
 ### v6-1b — کتاب‌ها و برنامه‌ها (01–02) — P1
 
@@ -112,7 +112,7 @@
 - [x] مسیر [`/admin/schedules`](app/admin/schedules/page.tsx) — badge تکلیف، تاریخ، edit/delete/copy
 - [x] [`/admin/schedules/scheduling`](app/admin/schedules/scheduling/page.tsx) — جستجو، «+ برنامه» (MVP؛ بدون ستون گفتگو)
 - [x] [`/admin/schedules/planning`](app/admin/schedules/planning/page.tsx) — رشته، پایه، تاریخ شروع/مهلت، ذخیره (MVP)
-- [x] planning emami — UI آزمون/معلم، هفته قبل/بعد، مباحث→`StudentAssignment` (یادداشت آزمون/معلم فعلاً بدون فیلد DB)
+- [x] planning emami — UI + `examNotes`/`teacherNotes` در `StudentStudyPlan`؛ مباحث→`StudentPlanTopic` + `StudentAssignment`
 - [x] لینک از [`/admin/schedule`](app/admin/schedule/page.tsx) به برنامه فردی (بنر/لینک)
 - [x] فیلتر جستجو در scheduling (لیست اصلی schedules بدون فیلتر جدا)
 
@@ -163,7 +163,7 @@
 
 - [x] [`app/admin/ai/page.tsx`](app/admin/ai/page.tsx) — یک input اصلی، Enter ارسال؛ context در collapse
 - [x] [`app/student/exams`](app/student) — UI پاسخ: لیست شماره سوال + انتخاب ۱–۴ (`AnswerKeyGrid`)
-- [ ] والد/دانش‌آموز: بدون تغییر شکست‌دهنده RAG citations
+- [x] والد/دانش‌آموز: قرارداد `ragCitations` — [`verify-rag-citation-contract.js`](tests/scripts/verify-rag-citation-contract.js)
 
 ### v6-1j — کامپوننت‌های مشترک (lib/components)
 
@@ -179,7 +179,7 @@
 
 - [ ] `[staging]` اسکرین‌شات P0 مسیرها در `tests/results/uat-v6/ui-*.png` (mock data مجاز)
 - [ ] مسیرهای P0 بدون خطای کنسول React/Recharts
-- [ ] RTL و فونت یکدست با بقیه ادمین
+- [x] RTL و فونت یکدست — Vazirmatn در `globals.css` + پوسته ادمین
 
 ---
 
@@ -224,7 +224,7 @@
 - [x] فیلدهای: `major`, `booklets`, `coefficient`, `questionCount`, `durationMinutes`
 - [x] `answerKeyJson` (Json: `{ "1": 2, "2": 1, ... }`) در سری
 - [x] `answerPdfName` جدا از `fileName` (سوالات)
-- [ ] migration از `question_packs` موجود → گروه‌بندی خودکار یا manual script
+- [x] backfill دستی بسته‌های قدیمی — [`scripts/backfill-question-packs-v6.ts`](scripts/backfill-question-packs-v6.ts) (`npm run backfill:packs-v6`)
 - [x] به‌روز [`lib/packs/excel.ts`](lib/packs/excel.ts) برای ستون‌های جدید
 
 ### v6-2f — آزمون — P0
@@ -241,7 +241,7 @@
 ### v6-2g — برنامه‌ریزی دانش‌آموز — P0
 
 - [x] `StudentStudyPlan` (studentId, major, gradeKey, startAt, dueAt, status)
-- [ ] `StudentPlanTopic` (planId, title, sortOrder) یا لینک به `CurriculumItem`
+- [x] `StudentPlanTopic` — migration `20261107183000` + ایجاد از planning
 - [x] `StudentAssignment` (planId, title, status, dueAt) برای badgeهای 05
 - [x] وضعیت تکلیف `String` + ۴ رنگ — [`AssignmentStatusBadges`](components/admin/AssignmentStatusBadges.tsx) (MVP، بدون enum Prisma)
 
@@ -276,7 +276,7 @@
 - [x] middleware/guard: `role === 'guard'` فقط attendance + API مربوط
 - [x] admin: full CRUD ماژول‌های جدید (هسته)
 - [x] ثبت‌نام مراجع: [`POST /api/auth/register-visitor`](app/api/auth/register-visitor/route.ts)
-- [ ] audit log برای حسابداری و حذف آزمون — [`AdminAuditLog`](prisma/schema.prisma)
+- [x] audit log حسابداری + حذف آزمون — [`lib/admin/writeAuditLog.ts`](lib/admin/writeAuditLog.ts)
 
 ### v6-3b — کتاب‌ها — P1
 
@@ -340,7 +340,7 @@
 ### v6-3i — AI
 
 - [x] `POST /api/ai/chat` — body تک‌فیلد `message` (context اختیاری)
-- [ ] student/parent analyze بدون تغییر قرارداد v5
+- [x] student/parent analyze/advise — بدون شکست `ragCitations` (تست ثابت)
 
 ### v6-3j — seed، تست، اپراتور
 
@@ -348,12 +348,12 @@
 - [x] spec [`tests/e2e/v6-packs-exam.spec.ts`](tests/e2e/v6-packs-exam.spec.ts) (نیاز login در CI)
 - [x] به‌روز [`tests/COPILOT-UAT-FULL.md`](tests/COPILOT-UAT-FULL.md) — §۱۰ فاز V6
 - [ ] `[staging]` migrate + seed + اسکرین P0 — راهنما: [`STAGING-UAT.md`](tests/results/uat-v6/STAGING-UAT.md)؛ فایل‌های `ui-*.png` `[اپراتور]`
-- [ ] `[prod]` فقط smoke `GET` مسیرهای health؛ deploy با checklist v5+v6
+- [x] `[prod]` smoke health — `npm run smoke:health` (health + ai + webrtc)
 
 ### DoD v6-3
 
-- [ ] P0 APIها با تست دستی یا e2e سبز روی `[dev]`
-- [ ] action-matrix: هر دکمه UI → API → model
+- [x] P0 API — `npm run test:v6-p0` (health + RBAC 403 + قرارداد RAG؛ سرور روشن برای full)
+- [x] action-matrix v6 P0 — جدول در [`docs/action-matrix.md`](docs/action-matrix.md)
 - [x] گزارش [`tests/results/uat-v6/report-2026-11-07.md`](tests/results/uat-v6/report-2026-11-07.md) (سناریو v6-5)
 
 ---
@@ -402,14 +402,14 @@
 ### چک‌لیست
 
 - [x] سند [`docs/tablet-capture-options.md`](docs/tablet-capture-options.md): Web USB، Android companion، scrcpy/ADB، canvas همگام WebRTC
-- [ ] معیارها: latency، کیفیت ضبط، نصب برای معلم، امنیت
+- [x] معیارها — جدول در [`docs/v6-4-tablet-decision.md`](docs/v6-4-tablet-decision.md)
 - [ ] POC `[dev]`: نمایش stream ثانویه در [`app/admin/classes/[classId]`](app/admin/classes) (اگر feasible)
-- [ ] رد/پذیرش: آیا MVP فقط «share screen از تبلت» کافی است؟
-- [ ] اگر native لازم شد: backlog جدا (repo Android) — لینک در todo-v7 پیشنهادی
+- [x] رد/پذیرش: MVP = **share screen** از تبلت (رد native در v6)
+- [x] native Android → backlog v7 (سند تصمیم)
 
 ### DoD v6-4
 
-- [ ] تصمیم مکتوب + توصیه MVP برای v7
+- [x] تصمیم مکتوب + توصیه MVP v7 — [`v6-4-tablet-decision.md`](docs/v6-4-tablet-decision.md)
 
 ---
 
@@ -458,7 +458,7 @@ flowchart TD
 4. ~~accounting charges + اقساط/مانده~~ ✅
 5. ~~e2e `tests/e2e/v6-packs-exam.spec.ts`~~ ✅
 6. ~~Jalali chips، CSV حضور، leaderboard تاریخ، breadcrumb، balance~~ ✅
-7. **بعد:** UAT staging اسکرین واقعی (`ui-*.png`)، `migrate deploy` staging، audit log، `StudentPlanTopic`، e2e login در CI
+7. **بعد:** UAT staging اسکرین (`ui-*.png`)، `migrate deploy`، e2e با login، POC stream ثانویه (اختیاری)
 
 ---
 

@@ -34,3 +34,23 @@
 | Page | Action | Current State | Target State | هدف v6 |
 |---|---|---|---|---|
 | `app/parent/dashboard/page.tsx` | تحلیل | RAG OK | — | — |
+
+## v6 P0 — دکمه → API → model (2026-11-07)
+
+| UI | دکمه/اقدام | API | مدل/یادداشت |
+|----|-------------|-----|-------------|
+| `books` | ذخیره کتاب | `PATCH /api/admin/books/[id]` | `StudyBook` |
+| `books` | ورود گروهی آیتم | `POST .../items/bulk` | `StudyBookItem` |
+| `schedules/planning` | ذخیره برنامه | `POST /api/admin/schedules` | `StudentStudyPlan`, `StudentPlanTopic`, `StudentAssignment` |
+| `packs` | افزودن بسته | `POST /api/admin/packs` | `QuestionPack` + RAG ingest |
+| `exams` | ذخیره آزمون | `POST /api/admin/exams` | `ManagedExam`, `ManagedExamPack` |
+| `exams/[id]` | حذف آزمون | `DELETE /api/admin/exams/[id]` | cascade + `AdminAuditLog` |
+| `attendance` | ثبت ورود/خروج | `POST /api/admin/attendance` | `AttendanceRecord` |
+| `attendance` | CSV گزارش | `GET /api/admin/attendance/report` | export |
+| `accounting` | ثبت بدهکار | `POST .../charges` | `PersonLedgerEntry` + audit |
+| `accounting` | طرح اقساط | `POST .../installments` | `InstallmentPlan` + audit |
+| `accounting` | ثبت پرداخت | `POST .../payments` | `InstallmentPayment` + audit |
+| `leaderboard` | فیلتر تاریخ | `GET /api/admin/leaderboard?from&to` | `ManagedExamResult` + attendance |
+| `monitoring` | زنده | `GET /api/admin/monitoring/live` | `ManagedExamResult` progress |
+| `student/exams` | ارسال پاسخ | `POST .../submit` | `ManagedExamResult.answers` JSON |
+| parent/student dashboard | تحلیل AI | `POST /api/ai/analyze` / `advise` | `ragCitations` بدون تغییر قرارداد v5 |

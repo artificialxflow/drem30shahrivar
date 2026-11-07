@@ -76,8 +76,17 @@ export async function POST(request: NextRequest) {
       gradeKey: body.gradeKey ? String(body.gradeKey) : null,
       startAt,
       dueAt,
+      examNotes: body.examNotes ? String(body.examNotes) : null,
+      teacherNotes: body.teacherNotes ? String(body.teacherNotes) : null,
       ...(topics.length
         ? {
+            topics: {
+              create: topics.map((title, sortOrder) => ({
+                title,
+                sortOrder,
+                curriculumItemId: null,
+              })),
+            },
             assignments: {
               create: topics.map((title) => ({
                 title,
@@ -88,7 +97,7 @@ export async function POST(request: NextRequest) {
           }
         : {}),
     },
-    include: { assignments: true },
+    include: { assignments: true, topics: true },
   });
   return NextResponse.json({ success: true, plan }, { status: 201 });
 }
