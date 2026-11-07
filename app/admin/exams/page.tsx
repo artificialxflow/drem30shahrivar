@@ -9,6 +9,8 @@ import { trackAction } from '@/lib/actionEvents';
 import { JalaliDateTimeInput } from '@/components/forms/JalaliDateTimeInput';
 import { defaultDatetimeLocalNow, defaultDatetimeLocalPlusHours } from '@/lib/datetime/jalali';
 import { answerKeyJsonToLegacyString, mergePackAnswerKeys } from '@/lib/managedExam/answerKey';
+import { StudentMultiSelect } from '@/components/admin/StudentMultiSelect';
+import { PackPickerTable } from '@/components/admin/PackPickerTable';
 
 const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
   ssr: false,
@@ -28,7 +30,7 @@ interface ExamItem {
   questionPdfName?: string | null;
 }
 
-type StudentRow = { id: string; name: string | null; phone: string };
+type StudentRow = { id: string; name: string | null; phone: string; gradeKey?: string | null; major?: string | null };
 type PackRow = {
   id: string;
   title: string;
@@ -209,21 +211,23 @@ export default function ExamsPage() {
     await loadAll();
   };
 
-  const filteredStudents = useMemo(() => {
-    const q = studentSearch.trim();
-    if (!q) return students;
-    return students.filter(
-      (s) => (s.name || '').includes(q) || s.phone.includes(q),
-    );
-  }, [students, studentSearch]);
+  const packPickRows = useMemo(
+    () =>
+      packs.map((p) => ({
+        id: p.id,
+        title: p.title,
+        lesson: p.lesson,
+        grade: p.grade,
+        questionCount: p.questionCount ?? 0,
+        durationMinutes: p.durationMinutes ?? 15,
+      })),
+    [packs],
+  );
 
-  const filteredPacks = useMemo(() => {
-    const q = packSearch.trim();
-    if (!q) return packs;
-    return packs.filter(
-      (p) => p.title.includes(q) || p.lesson.includes(q) || p.grade.includes(q),
-    );
-  }, [packs, packSearch]);
+  const examAudienceMajor = useMemo(() => {
+    const a = form.audience.trim();
+    return ['تجربی', 'ریاضی', 'انسانی'].includes(a) ? a : undefined;
+  }, [form.audience]);
 
   const derivedAnswerKeyHint = useMemo(() => {
     if (selectedPackIds.size === 0) return '';
@@ -495,76 +499,33 @@ export default function ExamsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>
-          <div className="flex items-center justify-between mb-3 gap-2">
-            <h3 className="font-bold text-slate-800">انتخاب دانش‌آموزان</h3>
-            <Input
-              placeholder="جستجو..."
-              className="max-w-[140px]"
-              value={studentSearch}
-              onChange={(e) => setStudentSearch(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2 text-sm max-h-64 overflow-y-auto">
-            {filteredStudents.length === 0 ? (
-              <p className="text-slate-500 text-center py-4">دانش‌آموزی در سیستم نیست</p>
-            ) : (
-              filteredStudents.map((st) => (
-                <div key={st.id} className="flex items-center justify-between p-2 border border-slate-100 rounded-lg bg-slate-50">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={selectedStudentIds.has(st.id)}
-                      onChange={() => toggleStudent(st.id)}
-                    />
-                    <span className="font-medium text-slate-800">{st.name || st.phone}</span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+          <h3 className="font-bold text-slate-800 mb-3">انتخاب دانش‌آموزان</h3>
+          <StudentMultiSelect
+            students={students}
+            selected={selectedStudentIds}
+            onToggle={toggleStudent}
+            search={studentSearch}
+            onSearchChange={setStudentSearch}
+            majorFilter={examAudienceMajor}
+          />
         </Card>
         <Card>
-          <div className="flex items-center justify-between mb-3 gap-2">
-            <h3 className="font-bold text-slate-800">انتخاب بسته سوال</h3>
-            <Input
-              placeholder="جستجو..."
-              className="max-w-[140px]"
-              value={packSearch}
-              onChange={(e) => setPackSearch(e.target.value)}
+          <h3 className="font-bold text-slate-800 mb-3">انتخاب بسته سوال</h3>
+          {packs.length === 0 ? (
+            <p className="text-slate-500 text-center py-4 text-sm">بسته‌ای ثبت نشده — از منوی بسته‌های سوال</p>
+          ) : (
+            <PackPickerTable
+              packs={packPickRows}
+              selectedIds={selectedPackIds}
+              durationOverrides={packDurationOverrides}
+              onToggle={togglePack}
+              onDurationChange={(id, minutes) =>
+                setPackDurationOverrides((prev) => ({ ...prev, [id]: minutes }))
+              }
+              search={packSearch}
+              onSearchChange={setPackSearch}
             />
-          </div>
-          <div className="space-y-2 max-h-64 overflow-y-auto">
-            {filteredPacks.length === 0 ? (
-              <p className="text-slate-500 text-center py-4">بسته‌ای ثبت نشده — از منوی بسته‌های سوال</p>
-            ) : (
-              filteredPacks.map((pack) => (
-                <div key={pack.id} className="p-3 border border-slate-100 rounded-lg bg-slate-50 flex items-center justify-between gap-2">
-                  <div className="flex flex-col gap-1 text-sm min-w-0">
-                    <span className="font-bold text-slate-800 truncate">{pack.title}</span>
-                    <span className="text-xs text-slate-500">{pack.lesson} • {pack.grade}</span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {selectedPackIds.has(pack.id) && (
-                      <input
-                        type="number"
-                        className="w-14 border rounded px-1 text-xs"
-                        title="زمان (دقیقه)"
-                        value={packDurationOverrides[pack.id] ?? pack.durationMinutes ?? 15}
-                        onChange={(e) =>
-                          setPackDurationOverrides((prev) => ({
-                            ...prev,
-                            [pack.id]: Number(e.target.value) || 0,
-                          }))
-                        }
-                      />
-                    )}
-                    {pack.missingCount > 0 ? <Badge variant="warning">ناقص</Badge> : <Badge variant="success">کامل</Badge>}
-                    <input type="checkbox" checked={selectedPackIds.has(pack.id)} onChange={() => togglePack(pack.id)} />
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+          )}
         </Card>
       </div>
 

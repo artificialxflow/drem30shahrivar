@@ -43,6 +43,8 @@ export async function GET(request: NextRequest) {
           phone: true,
           name: true,
           role: true,
+          major: true,
+          gradeKey: true,
           isVerified: true,
           lastLoginAt: true,
           createdAt: true,

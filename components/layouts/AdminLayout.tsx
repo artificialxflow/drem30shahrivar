@@ -39,14 +39,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
+  const isGuard = user?.role === 'guard';
 
   const handleLogout = async () => {
     await logout();
     router.push('/');
   };
 
-  const navItems = [
+  const allNavItems = [
     { label: 'داشبورد', icon: <LayoutDashboard size={20} />, path: '/admin/dashboard' },
     { label: 'مدیریت دروس', icon: <BookOpen size={20} />, path: '/admin/curriculum' },
     { label: 'کاربران', icon: <Users size={20} />, path: '/admin/users' },
@@ -66,6 +67,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     { label: 'حضور و غیاب', icon: <ClipboardCheck size={20} />, path: '/admin/attendance' },
     { label: 'حسابداری', icon: <BarChart size={20} />, path: '/admin/accounting' },
   ];
+
+  const navItems = isGuard
+    ? allNavItems.filter((item) => item.path === '/admin/attendance')
+    : allNavItems;
 
   return (
     <div className="min-h-screen bg-slate-50 flex" dir="rtl">
@@ -181,7 +186,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           </div>
         </header>
 
-        <AdminTopNav />
+        {!isGuard && <AdminTopNav />}
         <main className="flex-1 p-4 lg:p-8 overflow-y-auto">
           {children}
         </main>

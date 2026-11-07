@@ -91,7 +91,13 @@ export default function MonitoringPage() {
               <div
                 key={row.id}
                 className={`flex flex-col md:flex-row md:items-center md:justify-between gap-3 p-4 rounded-xl border ${
-                  row.status === 'finished' ? 'bg-blue-50 border-blue-100' : 'bg-emerald-50 border-emerald-100'
+                  row.status === 'finished'
+                    ? 'bg-blue-50 border-blue-100'
+                    : row.status === 'absent'
+                      ? 'bg-slate-100 border-slate-200'
+                      : row.status === 'idle'
+                        ? 'bg-amber-50/80 border-amber-100'
+                        : 'bg-emerald-50 border-emerald-100'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -129,8 +135,24 @@ export default function MonitoringPage() {
                   <div className="bg-white/60 border border-white/70 rounded-lg px-3 py-2 shadow-sm">
                     <span className="text-slate-500">باقی‌مانده</span> • <span className="font-bold">{row.remaining}</span>
                   </div>
-                  <Badge variant={row.status === 'finished' ? 'info' : 'success'}>
-                    {row.status === 'finished' ? 'ارسال شده' : 'در حال اجرا'}
+                  <Badge
+                    variant={
+                      row.status === 'finished'
+                        ? 'info'
+                        : row.status === 'absent'
+                          ? 'neutral'
+                          : row.status === 'idle'
+                            ? 'warning'
+                            : 'success'
+                    }
+                  >
+                    {row.status === 'finished'
+                      ? 'ارسال شده'
+                      : row.status === 'absent'
+                        ? 'غایب'
+                        : row.status === 'idle'
+                          ? 'هنوز وارد نشده'
+                          : 'در حال اجرا'}
                   </Badge>
                 </div>
               </div>

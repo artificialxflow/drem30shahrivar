@@ -80,11 +80,15 @@ export async function GET(request: NextRequest) {
       : r?.startedAt
         ? Math.min(100, Math.round(((r.currentQuestionIndex || 0) / maxScore) * 100))
         : 0;
+    const entranceMs = (exam.entranceDeadlineMinutes || 15) * 60 * 1000;
+    const pastEntrance = now.getTime() > exam.startAt.getTime() + entranceMs;
     const status = r?.submittedAt
       ? ('finished' as const)
       : r?.startedAt
         ? ('running' as const)
-        : ('idle' as const);
+        : pastEntrance
+          ? ('absent' as const)
+          : ('idle' as const);
     const bookletIndex = r?.currentBookletIndex ?? 1;
     return {
       id: student.id,
