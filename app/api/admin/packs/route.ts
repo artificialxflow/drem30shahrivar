@@ -3,12 +3,19 @@ import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { isValidGradeLessonPair } from '@/lib/packs/curriculumLookup';
 import { ingestQuestionPackPdf } from '@/lib/ai/rag/packIngest';
+import { groupQuestionPacks } from '@/lib/packs/groupPacks';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
+  const major = request.nextUrl.searchParams.get('major') || undefined;
+  const grouped = request.nextUrl.searchParams.get('grouped') === '1';
   const packs = await prisma.questionPack.findMany({ orderBy: { updatedAt: 'desc' } });
-  return NextResponse.json({ success: true, packs });
+  if (grouped) {
+    return NextResponse.json({ success: true, groups: groupQuestionPacks(packs, major) });
+  }
+  const list = major ? packs.filter((p) => p.major === major) : packs;
+  return NextResponse.json({ success: true, packs: list });
 }
 
 export async function POST(request: NextRequest) {
@@ -32,12 +39,18 @@ export async function POST(request: NextRequest) {
       title,
       grade,
       lesson,
+      major: body.major ? String(body.major) : 'تجربی',
       packages: Number(body.packages) || 0,
       booklets: Number(body.booklets) || 1,
       coefficient: Number(body.coefficient) || 1,
       missingCount: Number(body.missingCount) || 0,
+      questionCount: Number(body.questionCount) || 0,
+      durationMinutes: Number(body.durationMinutes) || 15,
       fileName: body.fileName ? String(body.fileName) : null,
       originalFileName: body.originalFileName ? String(body.originalFileName) : null,
+      answerPdfName: body.answerPdfName ? String(body.answerPdfName) : null,
+      answerOriginalFileName: body.answerOriginalFileName ? String(body.answerOriginalFileName) : null,
+      answerKeyJson: body.answerKeyJson != null ? body.answerKeyJson : undefined,
     },
   });
   if (pack.fileName) {

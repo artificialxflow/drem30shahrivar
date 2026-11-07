@@ -42,8 +42,9 @@ export async function middleware(request: NextRequest) {
   
   // If user is authenticated and trying to access public routes, redirect to appropriate dashboard
   if (payload && (pathname === '/' || pathname === '/login')) {
-    const dashboardPath = payload.role === 'admin' ? '/admin/dashboard' 
-      : payload.role === 'parent' ? '/parent/dashboard' 
+    const dashboardPath = payload.role === 'admin' ? '/admin/dashboard'
+      : payload.role === 'guard' ? '/admin/attendance'
+      : payload.role === 'parent' ? '/parent/dashboard'
       : '/student/dashboard';
     return NextResponse.redirect(new URL(dashboardPath, request.url));
   }
@@ -69,9 +70,16 @@ export async function middleware(request: NextRequest) {
       return NextResponse.next();
     }
     
-    // Only admin can access /admin routes
-    if (payload.role !== 'admin') {
-      const dashboardPath = payload.role === 'parent' ? '/parent/dashboard' : '/student/dashboard';
+    const guardAttendanceOnly =
+      payload.role === 'guard' &&
+      (pathname === '/admin/attendance' || pathname.startsWith('/admin/attendance/'));
+    if (payload.role !== 'admin' && !guardAttendanceOnly) {
+      const dashboardPath =
+        payload.role === 'parent'
+          ? '/parent/dashboard'
+          : payload.role === 'guard'
+            ? '/admin/attendance'
+            : '/student/dashboard';
       return NextResponse.redirect(new URL(dashboardPath, request.url));
     }
     
@@ -112,7 +120,9 @@ export async function middleware(request: NextRequest) {
 
     // Check admin access for /api/admin routes
     if (pathname.startsWith('/api/admin')) {
-      if (payload.role !== 'admin') {
+      const guardAttendanceApi =
+        payload.role === 'guard' && pathname.startsWith('/api/admin/attendance');
+      if (payload.role !== 'admin' && !guardAttendanceApi) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
       }
       requestHeaders.set('x-user-role', payload.role);

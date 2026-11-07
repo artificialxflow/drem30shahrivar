@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { Card, Badge, Button, Input } from '@/components/UIComponents';
 import { CalendarRange, Clock4, Edit3, Trash2, Plus, Check, X } from 'lucide-react';
 import { trackAction } from '@/lib/actionEvents';
@@ -73,8 +74,11 @@ export default function SchedulePage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold text-slate-900">برنامه‌ریزی</h1>
+        <h1 className="text-2xl font-bold text-slate-900">رویداد عمومی</h1>
         <p className="text-slate-500 text-sm">رویدادهای ذخیره‌شده در پایگاه داده</p>
+        <Link href="/admin/schedules" className="text-sm text-primary font-medium">
+          برنامه فردی هر دانش‌آموز → /admin/schedules
+        </Link>
       </div>
 
       <Card>

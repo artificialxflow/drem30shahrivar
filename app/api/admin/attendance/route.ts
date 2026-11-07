@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
+import { canManageAttendance } from '@/lib/auth/staffRoles';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
-  if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
+  if (!user || !canManageAttendance(user.role)) {
+    return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
+  }
 
   const dateParam = request.nextUrl.searchParams.get('date');
   const dayStart = dateParam ? new Date(dateParam) : new Date();
@@ -13,8 +16,8 @@ export async function GET(request: NextRequest) {
   dayEnd.setDate(dayEnd.getDate() + 1);
 
   const students = await prisma.user.findMany({
-    where: { role: 'student' },
-    select: { id: true, name: true, phone: true },
+    where: { OR: [{ role: 'student' }, { userKind: 'visitor' }] },
+    select: { id: true, name: true, phone: true, userKind: true },
     orderBy: { name: 'asc' },
   });
 
@@ -28,9 +31,12 @@ export async function GET(request: NextRequest) {
     return {
       studentId: s.id,
       name: s.name || s.phone,
-      status: rec ? 'recorded' : 'pending',
+      userKind: s.userKind,
+      status: rec?.checkOutAt ? 'out' : rec ? 'in' : 'pending',
       attendanceId: rec?.id ?? null,
       sessionStatus: rec?.status ?? null,
+      checkInAt: rec?.checkInAt?.toISOString() ?? null,
+      checkOutAt: rec?.checkOutAt?.toISOString() ?? null,
     };
   });
 
@@ -39,10 +45,13 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   const user = await getUserFromJWT(request);
-  if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
+  if (!user || !canManageAttendance(user.role)) {
+    return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
+  }
 
   const body = await request.json();
   const studentId = String(body.studentId || '').trim();
+  const action = String(body.action || 'check-in').trim();
   if (!studentId) return NextResponse.json({ error: 'studentId الزامی است' }, { status: 400 });
 
   const dayStart = new Date();
@@ -51,8 +60,21 @@ export async function POST(request: NextRequest) {
   dayEnd.setDate(dayEnd.getDate() + 1);
 
   const existing = await prisma.attendanceRecord.findFirst({
-    where: { studentId, sessionDate: { gte: dayStart, lt: dayEnd } },
+    where: { studentId, sessionDate: { gte: dayStart, lt: dayEnd }, checkOutAt: null },
+    orderBy: { checkInAt: 'desc' },
   });
+
+  if (action === 'check-out') {
+    if (!existing) {
+      return NextResponse.json({ error: 'ورود باز یافت نشد' }, { status: 400 });
+    }
+    const record = await prisma.attendanceRecord.update({
+      where: { id: existing.id },
+      data: { checkOutAt: new Date(), status: 'checked_out' },
+    });
+    return NextResponse.json({ success: true, record });
+  }
+
   if (existing) {
     return NextResponse.json({ success: true, record: existing });
   }
@@ -64,6 +86,8 @@ export async function POST(request: NextRequest) {
       recordedById: user.id,
       sessionTitle: body.sessionTitle ? String(body.sessionTitle) : 'حضور روزانه',
       classId: body.classId ? String(body.classId) : null,
+      recordType: body.recordType ? String(body.recordType) : 'library_visit',
+      checkInAt: new Date(),
     },
   });
 

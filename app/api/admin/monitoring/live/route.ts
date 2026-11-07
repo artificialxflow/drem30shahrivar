@@ -20,6 +20,18 @@ export async function GET(request: NextRequest) {
   );
 
   const exam = ongoing[0] ?? null;
+  const examPackMeta = exam
+    ? await prisma.managedExamPack.findMany({
+        where: { managedExamId: exam.id },
+        orderBy: { sortOrder: 'asc' },
+      })
+    : [];
+  const bookletTotal = examPackMeta.length
+    ? new Set(examPackMeta.map((p) => p.bookletIndex)).size
+    : exam?.multiBooklet
+      ? 2
+      : 1;
+
   if (!exam) {
     return NextResponse.json({
       success: true,
@@ -71,6 +83,7 @@ export async function GET(request: NextRequest) {
       : r?.startedAt
         ? ('running' as const)
         : ('idle' as const);
+    const bookletIndex = r?.currentBookletIndex ?? 1;
     return {
       id: student.id,
       name: student.name || student.phone,
@@ -79,6 +92,9 @@ export async function GET(request: NextRequest) {
       progress,
       remaining: formatTime(remainingSec),
       total: formatTime(totalSec),
+      bookletIndex,
+      bookletTotal,
+      bookletLabel: `دفترچه ${bookletIndex} از ${bookletTotal}`,
     };
   });
 

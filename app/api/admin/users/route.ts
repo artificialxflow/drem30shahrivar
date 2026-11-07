@@ -95,11 +95,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const userKind =
+      body.userKind && typeof body.userKind === 'string' ? String(body.userKind) : 'student';
+
     const newUser = await prisma.user.create({
       data: {
         phone: normalizedPhone,
         name: name && typeof name === 'string' ? name.trim() || null : null,
         role,
+        userKind,
+        major: body.major ? String(body.major) : null,
+        gradeKey: body.gradeKey ? String(body.gradeKey) : null,
         isVerified: true,
       },
       select: {

@@ -16,7 +16,7 @@
 ## ۳. دیتابیس و Prisma
 - [ ] تنظیم DATABASE_URL در env سرور (مطابق .env.production)
 - [ ] اجرای npx prisma generate
-- [ ] اجرای npx prisma migrate deploy روی سرور
+- [ ] اجرای npx prisma migrate deploy روی سرور (شامل **`20261107000000_v6_emami_parity`** — todo-v6)
 
 ## ۴. env
 - [ ] نگه داشتن .env و .env.local برای توسعه

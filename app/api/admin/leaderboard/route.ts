@@ -6,9 +6,15 @@ export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
 
+  const major = request.nextUrl.searchParams.get('major');
+  const gradeKey = request.nextUrl.searchParams.get('gradeKey');
   const students = await prisma.user.findMany({
-    where: { role: 'student' },
-    select: { id: true, name: true, phone: true },
+    where: {
+      role: 'student',
+      ...(major ? { major } : {}),
+      ...(gradeKey ? { gradeKey } : {}),
+    },
+    select: { id: true, name: true, phone: true, gradeKey: true, major: true },
   });
 
   const [examResults, managedResults, absences] = await Promise.all([
@@ -41,8 +47,8 @@ export async function GET(request: NextRequest) {
       id: s.id,
       studentId: s.id,
       name: s.name || s.phone,
-      grade: '-',
-      major: '-',
+      grade: s.gradeKey || '-',
+      major: s.major || '-',
       avg: Number(avg.toFixed(2)),
       absence: absenceMap.get(s.id) ?? 0,
     };

@@ -15,10 +15,11 @@ type MonitorRow = {
   id: string;
   name: string;
   audience: string;
-  status: 'running' | 'finished' | 'absent';
+  status: 'running' | 'finished' | 'absent' | 'idle';
   remaining: string;
   total: string;
   progress: number;
+  bookletLabel?: string;
 };
 
 type LiveExam = {
@@ -106,6 +107,9 @@ export default function MonitoringPage() {
                   <div>
                     <p className="font-bold text-slate-800 text-sm">{row.name}</p>
                     <p className="text-xs text-slate-500">{row.audience}</p>
+                    {row.bookletLabel && (
+                      <p className="text-xs text-primary font-medium">{row.bookletLabel}</p>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-center gap-3">

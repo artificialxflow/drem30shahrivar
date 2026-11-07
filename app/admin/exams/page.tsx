@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Card, Button, Tabs, Badge, Input, Table, Column } from '@/components/UIComponents';
 import { Plus, FileText, Activity, PieChart, Upload } from 'lucide-react';
@@ -33,6 +34,8 @@ type PackRow = {
   lesson: string;
   grade: string;
   missingCount: number;
+  questionCount?: number;
+  durationMinutes?: number;
 };
 
 type ExamStats = {
@@ -66,7 +69,12 @@ export default function ExamsPage() {
     showAnswerAfterEnd: true,
     preventRetake: false,
     includeInAverage: true,
+    countAbsence: false,
+    multiBooklet: false,
+    entranceDeadlineMinutes: 15,
+    extraTimeSeconds: 0,
   });
+  const [packDurationOverrides, setPackDurationOverrides] = useState<Record<string, number>>({});
   const [exams, setExams] = useState<ExamItem[]>([]);
   const [stats, setStats] = useState<ExamStats | null>(null);
   const [students, setStudents] = useState<StudentRow[]>([]);
@@ -156,7 +164,16 @@ export default function ExamsPage() {
         showAnswerAfterEnd: form.showAnswerAfterEnd,
         preventRetake: form.preventRetake,
         includeInAverage: form.includeInAverage,
+        countAbsence: form.countAbsence,
+        multiBooklet: form.multiBooklet || selectedPackIds.size > 1,
+        entranceDeadlineMinutes: form.entranceDeadlineMinutes,
+        extraTimeSeconds: form.extraTimeSeconds,
         studentIds: Array.from(selectedStudentIds),
+        packs: Array.from(selectedPackIds).map((packId, idx) => ({
+          packId,
+          bookletIndex: idx + 1,
+          durationOverrideMinutes: packDurationOverrides[packId],
+        })),
       }),
     });
     if (!res.ok) {
@@ -180,7 +197,13 @@ export default function ExamsPage() {
       showAnswerAfterEnd: true,
       preventRetake: false,
       includeInAverage: true,
+      countAbsence: false,
+      multiBooklet: false,
+      entranceDeadlineMinutes: 15,
+      extraTimeSeconds: 0,
     });
+    setSelectedPackIds(new Set());
+    setSelectedStudentIds(new Set());
     await loadAll();
   };
 
@@ -199,6 +222,19 @@ export default function ExamsPage() {
       (p) => p.title.includes(q) || p.lesson.includes(q) || p.grade.includes(q),
     );
   }, [packs, packSearch]);
+
+  const examTotals = useMemo(() => {
+    let minutes = 0;
+    let questions = 0;
+    selectedPackIds.forEach((id) => {
+      const p = packs.find((x) => x.id === id);
+      if (!p) return;
+      minutes += packDurationOverrides[id] ?? p.durationMinutes ?? 0;
+      questions += p.questionCount ?? 0;
+    });
+    const booklets = form.multiBooklet || selectedPackIds.size > 1 ? Math.max(1, selectedPackIds.size) : 1;
+    return { minutes, questions, booklets };
+  }, [selectedPackIds, packs, packDurationOverrides, form.multiBooklet]);
 
   const ongoingExam = exams.find((e) => e.status === 'ongoing');
   const finishedExams = exams.filter((e) => e.status === 'finished');
@@ -269,10 +305,20 @@ export default function ExamsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 opacity-60">
-              <Input placeholder="مهلت ورود — فاز بعد" disabled />
-              <Input placeholder="وقت اضافه — فاز بعد" disabled />
-              <Input placeholder="رشته — فاز بعد" disabled />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <Input
+                type="number"
+                placeholder="مهلت ورود (دقیقه)"
+                value={form.entranceDeadlineMinutes}
+                onChange={(e) => setForm((p) => ({ ...p, entranceDeadlineMinutes: Number(e.target.value) || 0 }))}
+              />
+              <Input
+                type="number"
+                placeholder="وقت اضافه (ثانیه)"
+                value={form.extraTimeSeconds}
+                onChange={(e) => setForm((p) => ({ ...p, extraTimeSeconds: Number(e.target.value) || 0 }))}
+              />
+              <Input value={form.audience} onChange={(e) => setForm((p) => ({ ...p, audience: e.target.value }))} placeholder="رشته / مخاطب" />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -366,6 +412,22 @@ export default function ExamsPage() {
                 />
                 محاسبه در میانگین
               </label>
+              <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={form.countAbsence}
+                  onChange={(e) => setForm((p) => ({ ...p, countAbsence: e.target.checked }))}
+                />
+                محاسبه غیبت
+              </label>
+              <label className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={form.multiBooklet}
+                  onChange={(e) => setForm((p) => ({ ...p, multiBooklet: e.target.checked }))}
+                />
+                چند دفترچه‌ای
+              </label>
             </div>
 
             <div className="border border-dashed border-slate-200 rounded-lg p-3 min-h-[200px]">
@@ -381,8 +443,10 @@ export default function ExamsPage() {
           </div>
 
           <div className="w-full lg:w-72 shrink-0 space-y-3">
-            <div className="p-3 rounded-xl bg-amber-50 border border-amber-100 text-xs text-amber-800">
-              انتخاب دانش‌آموز/بسته فعلاً یادداشت است؛ همه دانش‌آموزان آزمون‌های منتشرشده را در پنل خود می‌بینند (فاز بعد: محدودسازی).
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+              <div className="flex justify-between"><span>کل زمان</span><strong>{examTotals.minutes} دقیقه</strong></div>
+              <div className="flex justify-between"><span>کل سوالات</span><strong>{examTotals.questions}</strong></div>
+              <div className="flex justify-between"><span>دفترچه‌ها</span><strong>{examTotals.booklets}</strong></div>
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs text-slate-600">
               <div className="flex justify-between">
@@ -454,6 +518,20 @@ export default function ExamsPage() {
                     <span className="text-xs text-slate-500">{pack.lesson} • {pack.grade}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
+                    {selectedPackIds.has(pack.id) && (
+                      <input
+                        type="number"
+                        className="w-14 border rounded px-1 text-xs"
+                        title="زمان (دقیقه)"
+                        value={packDurationOverrides[pack.id] ?? pack.durationMinutes ?? 15}
+                        onChange={(e) =>
+                          setPackDurationOverrides((prev) => ({
+                            ...prev,
+                            [pack.id]: Number(e.target.value) || 0,
+                          }))
+                        }
+                      />
+                    )}
                     {pack.missingCount > 0 ? <Badge variant="warning">ناقص</Badge> : <Badge variant="success">کامل</Badge>}
                     <input type="checkbox" checked={selectedPackIds.has(pack.id)} onChange={() => togglePack(pack.id)} />
                   </div>
@@ -484,6 +562,9 @@ export default function ExamsPage() {
                   <Badge variant={exam.showAnswerAfterEnd ? 'success' : 'warning'}>
                     {exam.showAnswerAfterEnd ? 'پاسخ‌نامه' : 'بدون پاسخ PDF'}
                   </Badge>
+                  <Link href={`/admin/exams/${exam.id}`}>
+                    <Button size="sm" variant="outline">جزئیات</Button>
+                  </Link>
                 </div>
               </div>
             ))}

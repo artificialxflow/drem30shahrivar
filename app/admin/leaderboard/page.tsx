@@ -19,10 +19,15 @@ export default function LeaderboardPage() {
   const [rows, setRows] = useState<LeaderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [nameFilter, setNameFilter] = useState('');
+  const [major, setMajor] = useState('');
+  const [gradeKey, setGradeKey] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
-    const d = await fetch('/api/admin/leaderboard').then((r) => r.json()).catch(() => ({ rows: [] }));
+    const qs = new URLSearchParams();
+    if (major) qs.set('major', major);
+    if (gradeKey) qs.set('gradeKey', gradeKey);
+    const d = await fetch(`/api/admin/leaderboard?${qs}`).then((r) => r.json()).catch(() => ({ rows: [] }));
     const raw = (d.rows || []) as LeaderboardApiRow[];
     setRows(
       raw.map((r) => ({
@@ -31,7 +36,7 @@ export default function LeaderboardPage() {
       })),
     );
     setLoading(false);
-  }, []);
+  }, [major, gradeKey]);
 
   useEffect(() => {
     load();
@@ -60,12 +65,19 @@ export default function LeaderboardPage() {
       </div>
 
       <Card>
-        <div className="grid md:grid-cols-3 gap-3 text-xs text-slate-600 mb-4">
+        <div className="grid md:grid-cols-4 gap-3 text-xs text-slate-600 mb-4">
           <Input
             placeholder="فیلتر نام (محلی)"
             value={nameFilter}
             onChange={(e) => setNameFilter(e.target.value)}
           />
+          <select className="h-10 border rounded-lg px-2 text-sm" value={major} onChange={(e) => setMajor(e.target.value)}>
+            <option value="">همه رشته‌ها</option>
+            <option value="تجربی">تجربی</option>
+            <option value="ریاضی">ریاضی</option>
+            <option value="انسانی">انسانی</option>
+          </select>
+          <Input placeholder="پایه (مثلاً دهم)" value={gradeKey} onChange={(e) => setGradeKey(e.target.value)} />
           <Badge variant="info">بازه: همه زمان‌ها</Badge>
         </div>
         {loading ? (

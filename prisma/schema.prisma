@@ -13,6 +13,9 @@ model User {
   name        String?   @db.VarChar(255)
   isVerified  Boolean   @default(false)
   role        String    @default("student") @db.VarChar(50)
+  major       String?   @db.VarChar(50)
+  gradeKey    String?   @db.VarChar(50)
+  userKind    String    @default("student") @db.VarChar(20)
   lastLoginAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -27,8 +30,12 @@ model User {
   managedExamEnrollments ManagedExamEnrollment[]
   attendanceRecords     AttendanceRecord[] @relation("StudentAttendance")
   attendanceRecorded    AttendanceRecord[] @relation("AttendanceRecorder")
+  studyPlans            StudentStudyPlan[]
+  ledgerEntries         PersonLedgerEntry[]
+  installmentPlans      InstallmentPlan[]
 
   @@index([role])
+  @@index([major, gradeKey])
   @@map("users")
 }
 
@@ -195,6 +202,7 @@ model CurriculumItem {
   type      String   @db.VarChar(20) // grade, subject, chapter
   title     String   @db.VarChar(255)
   gradeKey  String?  @db.VarChar(50)
+  major     String?   @db.VarChar(50)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -231,6 +239,10 @@ model ManagedExam {
   showAnswerAfterEnd  Boolean  @default(true)
   preventRetake       Boolean  @default(false)
   includeInAverage    Boolean  @default(true)
+  countAbsence        Boolean  @default(false)
+  multiBooklet        Boolean  @default(false)
+  entranceDeadlineMinutes Int  @default(15)
+  extraTimeSeconds      Int    @default(0)
   status              String   @default("scheduled") @db.VarChar(20)
   createdById         String
   createdAt       DateTime @default(now())
@@ -238,10 +250,27 @@ model ManagedExam {
 
   results     ManagedExamResult[]
   enrollments ManagedExamEnrollment[]
+  examPacks   ManagedExamPack[]
 
   @@index([startAt, endAt])
   @@index([createdById])
   @@map("managed_exams")
+}
+
+model ManagedExamPack {
+  id                      String   @id @default(cuid())
+  managedExamId           String
+  questionPackId          String
+  sortOrder               Int      @default(0)
+  bookletIndex            Int      @default(1)
+  durationOverrideMinutes Int?
+
+  managedExam  ManagedExam  @relation(fields: [managedExamId], references: [id], onDelete: Cascade)
+  questionPack QuestionPack @relation(fields: [questionPackId], references: [id], onDelete: Cascade)
+
+  @@unique([managedExamId, questionPackId])
+  @@index([managedExamId, sortOrder])
+  @@map("managed_exam_packs")
 }
 
 model ManagedExamEnrollment {
@@ -323,6 +352,7 @@ model ManagedExamResult {
   startedAt             DateTime?
   lastHeartbeatAt       DateTime?
   currentQuestionIndex  Int       @default(0)
+  currentBookletIndex   Int       @default(1)
   answersDraft          Json?
   submittedAt           DateTime?
   createdAt             DateTime  @default(now())
@@ -350,17 +380,25 @@ model QuestionPack {
   id           String   @id @default(cuid())
   grade        String   @db.VarChar(50)
   lesson       String   @db.VarChar(100)
+  major        String   @default("تجربی") @db.VarChar(50)
   title        String   @db.VarChar(255)
   packages     Int      @default(0)
   booklets     Int      @default(1)
   coefficient  Int      @default(1)
   missingCount Int      @default(0)
+  questionCount     Int      @default(0)
+  durationMinutes   Int      @default(15)
   fileName         String?  @db.VarChar(255)
   originalFileName String?  @db.VarChar(255)
+  answerPdfName         String?  @db.VarChar(255)
+  answerOriginalFileName String? @db.VarChar(255)
+  answerKeyJson         Json?
   createdAt        DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  @@index([grade, lesson])
+  examPacks ManagedExamPack[]
+
+  @@index([major, grade, lesson])
   @@map("question_packs")
 }
 
@@ -370,6 +408,9 @@ model AttendanceRecord {
   classId      String?
   sessionTitle String?  @db.VarChar(255)
   sessionDate  DateTime @default(now())
+  checkInAt    DateTime @default(now())
+  checkOutAt   DateTime?
+  recordType   String   @default("daily") @db.VarChar(30)
   status       String   @default("present") @db.VarChar(20)
   recordedById String
   createdAt    DateTime @default(now())
@@ -378,5 +419,128 @@ model AttendanceRecord {
   recordedBy User @relation("AttendanceRecorder", fields: [recordedById], references: [id], onDelete: Cascade)
 
   @@index([studentId, sessionDate])
+  @@index([sessionDate, recordType])
   @@map("attendance_records")
+}
+
+model StudentStudyPlan {
+  id        String   @id @default(cuid())
+  studentId String
+  major     String?  @db.VarChar(50)
+  gradeKey  String?  @db.VarChar(50)
+  startAt   DateTime
+  dueAt     DateTime
+  status    String   @default("active") @db.VarChar(20)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student     User                 @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  assignments StudentAssignment[]
+
+  @@index([studentId])
+  @@index([startAt, dueAt])
+  @@map("student_study_plans")
+}
+
+model StudentAssignment {
+  id        String   @id @default(cuid())
+  planId    String
+  title     String   @db.VarChar(255)
+  status    String   @default("pending") @db.VarChar(20)
+  dueAt     DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  plan StudentStudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, status])
+  @@map("student_assignments")
+}
+
+model StudyBook {
+  id                   String   @id @default(cuid())
+  title                String   @db.VarChar(255)
+  defaultDurationHours Float    @default(1)
+  sortOrder            Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  items StudyBookItem[]
+
+  @@map("study_books")
+}
+
+model StudyBookItem {
+  id           String  @id @default(cuid())
+  bookId       String
+  name         String  @db.VarChar(255)
+  durationHours Float  @default(1)
+  sortOrder    Int     @default(0)
+  isSeparator  Boolean @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  book StudyBook @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([bookId, sortOrder])
+  @@map("study_book_items")
+}
+
+model ServiceCatalogItem {
+  id           String   @id @default(cuid())
+  code         String   @unique @db.VarChar(50)
+  title        String   @db.VarChar(255)
+  defaultPrice Int      @default(0)
+  unit         String   @default("ریال") @db.VarChar(20)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ledgerEntries PersonLedgerEntry[]
+
+  @@map("service_catalog_items")
+}
+
+model PersonLedgerEntry {
+  id        String   @id @default(cuid())
+  userId    String
+  serviceId String?
+  amount    Int
+  note      String?  @db.Text
+  occurredAt DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  user    User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  service ServiceCatalogItem? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([userId, occurredAt])
+  @@map("person_ledger_entries")
+}
+
+model InstallmentPlan {
+  id          String   @id @default(cuid())
+  userId      String
+  totalAmount Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user     User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments InstallmentPayment[]
+
+  @@index([userId])
+  @@map("installment_plans")
+}
+
+model InstallmentPayment {
+  id        String   @id @default(cuid())
+  planId    String
+  dueAt     DateTime
+  amount    Int
+  paidAt    DateTime?
+  status    String   @default("pending") @db.VarChar(20)
+  createdAt DateTime @default(now())
+
+  plan InstallmentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, dueAt])
+  @@map("installment_payments")
 }

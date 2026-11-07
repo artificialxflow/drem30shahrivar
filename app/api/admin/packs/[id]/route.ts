@@ -22,6 +22,12 @@ export async function PATCH(
       missingCount: body.missingCount != null ? Number(body.missingCount) : undefined,
       fileName: body.fileName != null ? String(body.fileName) : undefined,
       originalFileName: body.originalFileName != null ? String(body.originalFileName) : undefined,
+      major: body.major != null ? String(body.major) : undefined,
+      questionCount: body.questionCount != null ? Number(body.questionCount) : undefined,
+      durationMinutes: body.durationMinutes != null ? Number(body.durationMinutes) : undefined,
+      answerPdfName: body.answerPdfName != null ? String(body.answerPdfName) : undefined,
+      answerOriginalFileName: body.answerOriginalFileName != null ? String(body.answerOriginalFileName) : undefined,
+      answerKeyJson: body.answerKeyJson !== undefined ? body.answerKeyJson : undefined,
     },
   });
   return NextResponse.json({ success: true, pack });

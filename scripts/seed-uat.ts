@@ -118,8 +118,27 @@ async function main() {
     update: {},
   });
 
+  const guardPhone = process.env.TEST_GUARD_PHONE || '09120000004';
+  await prisma.user.upsert({
+    where: { phone: guardPhone },
+    create: {
+      phone: guardPhone,
+      name: `${TAG} مراقب`,
+      role: 'guard',
+      userKind: 'staff',
+      isVerified: true,
+    },
+    update: { role: 'guard', userKind: 'staff' },
+  });
+
+  await prisma.serviceCatalogItem.upsert({
+    where: { code: 'library' },
+    create: { code: 'library', title: 'استفاده کتابخانه', defaultPrice: 50000 },
+    update: {},
+  });
+
   console.log('seed-uat OK');
-  console.log({ adminPhone, studentPhone, parentPhone, examId: exam.id });
+  console.log({ adminPhone, studentPhone, parentPhone, guardPhone, examId: exam.id });
 }
 
 main()

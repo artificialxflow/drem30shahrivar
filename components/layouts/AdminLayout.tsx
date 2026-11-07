@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../UIComponents';
 import { useAuth } from '@/contexts/AuthContext';
+import { AdminTopNav } from '@/components/admin/AdminTopNav';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -49,7 +50,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     { label: 'داشبورد', icon: <LayoutDashboard size={20} />, path: '/admin/dashboard' },
     { label: 'مدیریت دروس', icon: <BookOpen size={20} />, path: '/admin/curriculum' },
     { label: 'کاربران', icon: <Users size={20} />, path: '/admin/users' },
-    { label: 'برنامه‌ریزی', icon: <Calendar size={20} />, path: '/admin/schedule' },
+    { label: 'برنامه فردی', icon: <Calendar size={20} />, path: '/admin/schedules' },
+    { label: 'رویداد عمومی', icon: <Calendar size={20} />, path: '/admin/schedule' },
+    { label: 'کتاب‌ها', icon: <BookOpen size={20} />, path: '/admin/books' },
     { label: 'بسته‌های سوال', icon: <Package size={20} />, path: '/admin/packs' },
     { label: 'مرکز آزمون', icon: <ClipboardList size={20} />, path: '/admin/exams' },
     { label: 'کلاس‌های آنلاین', icon: <Video size={20} />, path: '/admin/classes' },
@@ -61,6 +64,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     { label: 'لیدربورد', icon: <Trophy size={20} />, path: '/admin/leaderboard' },
     { label: 'پیام سریع', icon: <MessageCircle size={20} />, path: '/admin/messages' },
     { label: 'حضور و غیاب', icon: <ClipboardCheck size={20} />, path: '/admin/attendance' },
+    { label: 'حسابداری', icon: <BarChart size={20} />, path: '/admin/accounting' },
   ];
 
   return (
@@ -177,6 +181,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           </div>
         </header>
 
+        <AdminTopNav />
         <main className="flex-1 p-4 lg:p-8 overflow-y-auto">
           {children}
         </main>

@@ -4,6 +4,10 @@ import { Card, Table, Badge, Button, Column, Input } from '@/components/UICompon
 import type { CurriculumTreeNode } from '@/lib/curriculum/buildTree';
 import { Download, FileSpreadsheet, Plus, Search, Upload } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MajorTabs, type MajorTab } from '@/components/admin/MajorTabs';
+import { ExpandableLessonRow } from '@/components/admin/ExpandableLessonRow';
+import type { PackGroupRow } from '@/lib/packs/groupPacks';
+import { AnswerKeyGrid } from '@/components/admin/AnswerKeyGrid';
 
 type PackRow = {
   id: string;
@@ -28,6 +32,10 @@ const emptyForm = {
   packages: 1,
   booklets: 1,
   coefficient: 1,
+  major: 'تجربی' as MajorTab,
+  questionCount: 1,
+  durationMinutes: 15,
+  answerKey: {} as Record<string, number>,
   fileName: null as string | null,
   originalFileName: null as string | null,
 };
@@ -37,6 +45,8 @@ function pdfDisplayName(row: PackRow): string {
 }
 
 export default function QuestionPacksPage() {
+  const [majorTab, setMajorTab] = useState<MajorTab>('تجربی');
+  const [groups, setGroups] = useState<PackGroupRow[]>([]);
   const [packs, setPacks] = useState<PackRow[]>([]);
   const [tree, setTree] = useState<CurriculumTreeNode[]>([]);
   const [search, setSearch] = useState('');
@@ -59,6 +69,13 @@ export default function QuestionPacksPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    fetch(`/api/admin/packs?grouped=1&major=${encodeURIComponent(majorTab)}`)
+      .then((r) => r.json())
+      .then((d) => setGroups(d.groups || []))
+      .catch(() => setGroups([]));
+  }, [majorTab, packs]);
 
   const grades = useMemo(
     () => tree.filter((n) => n.type === 'grade'),
@@ -119,6 +136,10 @@ export default function QuestionPacksPage() {
         packages: form.packages,
         booklets: form.booklets,
         coefficient: form.coefficient,
+        major: form.major,
+        questionCount: form.questionCount,
+        durationMinutes: form.durationMinutes,
+        answerKeyJson: form.answerKey,
         fileName: form.fileName || null,
         originalFileName: form.originalFileName || null,
       }),
@@ -250,6 +271,9 @@ export default function QuestionPacksPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">بسته‌های سوال</h1>
           <p className="text-slate-500 text-sm mt-1">پایه و درس از مدیریت دروس؛ ورود دسته‌ای با اکسل</p>
+          <div className="mt-3">
+            <MajorTabs value={majorTab} onChange={setMajorTab} />
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -289,6 +313,15 @@ export default function QuestionPacksPage() {
       {importMessage && (
         <Card className="text-sm text-slate-700 whitespace-pre-wrap">{importMessage}</Card>
       )}
+
+      <div className="space-y-3">
+        {groups.map((g) => (
+          <ExpandableLessonRow key={g.key} group={g} />
+        ))}
+        {groups.length === 0 && (
+          <p className="text-sm text-slate-500 text-center py-4">برای رشته «{majorTab}» بسته‌ای نیست.</p>
+        )}
+      </div>
 
       {showForm && (
         <Card className="space-y-3">
@@ -357,6 +390,36 @@ export default function QuestionPacksPage() {
               onChange={(e) => setForm((f) => ({ ...f, coefficient: Number(e.target.value) || 1 }))}
             />
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              type="number"
+              min={1}
+              placeholder="تعداد سوال"
+              value={form.questionCount}
+              onChange={(e) => setForm((f) => ({ ...f, questionCount: Number(e.target.value) || 1 }))}
+            />
+            <Input
+              type="number"
+              min={1}
+              placeholder="زمان پیش‌فرض (دقیقه)"
+              value={form.durationMinutes}
+              onChange={(e) => setForm((f) => ({ ...f, durationMinutes: Number(e.target.value) || 15 }))}
+            />
+            <select
+              className={selectClass}
+              value={form.major}
+              onChange={(e) => setForm((f) => ({ ...f, major: e.target.value as MajorTab }))}
+            >
+              <option value="تجربی">تجربی</option>
+              <option value="ریاضی">ریاضی</option>
+              <option value="انسانی">انسانی</option>
+            </select>
+          </div>
+          <AnswerKeyGrid
+            questionCount={form.questionCount}
+            value={form.answerKey}
+            onChange={(answerKey) => setForm((f) => ({ ...f, answerKey }))}
+          />
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-sm text-slate-700 flex items-center gap-2 cursor-pointer border border-dashed border-slate-300 rounded-lg px-3 py-2 max-w-full">
               <Upload size={16} />

@@ -119,15 +119,15 @@ export default function StudentExamsPage() {
               <div key={idx} className="p-3 rounded-lg border border-slate-200 bg-slate-50">
                 <p className="text-sm font-medium text-slate-800 mb-2">سؤال {idx + 1}</p>
                 <div className="flex flex-wrap gap-3">
-                  {['A', 'B', 'C', 'D'].map((opt) => (
+                  {[1, 2, 3, 4].map((opt) => (
                     <label key={opt} className="flex items-center gap-2 text-sm text-slate-700">
                       <input
                         type="radio"
                         name={`q-${idx}`}
-                        value={opt}
+                        value={String(opt)}
                         className="h-4 w-4 text-primary"
-                        onChange={() => handleSelect(idx, opt)}
-                        checked={answers[idx] === opt}
+                        onChange={() => handleSelect(idx, String(opt))}
+                        checked={answers[idx] === String(opt)}
                       />
                       <span>گزینه {opt}</span>
                     </label>

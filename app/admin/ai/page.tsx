@@ -2,11 +2,12 @@
 
 import React, { useEffect, useState } from 'react';
 import { Card, Button } from '@/components/UIComponents';
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare, ChevronDown, ChevronUp } from 'lucide-react';
 
 export default function AdminAiCopilotPage() {
   const [message, setMessage] = useState('');
   const [context, setContext] = useState('');
+  const [showContext, setShowContext] = useState(false);
   const [result, setResult] = useState('');
   const [loading, setLoading] = useState(false);
   const [aiHealth, setAiHealth] = useState<string | null>(null);
@@ -19,11 +20,13 @@ export default function AdminAiCopilotPage() {
   }, []);
 
   const send = async () => {
+    const trimmed = message.trim();
+    if (!trimmed) return;
     setLoading(true);
     const res = await fetch('/api/ai/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message, context }),
+      body: JSON.stringify({ message: trimmed, context: showContext ? context : undefined }),
     });
     const data = await res.json();
     setLoading(false);
@@ -41,17 +44,33 @@ export default function AdminAiCopilotPage() {
           ) : null}
         </div>
         <Card>
-          <textarea
-            className="w-full border rounded-lg p-3 text-sm min-h-[80px] mb-3"
-            placeholder="زمینه (اختیاری) — خلاصه آزمون، نمرات، …"
-            value={context}
-            onChange={(e) => setContext(e.target.value)}
-          />
-          <textarea
-            className="w-full border rounded-lg p-3 text-sm min-h-[100px] mb-3"
-            placeholder="سؤال شما"
+          <button
+            type="button"
+            className="flex items-center gap-2 text-xs text-slate-500 mb-2"
+            onClick={() => setShowContext(!showContext)}
+          >
+            {showContext ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            زمینه اختیاری
+          </button>
+          {showContext && (
+            <textarea
+              className="w-full border rounded-lg p-3 text-sm min-h-[60px] mb-3"
+              placeholder="خلاصه آزمون، نمرات، …"
+              value={context}
+              onChange={(e) => setContext(e.target.value)}
+            />
+          )}
+          <input
+            className="w-full border rounded-lg px-3 py-3 text-sm mb-3"
+            placeholder="سؤال خود را بنویسید و Enter بزنید"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                send();
+              }
+            }}
           />
           <Button onClick={send} disabled={loading || !message.trim()}>
             {loading ? 'در حال پردازش…' : 'ارسال'}

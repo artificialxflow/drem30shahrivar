@@ -25,6 +25,9 @@ export async function POST(request: NextRequest) {
   if (!title || !audience || !startAt || !endAt || Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime())) {
     return NextResponse.json({ error: 'ورودی نامعتبر است' }, { status: 400 });
   }
+  const packRows = Array.isArray(body.packs) ? body.packs : [];
+  const multiBooklet = Boolean(body.multiBooklet) || packRows.length > 1;
+
   const exam = await prisma.managedExam.create({
     data: {
       title,
@@ -37,9 +40,28 @@ export async function POST(request: NextRequest) {
       showAnswerAfterEnd: body.showAnswerAfterEnd !== false,
       preventRetake: Boolean(body.preventRetake),
       includeInAverage: body.includeInAverage !== false,
+      countAbsence: Boolean(body.countAbsence),
+      multiBooklet,
+      entranceDeadlineMinutes: Number(body.entranceDeadlineMinutes) || 15,
+      extraTimeSeconds: Number(body.extraTimeSeconds) || 0,
       createdById: user.id,
     },
   });
+
+  const validPacks = packRows.filter((row: { packId?: string }) => row?.packId && String(row.packId).length > 0);
+  if (validPacks.length > 0) {
+    await prisma.managedExamPack.createMany({
+      data: validPacks.map((row: { packId?: string; durationOverrideMinutes?: number; bookletIndex?: number }, idx: number) => ({
+        managedExamId: exam.id,
+        questionPackId: String(row.packId),
+        sortOrder: idx,
+        bookletIndex: Number(row.bookletIndex) || idx + 1,
+        durationOverrideMinutes:
+          row.durationOverrideMinutes != null ? Number(row.durationOverrideMinutes) : null,
+      })),
+      skipDuplicates: true,
+    });
+  }
 
   const studentIds: string[] = Array.isArray(body.studentIds)
     ? (body.studentIds as unknown[])

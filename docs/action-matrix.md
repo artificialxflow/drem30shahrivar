@@ -1,39 +1,36 @@
 # Action Matrix
 
-آخرین به‌روزرسانی: **todo-v5** — provider/RAG citation در UI والد/ادمین/دانش‌آموز؛ UAT staging با `npm run seed:uat` + [`tests/COPILOT-UAT-FULL.md`](../tests/COPILOT-UAT-FULL.md).
+آخرین به‌روزرسانی: **todo-v6** — هم‌ترازی emamiac؛ ستون **هدف v6**.
+
+**هدف v6 (خلاصه):** چند دفترچه + junction بسته؛ بسته با رشته؛ schedules per-student؛ حضور ورود/خروج؛ حسابداری MVP.
 
 ## Admin
 
-| Page | Action | Current State | Target State |
-|---|---|---|---|
-| `app/admin/curriculum/page.tsx` | درخت پایه/درس/فصل | GET/POST API + UI | UAT دستی |
-| `app/admin/schedule/page.tsx` | رویدادها | POST/GET/PATCH/DELETE | UAT دستی |
-| `app/admin/exams/page.tsx` | آپلود PDF + پیش‌نمایش | Upload + `ExamPdfViewer` (cookie fetch) | OK |
-| `app/admin/exams/page.tsx` | زمان شروع/پایان | `JalaliDateTimeInput` (شمسی) | OK |
-| `app/admin/exams/page.tsx` | `ذخیره و زمان‌بندی` | POST `ManagedExam` + flags | انتساب student/pack **فاز بعد** |
-| `app/admin/exams/page.tsx` | تب‌ها / نتایج | summary, results, ongoing از DB | تخلفات زنده **فاز بعد** |
-| `app/admin/progress/page.tsx` | پیشرفت + تحلیل هوشمند | API + `POST /api/ai/analyze` Modal | OK |
-| `app/admin/settings/ai/page.tsx` | تنظیمات provider/کلید | `GET/PATCH /api/admin/settings/ai` | OK |
-| `app/admin/ai/page.tsx` | copilot | `POST /api/ai/chat` | OK |
-| `app/admin/faq/page.tsx` | FAQ RAG | `/api/admin/faq` | OK |
-| `app/admin/packs/page.tsx` | CRUD + import اکسل | Prisma + curriculum dropdown | UAT |
-| `app/admin/messages/page.tsx` | افزودن/حذف | API | UAT کوتاه |
-| `app/admin/attendance/page.tsx` | ورود | API | UAT |
-| `app/admin/leaderboard/page.tsx` | لیست | Aggregate API | OK |
-| `app/admin/monitoring/page.tsx` | لیست شرکت‌کنندگان | `GET /api/admin/monitoring/live` | کنترل/پیشرفت زنده **فاز بعد** |
-| `app/admin/classes/*` | CRUD / recordings | Wired | Monitor regressions |
-| `app/admin/users/page.tsx` | CRUD / roles | Wired | Monitor |
+| Page | Action | Current State | Target State | هدف v6 |
+|---|---|---|---|---|
+| `app/admin/curriculum/page.tsx` | درخت پایه/درس/فصل | GET/POST API + UI | UAT دستی | فیلد major اختیاری |
+| `app/admin/schedule/page.tsx` | رویدادها | POST/GET/PATCH/DELETE | UAT دستی | لینک به schedules فردی |
+| `app/admin/schedules/*` | برنامه دانش‌آموز | — | CRUD plan | **v6 P0** |
+| `app/admin/books/page.tsx` | کتاب و آیتم | — | CRUD + bulk | **v6 P1** |
+| `app/admin/exams/page.tsx` | ذخیره آزمون | POST + students | + packs + flags | **v6 P0** |
+| `app/admin/exams/[id]` | جزئیات | — | detail + results | **v6 P0** |
+| `app/admin/packs/page.tsx` | CRUD | جدول تخت | گروه رشته/درس | **v6 P0** |
+| `app/admin/attendance/page.tsx` | حضور | ورود فقط | ورود/خروج + guard | **v6 P0** |
+| `app/admin/accounting/page.tsx` | حسابداری | — | MVP | **v6 P1** |
+| `app/admin/monitoring/page.tsx` | مانیتورینگ | progress % | دفترچه X/Y | **v6 P0** |
+| `app/admin/leaderboard/page.tsx` | لیدربورد | ساده | فیلتر تاریخ/رشته | **v6 P1** |
+| `app/admin/ai/page.tsx` | copilot | ۲ textarea | چت تک‌فیلد | **v6 P1** |
+| سایر admin v5 | — | wired | regressions | بدون شکست |
 
 ## Student
 
-| Page | Action | Current State | Target State |
-|---|---|---|---|
-| `app/student/progress/page.tsx` | تب‌ها / نمودار | API progress | OK |
-| `app/student/exams/page.tsx` | شروع / submit / heartbeat | API + progress PATCH | OK |
-| `app/student/schedule/page.tsx` | رویدادها | GET API | UAT |
+| Page | Action | Current State | Target State | هدف v6 |
+|---|---|---|---|---|
+| `app/student/exams/page.tsx` | پاسخ | ABCD/text | گزینه ۱–۴ لیست | **v6 P0** |
+| `app/student/schedule/page.tsx` | رویدادها | GET API | + plan topics | v6 |
 
 ## Parent
 
-| Page | Action | Current State | Target State |
-|---|---|---|---|
-| `app/parent/dashboard/page.tsx` | فرزند / تحلیل هوشمند | API + `POST /api/ai/analyze` + RAG | OK |
+| Page | Action | Current State | Target State | هدف v6 |
+|---|---|---|---|---|
+| `app/parent/dashboard/page.tsx` | تحلیل | RAG OK | — | — |
