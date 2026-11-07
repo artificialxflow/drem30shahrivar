@@ -21,7 +21,10 @@
     "seed:uat": "npx tsx scripts/seed-uat.ts",
     "smoke:health": "node scripts/smoke-health.mjs",
     "backfill:packs-v6": "npx tsx scripts/backfill-question-packs-v6.ts",
-    "test:v6-p0": "node tests/scripts/check-apis.js && node tests/scripts/check-v6-p0-apis.js && node tests/scripts/verify-rag-citation-contract.js"
+    "test:v6-p0": "node tests/scripts/check-apis.js && node tests/scripts/check-v6-p0-apis.js && node tests/scripts/verify-rag-citation-contract.js",
+    "test:e2e:v6": "npx playwright test --config=tests/e2e/playwright.config.ts v6-p0-console.spec.ts v6-packs-exam.spec.ts --project=admin",
+    "capture:uat-v6": "npx playwright test --config=tests/e2e/playwright.config.ts v6-capture-admin.spec.ts v6-capture-student.spec.ts --project=admin --project=student",
+    "staging:v6": "node scripts/operator-staging-v6.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

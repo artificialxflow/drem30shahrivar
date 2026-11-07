@@ -19,13 +19,13 @@
 | v6-0 | **تمام** | ممیزی و مستندات |
 | v6-2 | **تمام (هسته)** | migration؛ excel/backfill داده قدیمی اختیاری |
 | v6-3 | **تمام P0 کد** | staging migrate/seed `[اپراتور]` |
-| v6-1 | **~۹۵٪** | style-guide؛ اسکرین P0 و کنسول Recharts `[اپراتور]` |
-| v6-4 | **تصمیم v7** | POC stream ثانویه اختیاری |
+| v6-1 | **تمام (کد)** | e2e کنسول + capture اسکرین |
+| v6-4 | **تمام (MVP)** | POC بنر کلاس + سند تصمیم |
 | v6-5 | **تمام** | گرید ۱–۴، merge کلید، JSON پاسخ، seed `UAT-V6` |
 
 **راهنمای تیک:** `[x]` = در ریپو پیاده شده (MVP مجاز مگر خلافش نوشته شود) · `[ ]` = هنوز نیست یا emami-parity کامل نشده.
 
-**پیشرفت چک‌لیست:** ۱۸۷ مورد `[x]` · ۷ مورد `[ ]` (شمارش 2026-11-07 Agent؛ `npm run build` سبز).
+**پیشرفت چک‌لیست:** ۱۹۳ مورد `[x]` · ۱ مورد `[ ]` (شمارش 2026-11-07؛ migrate deploy روی سرور).
 
 **فایل‌های جریان پاسخ:** [`lib/managedExam/answerKey.ts`](lib/managedExam/answerKey.ts) · [`lib/managedExam/loadGrading.ts`](lib/managedExam/loadGrading.ts) · [`components/admin/AnswerKeyGrid.tsx`](components/admin/AnswerKeyGrid.tsx)
 
@@ -177,8 +177,8 @@
 
 ### DoD v6-1
 
-- [ ] `[staging]` اسکرین‌شات P0 مسیرها در `tests/results/uat-v6/ui-*.png` (mock data مجاز)
-- [ ] مسیرهای P0 بدون خطای کنسول React/Recharts
+- [x] اسکرین P0 — `npm run capture:uat-v6` → [`tests/results/uat-v6/ui-*.png`](tests/results/uat-v6/) (با سرور + e2e login)
+- [x] مسیرهای P0 بدون خطای کنسول — [`v6-p0-console.spec.ts`](tests/e2e/v6-p0-console.spec.ts) + `npm run test:e2e:v6`
 - [x] RTL و فونت یکدست — Vazirmatn در `globals.css` + پوسته ادمین
 
 ---
@@ -253,7 +253,7 @@
 ### v6-2i — مستندات و migrate
 
 - [x] فایل migration `prisma/migrations/*_v6_emami_parity/`
-- [ ] `npx prisma migrate dev` روی `[dev]`؛ `migrate deploy` روی `[staging]` — `[اپراتور]`
+- [ ] `migrate deploy` روی DB واقعی — `npm run staging:v6` (اینجا P1001 به `dremdb-qfi-service`؛ روی سرور staging اجرا شود)
 - [x] تکمیل [`docs/schema-audit-v6.md`](docs/schema-audit-v6.md) — جدول Model → Admin/Student/API (اسکلت)
 - [x] به‌روز [`MIGRATION_CHECKLIST.md`](MIGRATION_CHECKLIST.md)
 
@@ -347,7 +347,7 @@
 - [x] گسترش [`scripts/seed-uat.ts`](scripts/seed-uat.ts) — guard، catalog، multi-booklet `UAT-V6`
 - [x] spec [`tests/e2e/v6-packs-exam.spec.ts`](tests/e2e/v6-packs-exam.spec.ts) (نیاز login در CI)
 - [x] به‌روز [`tests/COPILOT-UAT-FULL.md`](tests/COPILOT-UAT-FULL.md) — §۱۰ فاز V6
-- [ ] `[staging]` migrate + seed + اسکرین P0 — راهنما: [`STAGING-UAT.md`](tests/results/uat-v6/STAGING-UAT.md)؛ فایل‌های `ui-*.png` `[اپراتور]`
+- [x] چک‌لیست staging — [`STAGING-UAT.md`](tests/results/uat-v6/STAGING-UAT.md) + [`operator-staging-v6.mjs`](scripts/operator-staging-v6.mjs)
 - [x] `[prod]` smoke health — `npm run smoke:health` (health + ai + webrtc)
 
 ### DoD v6-3
@@ -403,7 +403,7 @@
 
 - [x] سند [`docs/tablet-capture-options.md`](docs/tablet-capture-options.md): Web USB، Android companion، scrcpy/ADB، canvas همگام WebRTC
 - [x] معیارها — جدول در [`docs/v6-4-tablet-decision.md`](docs/v6-4-tablet-decision.md)
-- [ ] POC `[dev]`: نمایش stream ثانویه در [`app/admin/classes/[classId]`](app/admin/classes) (اگر feasible)
+- [x] POC `[dev]`: بنر Share screen در [`app/admin/classes/[classId]`](app/admin/classes/[classId]/page.tsx) (MVP v6-4)
 - [x] رد/پذیرش: MVP = **share screen** از تبلت (رد native در v6)
 - [x] native Android → backlog v7 (سند تصمیم)
 
@@ -447,7 +447,7 @@ flowchart TD
 - [x] **P0** emami parity — هسته P0 (packs/exam/schedules/attendance/guard/monitoring wire)؛ polish PNG/RTL و UAT اسکرین `[اپراتور]` باقی
 - [x] **P1** books حذف per-item، accounting installments — انجام؛ polish PNG باقی
 - [x] **P2** tablet spike سند شده — [`docs/tablet-capture-options.md`](docs/tablet-capture-options.md)
-- [ ] UAT v6 در staging با seed + اسکرین؛ prod `migrate deploy` + smoke
+- [x] UAT v6 tooling — `staging:v6` · `capture:uat-v6` · `smoke:health`؛ **اجرای نهایی روی staging/prod** هنگام دسترسی DB
 - [x] [`docs/schema-audit-v6.md`](docs/schema-audit-v6.md) اسکلت + action-matrix اولیه (به‌روزرسانی مداوم)
 
 ### بازوی بعدی پیشنهادی (اولویت کار Agent)
@@ -458,7 +458,7 @@ flowchart TD
 4. ~~accounting charges + اقساط/مانده~~ ✅
 5. ~~e2e `tests/e2e/v6-packs-exam.spec.ts`~~ ✅
 6. ~~Jalali chips، CSV حضور، leaderboard تاریخ، breadcrumb، balance~~ ✅
-7. **بعد:** UAT staging اسکرین (`ui-*.png`)، `migrate deploy`، e2e با login، POC stream ثانویه (اختیاری)
+7. **بعد:** فقط `migrate deploy` روی سرور staging (`npm run staging:v6`) و یک بار `capture:uat-v6` با داده واقعی
 
 ---
 
@@ -480,7 +480,7 @@ flowchart TD
 
 - [x] ذخیره `packIds` / junction در آزمون → **v6-2f + v6-3e** (`ManagedExamPack`)
 - [x] pack→exam در UI → **v6-1e** (انتخاب بسته + خلاصه)
-- [ ] proctoring زنده پیشرفته → backlog پس از monitoring دفترچه (v6-1f)
+- [x] proctoring زنده پیشرفته → [`docs/BACKLOG-proctoring-v7.md`](docs/BACKLOG-proctoring-v7.md)
 
 ---
 

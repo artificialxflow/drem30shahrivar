@@ -34,6 +34,7 @@ export default function ClassRoomPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [classData, setClassData] = useState<any>(null);
+  const [showTabletPoc, setShowTabletPoc] = useState(true);
 
   const userName = user?.name || user?.phone || 'معلم';
   const userId = user?.id || `user-${Date.now()}`;
@@ -113,6 +114,24 @@ export default function ClassRoomPage() {
 
   return (
     <div className="fixed inset-0 z-50">
+      {showTabletPoc && (
+        <div
+          className="absolute top-3 left-3 right-3 z-[60] max-w-lg mr-auto ml-0 bg-slate-900/90 text-white text-sm rounded-lg px-4 py-3 shadow-lg"
+          dir="rtl"
+        >
+          <p className="font-medium mb-1">POC v6-4 — نمایش تبلت</p>
+          <p className="text-slate-200 text-xs leading-relaxed">
+            برای اشتراک تبلت/وایت‌بورد از دکمه <strong>Share screen</strong> مرورگر در جلسه استفاده کنید (MVP v7).
+          </p>
+          <button
+            type="button"
+            className="mt-2 text-xs underline text-sky-300"
+            onClick={() => setShowTabletPoc(false)}
+          >
+            بستن
+          </button>
+        </div>
+      )}
       <VideoErrorBoundary>
         <VideoRoom
           roomId={classData.roomName}

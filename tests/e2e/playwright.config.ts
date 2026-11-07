@@ -26,13 +26,13 @@ export default defineConfig({
       name: 'admin',
       use: { ...devices['Desktop Chrome'], storageState: '.auth/admin.json' },
       dependencies: ['login'],
-      testMatch: /(admin|ai-settings|ai-analyze|exam-flow)\.spec\.ts/,
+      testMatch: /(admin|ai-settings|ai-analyze|exam-flow|v6-).*\.spec\.ts/,
     },
     {
       name: 'student',
       use: { ...devices['Desktop Chrome'], storageState: '.auth/student.json' },
       dependencies: ['login'],
-      testMatch: /(student|student-advise|exam-flow)\.spec\.ts/,
+      testMatch: /(student|student-advise|exam-flow|v6-capture-student)\.spec\.ts/,
     },
     {
       name: 'parent',
