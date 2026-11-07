@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { resolveManagedExamStatus } from '@/lib/managedExam/status';
+import {
+  answerKeyJsonToLegacyString,
+  mergePackAnswerKeys,
+} from '@/lib/managedExam/answerKey';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
@@ -76,6 +80,27 @@ export async function POST(request: NextRequest) {
       })),
       skipDuplicates: true,
     });
+  }
+
+  if (validPacks.length > 0) {
+    const packRecords = await prisma.questionPack.findMany({
+      where: { id: { in: validPacks.map((r: { packId?: string }) => String(r.packId)) } },
+    });
+    const order = validPacks.map((r: { packId?: string }) => String(r.packId));
+    const ordered = packRecords
+      .slice()
+      .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    const merged = mergePackAnswerKeys(
+      ordered.map((p) => ({ answerKeyJson: p.answerKeyJson, questionCount: p.questionCount })),
+    );
+    if (Object.keys(merged).length > 0) {
+      const derived = answerKeyJsonToLegacyString(merged);
+      await prisma.managedExam.update({
+        where: { id: exam.id },
+        data: { answerKey: derived },
+      });
+      exam.answerKey = derived;
+    }
   }
 
   return NextResponse.json({ success: true, exam }, { status: 201 });

@@ -324,7 +324,7 @@ export default function QuestionPacksPage() {
       </div>
 
       {showForm && (
-        <Card className="space-y-3">
+        <Card className="space-y-3 max-w-lg mx-auto w-full">
           {grades.length === 0 && (
             <p className="text-amber-700 text-sm bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
               ابتدا در «مدیریت دروس» پایه و درس تعریف کنید.
@@ -390,31 +390,29 @@ export default function QuestionPacksPage() {
               onChange={(e) => setForm((f) => ({ ...f, coefficient: Number(e.target.value) || 1 }))}
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Input
-              type="number"
-              min={1}
-              placeholder="تعداد سوال"
-              value={form.questionCount}
-              onChange={(e) => setForm((f) => ({ ...f, questionCount: Number(e.target.value) || 1 }))}
-            />
-            <Input
-              type="number"
-              min={1}
-              placeholder="زمان پیش‌فرض (دقیقه)"
-              value={form.durationMinutes}
-              onChange={(e) => setForm((f) => ({ ...f, durationMinutes: Number(e.target.value) || 15 }))}
-            />
-            <select
-              className={selectClass}
-              value={form.major}
-              onChange={(e) => setForm((f) => ({ ...f, major: e.target.value as MajorTab }))}
-            >
-              <option value="تجربی">تجربی</option>
-              <option value="ریاضی">ریاضی</option>
-              <option value="انسانی">انسانی</option>
-            </select>
-          </div>
+          <Input
+            type="number"
+            min={1}
+            label="زمان پیش‌فرض (دقیقه)"
+            value={form.durationMinutes}
+            onChange={(e) => setForm((f) => ({ ...f, durationMinutes: Number(e.target.value) || 15 }))}
+          />
+          <Input
+            type="number"
+            min={1}
+            label="تعداد سوالات"
+            value={form.questionCount}
+            onChange={(e) => setForm((f) => ({ ...f, questionCount: Number(e.target.value) || 1 }))}
+          />
+          <select
+            className={selectClass}
+            value={form.major}
+            onChange={(e) => setForm((f) => ({ ...f, major: e.target.value as MajorTab }))}
+          >
+            <option value="تجربی">تجربی</option>
+            <option value="ریاضی">ریاضی</option>
+            <option value="انسانی">انسانی</option>
+          </select>
           <AnswerKeyGrid
             questionCount={form.questionCount}
             value={form.answerKey}

@@ -12,15 +12,18 @@
 
 **تگ‌ها:** `[staging]` · `[prod]` · `[dev]` · `[اپراتور]` · **P0/P1/P2** = اولویت محصول
 
-### وضعیت پیاده‌سازی (2026-11-07)
+### وضعیت پیاده‌سازی (2026-11-07، به‌روز Agent)
 
 | فاز | وضعیت | یادداشت |
 |-----|--------|---------|
 | v6-0 | **انجام شد** | gap-matrix، مستندات، action-matrix |
 | v6-2 | **انجام شد** | `20261107000000_v6_emami_parity` — `[اپراتور]` `migrate deploy` |
-| v6-3 | **هسته P0** | books، schedules، packs grouped، exams+packs، attendance |
-| v6-1 | **هسته P0** | top-nav، صفحات جدید، کامپوننت‌ها؛ UAT staging باقی |
+| v6-3 | **هسته P0 + نمره** | packs/exams/schedules/books/attendance؛ merge `answerKeyJson` + submit |
+| v6-1 | **هسته P0، polish باقی** | مسیرها + کامپوننت‌ها؛ breadcrumb/UAT/جزئیات emami |
+| v6-5 | **تقریباً تمام** | E2E کد آماده؛ UAT/seed و ذخیره JSON پاسخ باقی |
 | v6-4 | **اسپایک** | [`docs/tablet-capture-options.md`](docs/tablet-capture-options.md) |
+
+**فایل‌های جریان پاسخ:** [`lib/managedExam/answerKey.ts`](lib/managedExam/answerKey.ts) · [`lib/managedExam/loadGrading.ts`](lib/managedExam/loadGrading.ts) · [`components/admin/AnswerKeyGrid.tsx`](components/admin/AnswerKeyGrid.tsx)
 
 ---
 
@@ -34,17 +37,17 @@
 
 | # | فایل | مسیر مرجع | هدف drem | وضعیت فعلی | اولویت |
 |---|------|-----------|----------|------------|--------|
-| 1 | [`01.png`](updates/03/01.png) | `/dashboard/books` | `/admin/books` | ندارد | **P1** |
-| 2 | [`02.png`](updates/03/02.png) | همان — آیتم/ورود گروهی | `/admin/books` (accordion + bulk) | ندارد | **P1** |
-| 3 | [`03.png`](updates/03/03.png) | `/dashboard/schedules/scheduling` | `/admin/schedules/scheduling` | ندارد | **P0** |
-| 4 | [`04.png`](updates/03/04.png) | `/dashboard/schedules/add` | `/admin/schedules/planning` | ندارد | **P0** |
-| 5 | [`05.png`](updates/03/05.png) | `/dashboard/schedules` | `/admin/schedules` | [`/admin/schedule`](app/admin/schedule/page.tsx) عمومی | **P0** |
-| 6 | [`06.png`](updates/03/06.png) | `/dashboard/question-packs` — فیلتر رشته | `/admin/packs` | [`app/admin/packs/page.tsx`](app/admin/packs/page.tsx) تخت | **P0** |
-| 7 | [`07.png`](updates/03/07.png) | expand سری + PDF جفت | `/admin/packs` | جزئی | **P0** |
-| 8 | [`08.png`](updates/03/08.png) | `/question-packs/add` — گرید ۱–۴ | `/admin/packs/new` یا modal | فرم متفاوت | **P0** |
-| 9 | [`09.png`](updates/03/09.png) | جزئیات آزمون + جدول درس | `/admin/exams/[id]` | تک‌صفحه [`exams`](app/admin/exams/page.tsx) | **P0** |
-| 10 | [`10.png`](updates/03/10.png) | `/exams/add` | `/admin/exams` تب ایجاد | جزئی | **P0** |
-| 11 | [`11.png`](updates/03/11.png) | انتخاب بسته + خلاصه دفترچه | همان | packIds ناقص (v5-8) | **P0** |
+| 1 | [`01.png`](updates/03/01.png) | `/dashboard/books` | `/admin/books` | MVP صفحه + API | **P1** |
+| 2 | [`02.png`](updates/03/02.png) | همان — آیتم/ورود گروهی | `/admin/books` (accordion + bulk) | bulk API باقی | **P1** |
+| 3 | [`03.png`](updates/03/03.png) | `/dashboard/schedules/scheduling` | `/admin/schedules/scheduling` | صفحه اولیه | **P0** |
+| 4 | [`04.png`](updates/03/04.png) | `/dashboard/schedules/add` | `/admin/schedules/planning` | صفحه + Suspense | **P0** |
+| 5 | [`05.png`](updates/03/05.png) | `/dashboard/schedules` | `/admin/schedules` | + [`/admin/schedule`](app/admin/schedule/page.tsx) عمومی | **P0** |
+| 6 | [`06.png`](updates/03/06.png) | `/dashboard/question-packs` — فیلتر رشته | `/admin/packs` | `MajorTabs` + grouped | **P0** |
+| 7 | [`07.png`](updates/03/07.png) | expand سری + PDF جفت | `/admin/packs` | `ExpandableLessonRow` جزئی | **P0** |
+| 8 | [`08.png`](updates/03/08.png) | `/question-packs/add` — گرید ۱–۴ | فرم در [`packs`](app/admin/packs/page.tsx) | گرید ۱–۴ + چیدمان باریک | **P0** |
+| 9 | [`09.png`](updates/03/09.png) | جزئیات آزمون + جدول درس | [`/admin/exams/[id]`](app/admin/exams/[examId]/page.tsx) | KPI ساده؛ polish | **P0** |
+| 10 | [`10.png`](updates/03/10.png) | `/exams/add` | `/admin/exams` تب ایجاد | `PackPickerTable` + derive کلید | **P0** |
+| 11 | [`11.png`](updates/03/11.png) | انتخاب بسته + خلاصه دفترچه | همان | `ManagedExamPack` + footer خلاصه | **P0** |
 | 12 | [`12.png`](updates/03/12.png) | `/exams/monitoring` | [`/admin/monitoring`](app/admin/monitoring/page.tsx) | بدون دفترچه | **P0** |
 | 13 | [`13.png`](updates/03/13.png) | `/exams/leaderboard` | [`/admin/leaderboard`](app/admin/leaderboard/page.tsx) | فیلتر ضعیف | **P1** |
 
@@ -114,7 +117,7 @@
 - [ ] زیرجدول سری: نام، PDF سوال/پاسخ، تعداد، زمان، ویرایش
 - [ ] بازطراحی [`app/admin/packs/page.tsx`](app/admin/packs/page.tsx) با الگوی بالا (نه فقط Table تخت)
 - [ ] صفحه/مودال افزودن بسته — فیلد درس، نام، زمان پیش‌فرض، تعداد سوال
-- [ ] کامپوننت `AnswerKeyGrid` — ردیف per سوال، گزینه ۱–۴ سبز
+- [x] کامپوننت `AnswerKeyGrid` — ردیف per سوال، گزینه ۱–۴ سبز
 - [ ] نمایش PDF لینک با اندازه فایل (mock تا API)
 - [ ] import اکسل — نگه‌داشتن دکمه فعلی + هم‌تراز ستون دفترچه/ضریب
 
@@ -127,7 +130,7 @@
 - [ ] فرم ایجاد: رشته تحصیلی، `StudentMultiSelect` با جستجو
 - [ ] `PackPickerTable` با جستجو، انتخاب، ویرایش زمان هر بسته
 - [ ] footer خلاصه: کل زمان، کل سوالات، تعداد دفترچه‌ها، تگ بسته‌های انتخاب‌شده، «ذخیره آزمون»
-- [ ] حذف/کاهش استفاده از textarea `answerKey` ABCD در favor گرید (ادمین می‌تواند از بسته‌ها derive کند)
+- [x] حذف/کاهش استفاده از textarea `answerKey` ABCD در favor گرید (ادمین می‌تواند از بسته‌ها derive کند)
 
 ### v6-1f — مانیتورینگ و لیدربورد (12–13)
 
@@ -152,16 +155,16 @@
 ### v6-1i — AI و دانش‌آموز
 
 - [ ] [`app/admin/ai/page.tsx`](app/admin/ai/page.tsx) — یک input اصلی، Enter ارسال؛ context در collapse
-- [ ] [`app/student/exams`](app/student) — UI پاسخ: لیست شماره سوال + انتخاب ۱–۴ (موبایل‌فرندلی)
+- [x] [`app/student/exams`](app/student) — UI پاسخ: لیست شماره سوال + انتخاب ۱–۴ (`AnswerKeyGrid`)
 - [ ] والد/دانش‌آموز: بدون تغییر شکست‌دهنده RAG citations
 
 ### v6-1j — کامپوننت‌های مشترک (lib/components)
 
-- [ ] `components/admin/MajorTabs.tsx`
-- [ ] `components/admin/ExpandableLessonRow.tsx`
-- [ ] `components/admin/AnswerKeyGrid.tsx`
-- [ ] `components/admin/StudentMultiSelect.tsx`
-- [ ] `components/admin/PackPickerTable.tsx`
+- [x] `components/admin/MajorTabs.tsx`
+- [x] `components/admin/ExpandableLessonRow.tsx`
+- [x] `components/admin/AnswerKeyGrid.tsx`
+- [x] `components/admin/StudentMultiSelect.tsx`
+- [x] `components/admin/PackPickerTable.tsx`
 - [ ] `components/forms/JalaliQuickTimeChips.tsx` (یا گسترش [`JalaliDateTimeInput`](components/forms/JalaliDateTimeInput.tsx))
 - [ ] `components/admin/AssignmentStatusBadges.tsx` (۴ وضعیت رنگی schedules)
 
@@ -302,7 +305,7 @@
 - [ ] `GET /api/admin/exams/[id]/results`
 - [ ] `GET /api/admin/monitoring/live` — booklet index + timers
 - [ ] student: heartbeat + `currentBookletIndex` — گسترش progress API موجود
-- [ ] نمره‌دهی از `answerKeyJson` بسته‌ها (merge کلید)
+- [x] نمره‌دهی از `answerKeyJson` بسته‌ها (merge کلید)
 - [ ] `includeInAverage` / `countAbsence` در leaderboard logic
 
 ### v6-3f — حضور — P0
@@ -345,6 +348,41 @@
 - [ ] P0 APIها با تست دستی یا e2e سبز روی `[dev]`
 - [ ] action-matrix: هر دکمه UI → API → model
 - [ ] گزارش `tests/results/uat-v6/report-YYYY-MM-DD.md`
+
+---
+
+## v6-5 — جریان پاسخ (گرید ۱–۴، merge بسته‌ها) — P0
+
+**هدف:** یک قرارداد داده برای کلید و پاسخ دانش‌آموز؛ نمره از `answerKeyJson` بسته‌ها، نه فقط رشته ABCD دستی.
+
+**مرجع:** [`08.png`](updates/03/08.png) (افزودن بسته) · پاسخ دانش‌آموز مثل گرید ادمین.
+
+### قرارداد
+
+- بسته: `answerKeyJson` → `{ "1": 2, "2": 4, ... }` (گزینه ۱–۴)
+- آزمون چندبسته: merge ترتیب `ManagedExamPack.sortOrder` → کلید سراسری + `questionCount`
+- legacy: `ManagedExam.answerKey` از merge (ABCD) برای سازگاری قدیمی؛ manual فقط بدون بسته
+
+### چک‌لیست v6-5
+
+- [x] [`lib/managedExam/answerKey.ts`](lib/managedExam/answerKey.ts) — parse/merge، `scoreStudentAnswers`، ABCD legacy
+- [x] [`lib/managedExam/loadGrading.ts`](lib/managedExam/loadGrading.ts) — `getManagedExamGrading(examId)`
+- [x] [`AnswerKeyGrid`](components/admin/AnswerKeyGrid.tsx) — ترتیب دکمه ۴→۳→۲→۱؛ prop `readOnly`
+- [x] `POST /api/admin/exams` — پس از انتخاب packها، `answerKey` از merge
+- [x] student `GET/PATCH` + `submit` — `questionCount` و نمره از merged JSON
+- [x] [`app/admin/exams/page.tsx`](app/admin/exams/page.tsx) — پیش‌نمایش کلید مشتق؛ بدون اجبار textarea وقتی بسته انتخاب شده
+- [x] [`app/admin/packs/page.tsx`](app/admin/packs/page.tsx) — فرم add: نام، زمان، تعداد، سپس گرید (کارت باریک)
+- [x] [`app/student/exams/page.tsx`](app/student/exams/page.tsx) — `AnswerKeyGrid` به‌جای رادیوی جدا
+- [x] monitoring live — `maxScore` از `questionCount` grading
+- [x] `GET /api/admin/exams/summary` — تخمین سوال از `questionCount` بسته‌ها
+- [x] `GET /api/admin/exams/results` — `questionCount` از بسته‌ها (نه فقط طول `answerKey`)
+- [ ] ذخیرهٔ یکسان `answers` در `ManagedExamResult` (JSON) — اختیاری برای آنالیز
+- [ ] UAT: ایجاد بسته با گرید → آزمون ۲ بسته → دانش‌آموز submit → نمره در monitoring/detail
+
+### DoD v6-5
+
+- [x] `npm run build` سبز پس از تغییرات (2026-11-07)
+- [ ] یک سناریو seed-uat با ۲ بسته و کلید ناقص‌نبود در staging
 
 ---
 

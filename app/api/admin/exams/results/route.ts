@@ -14,7 +14,15 @@ export async function GET(request: NextRequest) {
     where: managedExamId ? { managedExamId } : undefined,
     include: {
       student: { select: { id: true, name: true, phone: true } },
-      managedExam: { select: { id: true, title: true, audience: true, answerKey: true } },
+      managedExam: {
+        select: {
+          id: true,
+          title: true,
+          audience: true,
+          answerKey: true,
+          examPacks: { include: { questionPack: { select: { questionCount: true } } } },
+        },
+      },
     },
     orderBy: { submittedAt: 'desc' },
     take: 200,
@@ -28,7 +36,10 @@ export async function GET(request: NextRequest) {
     studentId: r.studentId,
     studentName: r.student.name || r.student.phone,
     score: r.score,
-    questionCount: r.managedExam.answerKey?.length ?? 0,
+    questionCount:
+      r.managedExam.examPacks.reduce((s, ep) => s + (ep.questionPack.questionCount || 0), 0) ||
+      r.managedExam.answerKey?.trim().length ||
+      0,
     submittedAt: r.submittedAt,
   }));
 

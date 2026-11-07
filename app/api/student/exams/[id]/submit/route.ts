@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
-import { resolveManagedExamStatus, scoreFromAnswerKey } from '@/lib/managedExam/status';
+import { resolveManagedExamStatus } from '@/lib/managedExam/status';
+import { getManagedExamGrading } from '@/lib/managedExam/loadGrading';
+import { scoreStudentAnswers } from '@/lib/managedExam/answerKey';
 
 export async function POST(
   request: NextRequest,
@@ -13,7 +15,8 @@ export async function POST(
   }
 
   const { id } = await params;
-  const exam = await prisma.managedExam.findUnique({ where: { id } });
+  const grading = await getManagedExamGrading(id);
+  const exam = grading?.exam;
   if (!exam) {
     return NextResponse.json({ error: 'آزمون یافت نشد' }, { status: 404 });
   }
@@ -32,11 +35,9 @@ export async function POST(
 
   const body = await request.json();
   const answers = Array.isArray(body.answers) ? body.answers.map(String) : [];
-  const score = exam.answerKey
-    ? scoreFromAnswerKey(exam.answerKey, answers)
-    : typeof body.score === 'number'
-      ? body.score
-      : null;
+  const score =
+    scoreStudentAnswers(grading?.mergedJson ?? null, grading?.legacyKey ?? exam.answerKey, answers) ??
+    (typeof body.score === 'number' ? body.score : null);
 
   const payload = {
     answers,

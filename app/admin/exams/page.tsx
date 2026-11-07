@@ -8,6 +8,7 @@ import { Plus, FileText, Activity, PieChart, Upload } from 'lucide-react';
 import { trackAction } from '@/lib/actionEvents';
 import { JalaliDateTimeInput } from '@/components/forms/JalaliDateTimeInput';
 import { defaultDatetimeLocalNow, defaultDatetimeLocalPlusHours } from '@/lib/datetime/jalali';
+import { answerKeyJsonToLegacyString, mergePackAnswerKeys } from '@/lib/managedExam/answerKey';
 
 const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
   ssr: false,
@@ -36,6 +37,7 @@ type PackRow = {
   missingCount: number;
   questionCount?: number;
   durationMinutes?: number;
+  answerKeyJson?: Record<string, number> | null;
 };
 
 type ExamStats = {
@@ -158,7 +160,7 @@ export default function ExamsPage() {
         audience: form.audience.trim(),
         startAt: form.startAt,
         endAt: form.endAt,
-        answerKey: form.answerKey,
+        answerKey: selectedPackIds.size > 0 ? undefined : form.answerKey || undefined,
         questionPdfName: form.questionPdfName || null,
         answerPdfName: form.answerPdfName || null,
         showAnswerAfterEnd: form.showAnswerAfterEnd,
@@ -222,6 +224,18 @@ export default function ExamsPage() {
       (p) => p.title.includes(q) || p.lesson.includes(q) || p.grade.includes(q),
     );
   }, [packs, packSearch]);
+
+  const derivedAnswerKeyHint = useMemo(() => {
+    if (selectedPackIds.size === 0) return '';
+    const selected = packs.filter((p) => selectedPackIds.has(p.id));
+    const merged = mergePackAnswerKeys(
+      selected.map((p) => ({
+        answerKeyJson: p.answerKeyJson,
+        questionCount: p.questionCount || 0,
+      })),
+    );
+    return Object.keys(merged).length ? answerKeyJsonToLegacyString(merged) : '';
+  }, [selectedPackIds, packs]);
 
   const examTotals = useMemo(() => {
     let minutes = 0;
@@ -380,11 +394,23 @@ export default function ExamsPage() {
 
             <div>
               <label className="text-xs text-slate-500">کلید پاسخ</label>
-              <Input value={form.answerKey} onChange={(e) => setForm((p) => ({ ...p, answerKey: e.target.value }))} />
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                یک حرف به ازای هر سؤال: <strong>A</strong> تا <strong>D</strong> (گزینهٔ صحیح). مثال ۴ سؤالی:{' '}
-                <code className="bg-slate-100 px-1 rounded" dir="ltr">ABCD</code>
-              </p>
+              {selectedPackIds.size > 0 ? (
+                <div className="rounded-lg border border-emerald-100 bg-emerald-50/50 p-3 text-sm text-slate-700">
+                  از <strong>گرید ۱–۴</strong> در هر بسته سوال ساخته می‌شود (مثل emamiac).
+                  {derivedAnswerKeyHint ? (
+                    <p className="text-xs mt-2 font-mono" dir="ltr">derived: {derivedAnswerKeyHint}</p>
+                  ) : (
+                    <p className="text-xs mt-2 text-amber-700">بسته انتخاب‌شده هنوز پاسخ صحیح ندارد؛ در «بسته‌های سوال» گرید را پر کنید.</p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <Input value={form.answerKey} onChange={(e) => setForm((p) => ({ ...p, answerKey: e.target.value }))} />
+                  <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                    فقط وقتی بسته انتخاب نمی‌کنید: حروف A–D یا با انتخاب بسته، گرید ۱–۴ کافی است.
+                  </p>
+                </>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-slate-700">

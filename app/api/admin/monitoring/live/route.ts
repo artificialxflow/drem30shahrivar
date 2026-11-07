@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { resolveManagedExamStatus } from '@/lib/managedExam/status';
+import { getManagedExamGrading } from '@/lib/managedExam/loadGrading';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
@@ -47,7 +48,8 @@ export async function GET(request: NextRequest) {
     orderBy: { submittedAt: 'desc' },
   });
 
-  const maxScore = exam.answerKey?.length || 5;
+  const gradingCtx = await getManagedExamGrading(exam.id);
+  const maxScore = gradingCtx?.questionCount || exam.answerKey?.length || 5;
   const endMs = exam.endAt.getTime();
   const remainingSec = Math.max(0, Math.floor((endMs - now.getTime()) / 1000));
   const totalSec = Math.max(1, Math.floor((endMs - exam.startAt.getTime()) / 1000));

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { resolveManagedExamStatus } from '@/lib/managedExam/status';
+import { getManagedExamGrading } from '@/lib/managedExam/loadGrading';
 
 export async function GET(
   request: NextRequest,
@@ -13,8 +14,10 @@ export async function GET(
   }
 
   const { id } = await params;
-  const exam = await prisma.managedExam.findUnique({ where: { id } });
+  const grading = await getManagedExamGrading(id);
+  const exam = grading?.exam;
   if (!exam) return NextResponse.json({ error: 'آزمون یافت نشد' }, { status: 404 });
+  const questionCount = grading?.questionCount ?? 0;
 
   const status = resolveManagedExamStatus(exam.status, exam.startAt, exam.endAt);
   const result = await prisma.managedExamResult.findUnique({
@@ -34,7 +37,8 @@ export async function GET(
       startAt: exam.startAt,
       endAt: exam.endAt,
       status,
-      questionCount: exam.answerKey?.trim().length || 0,
+      questionCount,
+      answerFormat: 'options_1_4',
       questionPdfName: exam.questionPdfName,
       questionPdfUrl:
         status === 'ongoing' && exam.questionPdfName

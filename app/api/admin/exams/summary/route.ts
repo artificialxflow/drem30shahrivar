@@ -12,13 +12,17 @@ export async function GET(request: NextRequest) {
     prisma.managedExam.count(),
     prisma.managedExamResult.count(),
     prisma.managedExam.findMany({
-      select: { answerKey: true },
+      select: {
+        answerKey: true,
+        examPacks: { include: { questionPack: { select: { questionCount: true } } } },
+      },
     }),
   ]);
 
   let estimatedQuestions = 0;
   for (const e of exams) {
-    if (e.answerKey) estimatedQuestions += e.answerKey.trim().length;
+    const fromPacks = e.examPacks.reduce((s, ep) => s + (ep.questionPack.questionCount || 0), 0);
+    estimatedQuestions += fromPacks || e.answerKey?.trim().length || 0;
   }
 
   const studentCount = await prisma.user.count({ where: { role: 'student' } });

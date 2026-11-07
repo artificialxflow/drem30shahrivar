@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Card, Badge, Button } from '@/components/UIComponents';
 import { Clock } from 'lucide-react';
+import { AnswerKeyGrid } from '@/components/admin/AnswerKeyGrid';
+import { answersArrayToJson, jsonToAnswersArray } from '@/lib/managedExam/answerKey';
 
 type ExamListItem = {
   id: string;
@@ -68,11 +70,10 @@ export default function StudentExamsPage() {
     return () => clearInterval(t);
   }, [activeId, answers]);
 
-  const handleSelect = (qIndex: number, value: string) => {
-    const next = [...answers];
-    next[qIndex] = value;
-    setAnswers(next);
-  };
+  const answerJson = useMemo(
+    () => answersArrayToJson(answers.map((a) => a || '')),
+    [answers],
+  );
 
   const handleSubmit = async () => {
     if (!activeId) return;
@@ -114,28 +115,12 @@ export default function StudentExamsPage() {
               باز کردن PDF سوالات
             </a>
           )}
-          <div className="space-y-3">
-            {Array.from({ length: questionCount }).map((_, idx) => (
-              <div key={idx} className="p-3 rounded-lg border border-slate-200 bg-slate-50">
-                <p className="text-sm font-medium text-slate-800 mb-2">سؤال {idx + 1}</p>
-                <div className="flex flex-wrap gap-3">
-                  {[1, 2, 3, 4].map((opt) => (
-                    <label key={opt} className="flex items-center gap-2 text-sm text-slate-700">
-                      <input
-                        type="radio"
-                        name={`q-${idx}`}
-                        value={String(opt)}
-                        className="h-4 w-4 text-primary"
-                        onChange={() => handleSelect(idx, String(opt))}
-                        checked={answers[idx] === String(opt)}
-                      />
-                      <span>گزینه {opt}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <p className="text-sm text-slate-600 mb-3">برای هر سؤال یک گزینه ۱ تا ۴ انتخاب کنید (مثل پاسخنامه ادمین).</p>
+          <AnswerKeyGrid
+            questionCount={questionCount}
+            value={answerJson}
+            onChange={(next) => setAnswers(jsonToAnswersArray(next, questionCount).map((a) => a || null))}
+          />
           <div className="flex items-center gap-3 mt-4">
             <Button onClick={handleSubmit}>ارسال پاسخ‌ها</Button>
             <Button variant="outline" onClick={() => setActiveId(null)}>انصراف</Button>
