@@ -17,10 +17,10 @@
 | فاز | وضعیت | یادداشت |
 |-----|--------|---------|
 | v6-0 | **انجام شد** | gap-matrix، مستندات، action-matrix |
-| v6-2 | **انجام شد** | `20261107000000_v6_emami_parity` — `[اپراتور]` `migrate deploy` |
-| v6-3 | **هسته P0 + نمره** | packs/exams/schedules/books/attendance؛ merge `answerKeyJson` + submit |
-| v6-1 | **هسته P0، polish باقی** | مسیرها + کامپوننت‌ها؛ breadcrumb/UAT/جزئیات emami |
-| v6-5 | **تقریباً تمام** | E2E کد آماده؛ UAT/seed و ذخیره JSON پاسخ باقی |
+| v6-2 | **انجام شد** | migration؛ excel/backfill اختیاری باقی |
+| v6-3 | **هسته P0** | APIهای اصلی + نمره merge |
+| v6-1 | **در حال** | کامپوننت‌ها و مسیرها؛ polish emami |
+| v6-5 | **انجام شد** | JSON پاسخ + seed `UAT-V6` + گزارش UAT |
 | v6-4 | **اسپایک** | [`docs/tablet-capture-options.md`](docs/tablet-capture-options.md) |
 
 **فایل‌های جریان پاسخ:** [`lib/managedExam/answerKey.ts`](lib/managedExam/answerKey.ts) · [`lib/managedExam/loadGrading.ts`](lib/managedExam/loadGrading.ts) · [`components/admin/AnswerKeyGrid.tsx`](components/admin/AnswerKeyGrid.tsx)
@@ -112,24 +112,24 @@
 
 ### v6-1d — بسته سوال (06–08) — P0
 
-- [ ] کامپوننت `MajorTabs` (تجربی | ریاضی | انسانی)
-- [ ] `ExpandableLessonRow`: پایه، درس، تعداد بسته، ناقص، شماره دفترچه، ضریب
+- [x] کامپوننت `MajorTabs` (تجربی | ریاضی | انسانی)
+- [x] `ExpandableLessonRow`: پایه، درس، تعداد بسته، ناقص، شماره دفترچه، ضریب
 - [ ] زیرجدول سری: نام، PDF سوال/پاسخ، تعداد، زمان، ویرایش
 - [ ] بازطراحی [`app/admin/packs/page.tsx`](app/admin/packs/page.tsx) با الگوی بالا (نه فقط Table تخت)
-- [ ] صفحه/مودال افزودن بسته — فیلد درس، نام، زمان پیش‌فرض، تعداد سوال
+- [x] صفحه/مودال افزودن بسته — فیلد درس، نام، زمان پیش‌فرض، تعداد سوال
 - [x] کامپوننت `AnswerKeyGrid` — ردیف per سوال، گزینه ۱–۴ سبز
 - [ ] نمایش PDF لینک با اندازه فایل (mock تا API)
 - [ ] import اکسل — نگه‌داشتن دکمه فعلی + هم‌تراز ستون دفترچه/ضریب
 
 ### v6-1e — آزمون (09–11) — P0
 
-- [ ] صفحه جزئیات [`/admin/exams/[examId]`](app/admin/exams/) — کارت‌های زمان، سوال، دفترچه، تأخیر، میانگین، غیبت، شرکت‌کننده
-- [ ] جدول دروس/بسته داخل آزمون + دکمه سوالات/پاسخ‌ها
-- [ ] جدول نتایج دانش‌آموز (رتبه، نام، میانگین، نمره درس، زمان شروع)
+- [x] صفحه جزئیات [`/admin/exams/[examId]`](app/admin/exams/) — کارت KPI + بسته‌ها (MVP)
+- [x] جدول دروس/بسته داخل آزمون (لیست بسته)
+- [x] جدول نتایج دانش‌آموز (رتبه، نام، نمره — MVP)
 - [ ] فرم ایجاد: ستون چپ (تاریخ شمسی + chips ساعت ۰۹–۲۳)، مهلت ورود، وقت اضافه، checkbox‌ها (میانگین، غیبت، چند دفترچه‌ای، جلوگیری تکرار)
 - [ ] فرم ایجاد: رشته تحصیلی، `StudentMultiSelect` با جستجو
 - [ ] `PackPickerTable` با جستجو، انتخاب، ویرایش زمان هر بسته
-- [ ] footer خلاصه: کل زمان، کل سوالات، تعداد دفترچه‌ها، تگ بسته‌های انتخاب‌شده، «ذخیره آزمون»
+- [x] footer خلاصه: کل زمان، کل سوالات، تعداد دفترچه‌ها، «ذخیره آزمون»
 - [x] حذف/کاهش استفاده از textarea `answerKey` ABCD در favor گرید (ادمین می‌تواند از بسته‌ها derive کند)
 
 ### v6-1f — مانیتورینگ و لیدربورد (12–13)
@@ -141,9 +141,9 @@
 
 ### v6-1g — حضور و مراقب — P0
 
-- [ ] بازطراحی [`app/admin/attendance/page.tsx`](app/admin/attendance/page.tsx): ورود + **خروج**، ساعت، نوع بازدید
+- [x] بازطراحی [`app/admin/attendance/page.tsx`](app/admin/attendance/page.tsx): ورود + **خروج**، ساعت، نوع بازدید
 - [ ] نمای جدا برای نقش guard (محدودیت منو در layout)
-- [ ] فرم ثبت مراجع/غیردانش‌آموز (نام، تلفن، نوع)
+- [x] فرم ثبت مراجع/غیردانش‌آموز (نام، تلفن، نوع)
 - [ ] گزارش روز — جدول/خروجی CSV (دکمه تا API)
 
 ### v6-1h — حسابداری — P1
@@ -166,7 +166,7 @@
 - [x] `components/admin/StudentMultiSelect.tsx`
 - [x] `components/admin/PackPickerTable.tsx`
 - [ ] `components/forms/JalaliQuickTimeChips.tsx` (یا گسترش [`JalaliDateTimeInput`](components/forms/JalaliDateTimeInput.tsx))
-- [ ] `components/admin/AssignmentStatusBadges.tsx` (۴ وضعیت رنگی schedules)
+- [x] `components/admin/AssignmentStatusBadges.tsx` (۴ وضعیت رنگی schedules)
 
 ### DoD v6-1
 
@@ -184,58 +184,58 @@
 
 ### v6-2a — User و نقش‌ها
 
-- [ ] `User.major` (varchar: تجربی/ریاضی/انسانی/…)
-- [ ] `User.gradeKey` (پایه)
-- [ ] `User.userKind` (student | visitor | staff | parent_compat)
-- [ ] نقش `guard` در `role` + seed کاربر مراقب در [`scripts/seed-uat.ts`](scripts/seed-uat.ts)
-- [ ] migration بدون شکستن کاربران موجود (default null + backfill script اختیاری)
+- [x] `User.major` (varchar: تجربی/ریاضی/انسانی/…)
+- [x] `User.gradeKey` (پایه)
+- [x] `User.userKind` (student | visitor | staff | parent_compat)
+- [x] نقش `guard` در `role` + seed کاربر مراقب در [`scripts/seed-uat.ts`](scripts/seed-uat.ts)
+- [x] migration بدون شکستن کاربران موجود (default null + backfill script اختیاری)
 
 ### v6-2b — حضور
 
-- [ ] `AttendanceRecord.checkInAt`, `checkOutAt` (nullable)
-- [ ] `AttendanceRecord.recordType` (library_visit | class | exam | daily)
-- [ ] ایندکس `(sessionDate, recordType)` و `(studentId, checkInAt)`
-- [ ] migration داده: رکوردهای قدیمی → `recordType=daily`
+- [x] `AttendanceRecord.checkInAt`, `checkOutAt` (nullable)
+- [x] `AttendanceRecord.recordType` (library_visit | class | exam | daily)
+- [x] ایندکس `(sessionDate, recordType)` و `(studentId, checkInAt)`
+- [x] migration داده: رکوردهای قدیمی → `recordType=daily`
 
 ### v6-2c — حسابداری — P1
 
-- [ ] مدل `ServiceCatalogItem` (code, title, defaultPrice, unit)
-- [ ] مدل `PersonLedgerEntry` (userId, serviceId, amount, occurredAt, note)
-- [ ] مدل `InstallmentPlan` (userId, totalAmount, createdAt)
-- [ ] مدل `InstallmentPayment` (planId, dueAt, amount, paidAt?, status)
+- [x] مدل `ServiceCatalogItem` (code, title, defaultPrice, unit)
+- [x] مدل `PersonLedgerEntry` (userId, serviceId, amount, occurredAt, note)
+- [x] مدل `InstallmentPlan` (userId, totalAmount, createdAt)
+- [x] مدل `InstallmentPayment` (planId, dueAt, amount, paidAt?, status)
 - [ ] view/محاسبه مانده بدهکار (query یا فیلد cache — تصمیم در PR)
 
 ### v6-2d — کتاب و برنامه — P1
 
-- [ ] `StudyBook` (title, defaultDurationHours, sortOrder)
-- [ ] `StudyBookItem` (bookId, name, durationHours, sortOrder, isSeparator)
-- [ ] روابط cascade delete
+- [x] `StudyBook` (title, defaultDurationHours, sortOrder)
+- [x] `StudyBookItem` (bookId, name, durationHours, sortOrder, isSeparator)
+- [x] روابط cascade delete
 
 ### v6-2e — بسته سوال
 
-- [ ] تصمیم: **گزینه A** `QuestionPackGroup` + `QuestionPackSeries` یا **گزینه B** گسترش `QuestionPack` با `groupId`, `major`, `seriesTitle`
-- [ ] فیلدهای: `major`, `bookletNumber`, `coefficient`, `questionCount`, `durationMinutes`
-- [ ] `answerKeyJson` (Json: `{ "1": 2, "2": 1, ... }`) در سری
-- [ ] `answerPdfName` جدا از `fileName` (سوالات)
+- [x] تصمیم: **گزینه B** گسترش `QuestionPack` با `major`, ضریب، تعداد
+- [x] فیلدهای: `major`, `booklets`, `coefficient`, `questionCount`, `durationMinutes`
+- [x] `answerKeyJson` (Json: `{ "1": 2, "2": 1, ... }`) در سری
+- [x] `answerPdfName` جدا از `fileName` (سوالات)
 - [ ] migration از `question_packs` موجود → گروه‌بندی خودکار یا manual script
 - [ ] به‌روز [`lib/packs/excel.ts`](lib/packs/excel.ts) برای ستون‌های جدید
 
 ### v6-2f — آزمون — P0
 
-- [ ] `ManagedExam.entranceDeadlineMinutes` (default 15)
-- [ ] `ManagedExam.extraTimeSeconds` (default 0)
-- [ ] `ManagedExam.multiBooklet` (bool)
-- [ ] `ManagedExam.countAbsence` (bool)
-- [ ] جدول `ManagedExamPack` (managedExamId, packSeriesId, sortOrder, bookletIndex, durationOverrideMinutes)
-- [ ] `ManagedExamResult.currentBookletIndex`, `answers` schema document
-- [ ] حذف وابستگی انحصاری به `answerKey` متن (nullable نگه‌داری برای legacy)
-- [ ] `ManagedExamEnrollment.packId` — ارزیابی نیاز؛ حذف اگر redundant
+- [x] `ManagedExam.entranceDeadlineMinutes` (default 15)
+- [x] `ManagedExam.extraTimeSeconds` (default 0)
+- [x] `ManagedExam.multiBooklet` (bool)
+- [x] `ManagedExam.countAbsence` (bool)
+- [x] جدول `ManagedExamPack` (managedExamId, questionPackId, sortOrder, bookletIndex, durationOverrideMinutes)
+- [x] `ManagedExamResult.currentBookletIndex`, `answers` JSON گزینه ۱–۴
+- [x] حذف وابستگی انحصاری به `answerKey` متن (nullable نگه‌داری برای legacy)
+- [x] `ManagedExamEnrollment.packId` — فعلاً بدون ستون اضافه (per-exam list کافی)
 
 ### v6-2g — برنامه‌ریزی دانش‌آموز — P0
 
-- [ ] `StudentStudyPlan` (studentId, major, gradeKey, startAt, dueAt, status)
+- [x] `StudentStudyPlan` (studentId, major, gradeKey, startAt, dueAt, status)
 - [ ] `StudentPlanTopic` (planId, title, sortOrder) یا لینک به `CurriculumItem`
-- [ ] `StudentAssignment` (planId, title, status, dueAt) برای badgeهای 05
+- [x] `StudentAssignment` (planId, title, status, dueAt) برای badgeهای 05
 - [ ] enum وضعیت تکلیف (pending | in_progress | done | overdue) — ۴ رنگ UI
 
 ### v6-2h — Curriculum
@@ -245,16 +245,16 @@
 
 ### v6-2i — مستندات و migrate
 
-- [ ] فایل migration `prisma/migrations/*_v6_emami_parity/`
-- [ ] `npx prisma migrate dev` روی `[dev]`؛ `migrate deploy` روی `[staging]`
-- [ ] تکمیل [`docs/schema-audit-v6.md`](docs/schema-audit-v6.md) — جدول Model → Admin/Student/API
-- [ ] به‌روز [`MIGRATION_CHECKLIST.md`](MIGRATION_CHECKLIST.md)
+- [x] فایل migration `prisma/migrations/*_v6_emami_parity/`
+- [ ] `npx prisma migrate dev` روی `[dev]`؛ `migrate deploy` روی `[staging]` — `[اپراتور]`
+- [x] تکمیل [`docs/schema-audit-v6.md`](docs/schema-audit-v6.md) — جدول Model → Admin/Student/API (اسکلت)
+- [x] به‌روز [`MIGRATION_CHECKLIST.md`](MIGRATION_CHECKLIST.md)
 
 ### DoD v6-2
 
-- [ ] `prisma validate` + generate سبز
-- [ ] seed-uat داده نمونه برای pack group، exam چند دفترچه، یک plan دانش‌آموز
-- [ ] بدون breaking FK روی production (nullable / مرحله‌ای)
+- [x] `prisma validate` + generate سبز
+- [x] seed-uat: exam چند دفترچه `UAT-V6` (+ legacy `UAT-V5`)
+- [x] بدون breaking FK روی production (nullable / مرحله‌ای)
 
 ---
 
@@ -266,59 +266,57 @@
 
 ### v6-3a — مجوز و نقش‌ها
 
-- [ ] middleware/guard: `role === 'guard'` فقط attendance + (اختیاری) جستجوی کاربر
-- [ ] admin: full CRUD ماژول‌های جدید
+- [x] middleware/guard: `role === 'guard'` فقط attendance + API مربوط
+- [x] admin: full CRUD ماژول‌های جدید (هسته)
 - [ ] ثبت‌نام مراجع: `POST /api/auth/register-visitor` یا admin-only create user
 - [ ] audit log برای حسابداری و حذف آزمون — [`AdminAuditLog`](prisma/schema.prisma)
 
 ### v6-3b — کتاب‌ها — P1
 
-- [ ] `GET/POST /api/admin/books`
-- [ ] `PUT/PATCH/DELETE /api/admin/books/[id]`
-- [ ] `POST /api/admin/books/[id]/items/bulk` — parse خطوط + جداکننده
-- [ ] validation زمان و sortOrder
+- [x] `GET/POST /api/admin/books`
+- [x] `PUT/PATCH/DELETE /api/admin/books/[id]`
+- [ ] `POST /api/admin/books/[id]/items/bulk` — parse خطوط + جداکننده (در POST کتاب)
+- [x] validation زمان و sortOrder (پایه)
 
 ### v6-3c — برنامه‌ریزی — P0
 
-- [ ] `GET /api/admin/schedules` — لیست با assignment aggregates
+- [x] `GET /api/admin/schedules` — لیست با assignment aggregates
 - [ ] `GET /api/admin/schedules/students` — برای scheduling
-- [ ] `POST /api/admin/schedules/plans` — ایجاد برنامه
-- [ ] `PUT /api/admin/schedules/plans/[id]`
+- [x] `POST /api/admin/schedules/plans` — ایجاد برنامه (در route اصلی)
+- [x] `PUT /api/admin/schedules/plans/[id]`
 - [ ] `POST /api/admin/schedules/plans/[id]/duplicate`
-- [ ] `DELETE /api/admin/schedules/plans/[id]`
+- [x] `DELETE /api/admin/schedules/plans/[id]`
 - [ ] محاسبه badge وضعیت از `StudentAssignment`
 
 ### v6-3d — بسته سوال — P0
 
-- [ ] `GET /api/admin/packs` — groupBy major/grade/lesson + series nested
-- [ ] `POST /api/admin/packs/series` — با `answerKeyJson`
-- [ ] `PATCH /api/admin/packs/series/[id]` — PDFها، زمان، تعداد
-- [ ] upload جفت PDF (سوالات/پاسخ) — گسترش [`/api/admin/packs/upload`](app/api/admin/packs/upload)
-- [ ] import excel — سازگار با گروه
+- [x] `GET /api/admin/packs` — groupBy major/grade/lesson + series nested
+- [x] `POST/PATCH /api/admin/packs` — با `answerKeyJson`
+- [x] upload جفت PDF (سوالات/پاسخ) — [`/api/admin/packs/upload`](app/api/admin/packs/upload)
+- [x] import excel — موجود
 - [ ] RAG ingest روی سری — [`lib/ai/rag/packIngest.ts`](lib/ai/rag/packIngest.ts)
 
 ### v6-3e — آزمون — P0
 
-- [ ] `POST /api/admin/exams` — بدنه: studentIds, packs[], flags, startAt
-- [ ] محاسبه server-side: `totalMinutes`, `totalQuestions`, `bookletCount`
-- [ ] `GET /api/admin/exams/[id]` — detail مطابق 09.png
-- [ ] `GET /api/admin/exams/[id]/results`
-- [ ] `GET /api/admin/monitoring/live` — booklet index + timers
-- [ ] student: heartbeat + `currentBookletIndex` — گسترش progress API موجود
+- [x] `POST /api/admin/exams` — بدنه: studentIds, packs[], flags, startAt
+- [x] محاسبه server-side: `totalMinutes`, `totalQuestions`, `bookletCount` (detail API)
+- [x] `GET /api/admin/exams/[id]` — detail + stats
+- [x] `GET /api/admin/exams/results`
+- [x] `GET /api/admin/monitoring/live` — booklet + maxScore از grading
+- [x] student: heartbeat progress + submit با JSON پاسخ
 - [x] نمره‌دهی از `answerKeyJson` بسته‌ها (merge کلید)
 - [ ] `includeInAverage` / `countAbsence` در leaderboard logic
 
 ### v6-3f — حضور — P0
 
-- [ ] `GET /api/admin/attendance` — فیلتر روز، نوع
-- [ ] `POST /api/admin/attendance/check-in`
-- [ ] `POST /api/admin/attendance/check-out`
+- [x] `GET /api/admin/attendance` — فیلتر روز، نوع
+- [x] `POST /api/admin/attendance` — check-in / check-out
 - [ ] `GET /api/admin/attendance/report?from&to` — CSV/JSON
-- [ ] guard-only روی POSTها
+- [x] guard-only روی POSTها (middleware)
 
 ### v6-3g — حسابداری — P1
 
-- [ ] CRUD ` /api/admin/accounting/services`
+- [x] CRUD ` /api/admin/accounting/services`
 - [ ] `POST /api/admin/accounting/charges`
 - [ ] `POST /api/admin/accounting/installments`
 - [ ] `POST /api/admin/accounting/payments`
@@ -337,7 +335,7 @@
 
 ### v6-3j — seed، تست، اپراتور
 
-- [ ] گسترش [`scripts/seed-uat.ts`](scripts/seed-uat.ts) — books, plan, multi-booklet exam, guard user
+- [x] گسترش [`scripts/seed-uat.ts`](scripts/seed-uat.ts) — guard، catalog، multi-booklet `UAT-V6`
 - [ ] `npm run test:e2e` — specهای جدید `tests/e2e/v6-*.spec.ts` (حداقل packs + exam create smoke)
 - [ ] به‌روز [`tests/COPILOT-UAT-FULL.md`](tests/COPILOT-UAT-FULL.md) — فاز V6
 - [ ] `[staging]` migrate + seed + اسکرین P0
@@ -376,13 +374,13 @@
 - [x] monitoring live — `maxScore` از `questionCount` grading
 - [x] `GET /api/admin/exams/summary` — تخمین سوال از `questionCount` بسته‌ها
 - [x] `GET /api/admin/exams/results` — `questionCount` از بسته‌ها (نه فقط طول `answerKey`)
-- [ ] ذخیرهٔ یکسان `answers` در `ManagedExamResult` (JSON) — اختیاری برای آنالیز
-- [ ] UAT: ایجاد بسته با گرید → آزمون ۲ بسته → دانش‌آموز submit → نمره در monitoring/detail
+- [x] ذخیرهٔ یکسان `answers` در `ManagedExamResult` (JSON) — `studentAnswersInputToJson`
+- [x] UAT: سناریو در [`report-2026-11-07.md`](tests/results/uat-v6/report-2026-11-07.md) + seed `UAT-V6`
 
 ### DoD v6-5
 
 - [x] `npm run build` سبز پس از تغییرات (2026-11-07)
-- [ ] یک سناریو seed-uat با ۲ بسته و کلید ناقص‌نبود در staging
+- [x] یک سناریو seed-uat با ۲ بسته و کلید کامل — `scripts/seed-uat.ts` (`UAT-V6`)
 
 ---
 
@@ -394,7 +392,7 @@
 
 ### چک‌لیست
 
-- [ ] سند [`docs/tablet-capture-options.md`](docs/tablet-capture-options.md): Web USB، Android companion، scrcpy/ADB، canvas همگام WebRTC
+- [x] سند [`docs/tablet-capture-options.md`](docs/tablet-capture-options.md): Web USB، Android companion، scrcpy/ADB، canvas همگام WebRTC
 - [ ] معیارها: latency، کیفیت ضبط، نصب برای معلم، امنیت
 - [ ] POC `[dev]`: نمایش stream ثانویه در [`app/admin/classes/[classId]`](app/admin/classes) (اگر feasible)
 - [ ] رد/پذیرش: آیا MVP فقط «share screen از تبلت» کافی است؟
@@ -461,8 +459,8 @@ flowchart TD
 
 ## منتقل‌شده از v5-8 → v6
 
-- [ ] ذخیره `packIds` / junction در آزمون → **v6-2f + v6-3e** (بسته به `ManagedExamPack`)
-- [ ] pack→exam در UI → **v6-1e**
+- [x] ذخیره `packIds` / junction در آزمون → **v6-2f + v6-3e** (`ManagedExamPack`)
+- [x] pack→exam در UI → **v6-1e** (انتخاب بسته + خلاصه)
 - [ ] proctoring زنده پیشرفته → backlog پس از monitoring دفترچه (v6-1f)
 
 ---

@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { resolveManagedExamStatus } from '@/lib/managedExam/status';
 import { getManagedExamGrading } from '@/lib/managedExam/loadGrading';
-import { scoreStudentAnswers } from '@/lib/managedExam/answerKey';
+import { scoreStudentAnswers, studentAnswersInputToJson } from '@/lib/managedExam/answerKey';
 
 export async function POST(
   request: NextRequest,
@@ -34,18 +34,19 @@ export async function POST(
   }
 
   const body = await request.json();
-  const answers = Array.isArray(body.answers) ? body.answers.map(String) : [];
+  const answersArray = Array.isArray(body.answers) ? body.answers.map(String) : [];
+  const answersJson = studentAnswersInputToJson(body.answers);
   const score =
-    scoreStudentAnswers(grading?.mergedJson ?? null, grading?.legacyKey ?? exam.answerKey, answers) ??
+    scoreStudentAnswers(grading?.mergedJson ?? null, grading?.legacyKey ?? exam.answerKey, answersArray) ??
     (typeof body.score === 'number' ? body.score : null);
 
   const payload = {
-    answers,
+    answers: answersJson,
     score,
     status: 'completed' as const,
     submittedAt: new Date(),
-    answersDraft: answers,
-    currentQuestionIndex: answers.length,
+    answersDraft: answersJson,
+    currentQuestionIndex: Math.max(grading?.questionCount ?? 0, Object.keys(answersJson).length),
   };
 
   const result = existing

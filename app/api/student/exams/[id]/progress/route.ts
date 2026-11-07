@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { resolveManagedExamStatus } from '@/lib/managedExam/status';
+import { studentAnswersInputToJson } from '@/lib/managedExam/answerKey';
 
 export async function PATCH(
   request: NextRequest,
@@ -39,7 +41,8 @@ export async function PATCH(
   const now = new Date();
   const currentQuestionIndex =
     typeof body.currentQuestionIndex === 'number' ? body.currentQuestionIndex : 0;
-  const answersDraft = Array.isArray(body.answers) ? body.answers : undefined;
+  const answersDraft =
+    body.answers !== undefined ? studentAnswersInputToJson(body.answers) : undefined;
 
   const existing = await prisma.managedExamResult.findUnique({
     where: { managedExamId_studentId: { managedExamId: id, studentId: user.id } },
@@ -49,12 +52,19 @@ export async function PATCH(
     return NextResponse.json({ error: 'پاسخ قبلاً ثبت شده' }, { status: 400 });
   }
 
+  const draftJson: Prisma.InputJsonValue | undefined =
+    answersDraft !== undefined
+      ? answersDraft
+      : existing?.answersDraft != null
+        ? (existing.answersDraft as Prisma.InputJsonValue)
+        : undefined;
+
   const data = {
     status: 'in_progress' as const,
     startedAt: existing?.startedAt ?? now,
     lastHeartbeatAt: now,
     currentQuestionIndex,
-    answersDraft: answersDraft ?? existing?.answersDraft ?? null,
+    ...(draftJson !== undefined ? { answersDraft: draftJson } : {}),
   };
 
   const result = existing

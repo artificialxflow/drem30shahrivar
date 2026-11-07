@@ -4,8 +4,13 @@
  * env: TEST_ADMIN_PHONE, TEST_STUDENT_PHONE, TEST_PARENT_PHONE
  */
 import prisma from '../lib/prisma';
+import {
+  answerKeyJsonToLegacyString,
+  mergePackAnswerKeys,
+} from '../lib/managedExam/answerKey';
 
 const TAG = 'UAT-V5';
+const V6_TAG = 'UAT-V6';
 
 function assertSafeEnv() {
   if (process.env.SEED_UAT_ALLOW === 'true') return;
@@ -137,8 +142,123 @@ async function main() {
     update: {},
   });
 
+  const v6Pack1Title = `${V6_TAG} زیست دفترچه۱`;
+  const v6Pack2Title = `${V6_TAG} شیمی دفترچه۲`;
+  let pack1 = await prisma.questionPack.findFirst({ where: { title: v6Pack1Title } });
+  if (!pack1) {
+    pack1 = await prisma.questionPack.create({
+      data: {
+        title: v6Pack1Title,
+        grade: 'دهم',
+        lesson: 'زیست',
+        major: 'تجربی',
+        questionCount: 2,
+        durationMinutes: 12,
+        answerKeyJson: { '1': 1, '2': 2 },
+      },
+    });
+  } else {
+    pack1 = await prisma.questionPack.update({
+      where: { id: pack1.id },
+      data: {
+        questionCount: 2,
+        answerKeyJson: { '1': 1, '2': 2 },
+      },
+    });
+  }
+
+  let pack2 = await prisma.questionPack.findFirst({ where: { title: v6Pack2Title } });
+  if (!pack2) {
+    pack2 = await prisma.questionPack.create({
+      data: {
+        title: v6Pack2Title,
+        grade: 'دهم',
+        lesson: 'شیمی',
+        major: 'تجربی',
+        questionCount: 2,
+        durationMinutes: 15,
+        answerKeyJson: { '1': 3, '2': 4 },
+      },
+    });
+  } else {
+    pack2 = await prisma.questionPack.update({
+      where: { id: pack2.id },
+      data: {
+        questionCount: 2,
+        answerKeyJson: { '1': 3, '2': 4 },
+      },
+    });
+  }
+
+  const mergedKey = mergePackAnswerKeys([
+    { answerKeyJson: pack1.answerKeyJson, questionCount: pack1.questionCount },
+    { answerKeyJson: pack2.answerKeyJson, questionCount: pack2.questionCount },
+  ]);
+  const derivedAnswerKey = answerKeyJsonToLegacyString(mergedKey);
+
+  let v6Exam = await prisma.managedExam.findFirst({ where: { title: `${V6_TAG} آزمون دو بسته` } });
+  if (!v6Exam) {
+    v6Exam = await prisma.managedExam.create({
+      data: {
+        title: `${V6_TAG} آزمون دو بسته`,
+        audience: 'دهم',
+        startAt: examStart,
+        endAt: examEnd,
+        answerKey: derivedAnswerKey,
+        multiBooklet: true,
+        createdById: admin.id,
+      },
+    });
+  } else {
+    v6Exam = await prisma.managedExam.update({
+      where: { id: v6Exam.id },
+      data: {
+        startAt: examStart,
+        endAt: examEnd,
+        answerKey: derivedAnswerKey,
+        multiBooklet: true,
+      },
+    });
+  }
+
+  await prisma.managedExamPack.deleteMany({ where: { managedExamId: v6Exam.id } });
+  await prisma.managedExamPack.createMany({
+    data: [
+      {
+        managedExamId: v6Exam.id,
+        questionPackId: pack1.id,
+        sortOrder: 0,
+        bookletIndex: 1,
+      },
+      {
+        managedExamId: v6Exam.id,
+        questionPackId: pack2.id,
+        sortOrder: 1,
+        bookletIndex: 2,
+      },
+    ],
+  });
+
+  await prisma.managedExamEnrollment.upsert({
+    where: {
+      managedExamId_studentId: { managedExamId: v6Exam.id, studentId: student.id },
+    },
+    create: { managedExamId: v6Exam.id, studentId: student.id },
+    update: {},
+  });
+
   console.log('seed-uat OK');
-  console.log({ adminPhone, studentPhone, parentPhone, guardPhone, examId: exam.id });
+  console.log({
+    adminPhone,
+    studentPhone,
+    parentPhone,
+    guardPhone,
+    examId: exam.id,
+    v6ExamId: v6Exam.id,
+    v6PackIds: [pack1.id, pack2.id],
+    v6AnswerKey: derivedAnswerKey,
+    v6QuestionCount: 4,
+  });
 }
 
 main()

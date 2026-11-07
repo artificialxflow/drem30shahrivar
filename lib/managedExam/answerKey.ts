@@ -54,6 +54,17 @@ export function questionCountFromKey(json: AnswerKeyJson | null, legacyKey: stri
   return legacyKey?.trim().length ?? 0;
 }
 
+/** ورودی PATCH/submit: آرایه گزینه‌ها یا آبجکت `{ "1": 2, ... }` → فرمت ذخیره در DB. */
+export function studentAnswersInputToJson(raw: unknown): AnswerKeyJson {
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    return parseAnswerKeyJson(raw) ?? {};
+  }
+  if (Array.isArray(raw)) {
+    return answersArrayToJson(raw.map((a) => String(a)));
+  }
+  return {};
+}
+
 export function answersArrayToJson(answers: string[]): AnswerKeyJson {
   const json: AnswerKeyJson = {};
   answers.forEach((a, i) => {
