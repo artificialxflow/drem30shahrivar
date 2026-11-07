@@ -2,12 +2,24 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 
+function parseRange(request: NextRequest) {
+  const fromParam = request.nextUrl.searchParams.get('from');
+  const toParam = request.nextUrl.searchParams.get('to');
+  if (!fromParam && !toParam) return null;
+  const from = fromParam ? new Date(fromParam) : new Date(0);
+  const to = toParam ? new Date(toParam) : new Date();
+  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return null;
+  return { from, to };
+}
+
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
 
   const major = request.nextUrl.searchParams.get('major');
   const gradeKey = request.nextUrl.searchParams.get('gradeKey');
+  const range = parseRange(request);
+
   const students = await prisma.user.findMany({
     where: {
       role: 'student',
@@ -17,31 +29,51 @@ export async function GET(request: NextRequest) {
     select: { id: true, name: true, phone: true, gradeKey: true, major: true },
   });
 
+  const examWhere = range
+    ? { createdAt: { gte: range.from, lte: range.to } }
+    : undefined;
+
+  const managedWhere = {
+    score: { not: null },
+    submittedAt: range
+      ? { gte: range.from, lte: range.to, not: null }
+      : { not: null },
+    managedExam: { includeInAverage: true },
+  };
+
   const [examResults, managedResults, absences] = await Promise.all([
-    prisma.examResult.groupBy({
-      by: ['studentId'],
-      _avg: { score: true },
-      _count: { _all: true },
+    prisma.examResult.findMany({
+      where: examWhere,
+      select: { studentId: true, score: true },
     }),
-    prisma.managedExamResult.groupBy({
-      by: ['studentId'],
-      _avg: { score: true },
-      _count: { _all: true },
+    prisma.managedExamResult.findMany({
+      where: managedWhere,
+      select: { studentId: true, score: true },
     }),
     prisma.attendanceRecord.groupBy({
       by: ['studentId'],
       _count: { _all: true },
+      ...(range
+        ? { where: { sessionDate: { gte: range.from, lte: range.to } } }
+        : {}),
     }),
   ]);
 
-  const examMap = new Map(examResults.map((e) => [e.studentId, e._avg.score ?? 0]));
-  const managedMap = new Map(managedResults.map((e) => [e.studentId, e._avg.score ?? 0]));
+  const avgByStudent = new Map<string, number[]>();
+  for (const r of examResults) {
+    if (!avgByStudent.has(r.studentId)) avgByStudent.set(r.studentId, []);
+    avgByStudent.get(r.studentId)!.push(r.score);
+  }
+  for (const r of managedResults) {
+    if (r.score == null) continue;
+    if (!avgByStudent.has(r.studentId)) avgByStudent.set(r.studentId, []);
+    avgByStudent.get(r.studentId)!.push(r.score);
+  }
+
   const absenceMap = new Map(absences.map((a) => [a.studentId, a._count._all]));
 
   const rows = students.map((s) => {
-    const e1 = examMap.get(s.id);
-    const e2 = managedMap.get(s.id);
-    const scores = [e1, e2].filter((x) => x != null && x > 0) as number[];
+    const scores = avgByStudent.get(s.id) ?? [];
     const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
     return {
       id: s.id,
@@ -57,5 +89,5 @@ export async function GET(request: NextRequest) {
   rows.sort((a, b) => b.avg - a.avg);
   const ranked = rows.map((r, i) => ({ ...r, rank: i + 1 }));
 
-  return NextResponse.json({ success: true, rows: ranked });
+  return NextResponse.json({ success: true, rows: ranked, range: range ?? undefined });
 }

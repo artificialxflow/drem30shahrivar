@@ -24,6 +24,8 @@ export default function AccountingPage() {
   const [chargeAmount, setChargeAmount] = useState(0);
   const [chargeServiceId, setChargeServiceId] = useState('');
   const [chargeNote, setChargeNote] = useState('');
+  const [lookupPhone, setLookupPhone] = useState('');
+  const [lookupBalance, setLookupBalance] = useState<number | null>(null);
 
   const loadServices = useCallback(async () => {
     const d = await fetch('/api/admin/accounting/services').then((r) => r.json()).catch(() => ({ services: [] }));
@@ -50,6 +52,22 @@ export default function AccountingPage() {
     setTitle('');
     setPrice(0);
     await loadServices();
+  };
+
+  const lookupBalanceByPhone = async () => {
+    const phone = lookupPhone.trim();
+    if (phone.length !== 11) return;
+    const u = await fetch(`/api/admin/users?search=${encodeURIComponent(phone)}&limit=1`)
+      .then((r) => r.json())
+      .catch(() => ({ users: [] }));
+    const user = u.users?.[0];
+    if (!user?.id) {
+      setLookupBalance(null);
+      window.alert('کاربر یافت نشد');
+      return;
+    }
+    const b = await fetch(`/api/admin/accounting/users/${user.id}/balance`).then((r) => r.json());
+    setLookupBalance(b.balance ?? 0);
   };
 
   const addCharge = async () => {
@@ -139,9 +157,16 @@ export default function AccountingPage() {
             <Input placeholder="توضیح" value={chargeNote} onChange={(e) => setChargeNote(e.target.value)} />
             <Button onClick={addCharge}>ثبت</Button>
           </Card>
+          <Card className="grid md:grid-cols-3 gap-3 items-end mb-4">
+            <Input placeholder="موبایل برای مانده" value={lookupPhone} onChange={(e) => setLookupPhone(e.target.value)} />
+            <Button variant="outline" onClick={lookupBalanceByPhone}>مانده بدهکار</Button>
+            {lookupBalance != null && (
+              <p className="text-sm font-bold text-slate-800">{lookupBalance.toLocaleString('fa-IR')} ریال</p>
+            )}
+          </Card>
           <Card>
             <Table columns={chargeColumns} data={charges} />
-            <p className="text-xs text-slate-500 mt-4">اقساط و مانده per-user — فاز بعدی.</p>
+            <p className="text-xs text-slate-500 mt-4">اقساط — فاز بعدی.</p>
           </Card>
         </>
       )}

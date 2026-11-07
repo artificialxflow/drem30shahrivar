@@ -1,0 +1,56 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+const LABELS: Record<string, string> = {
+  admin: 'ادمین',
+  schedules: 'برنامه‌ها',
+  scheduling: 'زمان‌بندی',
+  planning: 'برنامه‌ریزی',
+  exams: 'آزمون‌ها',
+  packs: 'بسته سوال',
+  books: 'کتاب‌ها',
+  attendance: 'حضور',
+  monitoring: 'مانیتورینگ',
+  leaderboard: 'لیدربورد',
+  accounting: 'حسابداری',
+  schedule: 'رویداد عمومی',
+};
+
+export function AdminBreadcrumb() {
+  const pathname = usePathname() || '';
+  const segments = pathname.split('/').filter(Boolean);
+  if (segments.length <= 1) return null;
+
+  const crumbs: { href: string; label: string }[] = [];
+  let acc = '';
+  for (const seg of segments) {
+    acc += `/${seg}`;
+    if (seg === 'admin') continue;
+    const label = LABELS[seg] || (seg.length > 12 ? `${seg.slice(0, 8)}…` : seg);
+    crumbs.push({ href: acc, label });
+  }
+
+  if (crumbs.length === 0) return null;
+
+  return (
+    <nav className="text-xs text-slate-500 mb-4 flex flex-wrap items-center gap-1" aria-label="مسیر">
+      <Link href="/admin/dashboard" className="hover:text-primary">
+        داشبورد
+      </Link>
+      {crumbs.map((c, i) => (
+        <span key={c.href} className="flex items-center gap-1">
+          <span className="text-slate-300">/</span>
+          {i === crumbs.length - 1 ? (
+            <span className="text-slate-800 font-medium">{c.label}</span>
+          ) : (
+            <Link href={c.href} className="hover:text-primary">
+              {c.label}
+            </Link>
+          )}
+        </span>
+      ))}
+    </nav>
+  );
+}

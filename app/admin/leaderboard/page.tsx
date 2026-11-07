@@ -21,12 +21,16 @@ export default function LeaderboardPage() {
   const [nameFilter, setNameFilter] = useState('');
   const [major, setMajor] = useState('');
   const [gradeKey, setGradeKey] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     const qs = new URLSearchParams();
     if (major) qs.set('major', major);
     if (gradeKey) qs.set('gradeKey', gradeKey);
+    if (from) qs.set('from', from);
+    if (to) qs.set('to', to);
     const d = await fetch(`/api/admin/leaderboard?${qs}`).then((r) => r.json()).catch(() => ({ rows: [] }));
     const raw = (d.rows || []) as LeaderboardApiRow[];
     setRows(
@@ -36,7 +40,15 @@ export default function LeaderboardPage() {
       })),
     );
     setLoading(false);
-  }, [major, gradeKey]);
+  }, [major, gradeKey, from, to]);
+
+  const setMonthRange = (monthsAgo: number) => {
+    const end = new Date();
+    const start = new Date();
+    start.setMonth(start.getMonth() - monthsAgo);
+    setFrom(start.toISOString().slice(0, 10));
+    setTo(end.toISOString().slice(0, 10));
+  };
 
   useEffect(() => {
     load();
@@ -65,7 +77,7 @@ export default function LeaderboardPage() {
       </div>
 
       <Card>
-        <div className="grid md:grid-cols-4 gap-3 text-xs text-slate-600 mb-4">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs text-slate-600 mb-3">
           <Input
             placeholder="فیلتر نام (محلی)"
             value={nameFilter}
@@ -78,7 +90,17 @@ export default function LeaderboardPage() {
             <option value="انسانی">انسانی</option>
           </select>
           <Input placeholder="پایه (مثلاً دهم)" value={gradeKey} onChange={(e) => setGradeKey(e.target.value)} />
-          <Badge variant="info">بازه: همه زمان‌ها</Badge>
+          <Badge variant="info">
+            {from && to ? `از ${from} تا ${to}` : 'بازه: همه زمان‌ها'}
+          </Badge>
+        </div>
+        <div className="flex flex-wrap gap-2 items-end mb-4">
+          <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="max-w-[160px]" />
+          <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="max-w-[160px]" />
+          <Button size="sm" variant="ghost" onClick={() => setMonthRange(0)}>این ماه</Button>
+          <Button size="sm" variant="ghost" onClick={() => setMonthRange(1)}>ماه قبل</Button>
+          <Button size="sm" variant="ghost" onClick={() => setMonthRange(3)}>۳ ماه</Button>
+          <Button size="sm" variant="outline" onClick={() => { setFrom(''); setTo(''); }}>پاک کردن بازه</Button>
         </div>
         {loading ? (
           <p className="text-center text-slate-500 py-8">در حال بارگذاری...</p>

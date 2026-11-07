@@ -75,7 +75,19 @@ export default function AttendancePage() {
           <h1 className="text-2xl font-bold text-slate-900">مدیریت حضور و غیاب</h1>
           <p className="text-slate-500 text-sm mt-1">ورود و خروج (مراقب / مدیر)</p>
         </div>
-        <Input placeholder="جستجوی نام..." className="max-w-xs" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <div className="flex flex-wrap gap-2 items-center">
+          <Input placeholder="جستجوی نام..." className="max-w-xs" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              const today = new Date().toISOString().slice(0, 10);
+              window.open(`/api/admin/attendance/report?from=${today}&format=csv`, '_blank');
+            }}
+          >
+            خروجی CSV امروز
+          </Button>
+        </div>
       </div>
 
       <Card className="grid md:grid-cols-3 gap-3">

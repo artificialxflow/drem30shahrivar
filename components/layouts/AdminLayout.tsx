@@ -29,6 +29,7 @@ import {
 import { Button } from '../UIComponents';
 import { useAuth } from '@/contexts/AuthContext';
 import { AdminTopNav } from '@/components/admin/AdminTopNav';
+import { AdminBreadcrumb } from '@/components/admin/AdminBreadcrumb';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -188,6 +189,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
 
         {!isGuard && <AdminTopNav />}
         <main className="flex-1 p-4 lg:p-8 overflow-y-auto">
+          {!isGuard && <AdminBreadcrumb />}
           {children}
         </main>
       </div>

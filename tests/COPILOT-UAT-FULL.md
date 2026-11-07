@@ -121,3 +121,18 @@ npm run test:e2e
 4. P1–P4  
 5. A1–A5  
 6. Crawl §4  
+
+---
+
+## ۱۰. فاز V6 (emami parity)
+
+چک‌لیست: [`todo-v6.md`](../todo-v6.md) · گزارش: [`tests/results/uat-v6/report-2026-11-07.md`](../tests/results/uat-v6/report-2026-11-07.md)
+
+| گام | مسیر / دستور |
+|-----|----------------|
+| Seed | `npm run seed:uat` → `UAT-V6 آزمون دو بسته` |
+| بسته + آزمون | `/admin/packs`, `/admin/exams` (PackPicker + AnswerKey derive) |
+| دانش‌آموز | `/student/exams` → AnswerKeyGrid → submit |
+| حضور CSV | `/admin/attendance` → خروجی CSV |
+| لیدربورد | `/admin/leaderboard` + بازه تاریخ |
+| E2E smoke | `npx playwright test tests/e2e/v6-packs-exam.spec.ts` |

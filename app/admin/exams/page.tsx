@@ -7,6 +7,7 @@ import { Card, Button, Tabs, Badge, Input, Table, Column } from '@/components/UI
 import { Plus, FileText, Activity, PieChart, Upload } from 'lucide-react';
 import { trackAction } from '@/lib/actionEvents';
 import { JalaliDateTimeInput } from '@/components/forms/JalaliDateTimeInput';
+import { JalaliQuickTimeChips } from '@/components/forms/JalaliQuickTimeChips';
 import { defaultDatetimeLocalNow, defaultDatetimeLocalPlusHours } from '@/lib/datetime/jalali';
 import { answerKeyJsonToLegacyString, mergePackAnswerKeys } from '@/lib/managedExam/answerKey';
 import { StudentMultiSelect } from '@/components/admin/StudentMultiSelect';
@@ -313,6 +314,10 @@ export default function ExamsPage() {
               </div>
               <JalaliDateTimeInput
                 label="زمان شروع (شمسی)"
+                value={form.startAt}
+                onChange={(startAt) => setForm((p) => ({ ...p, startAt }))}
+              />
+              <JalaliQuickTimeChips
                 value={form.startAt}
                 onChange={(startAt) => setForm((p) => ({ ...p, startAt }))}
               />
