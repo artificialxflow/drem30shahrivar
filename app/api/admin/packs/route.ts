@@ -23,7 +23,9 @@ export async function GET(request: NextRequest) {
     );
     return NextResponse.json({ success: true, groups });
   }
-  const list = major ? packs.filter((p) => p.major === major) : packs;
+  const list = major
+    ? packs.filter((p) => ((p.major || '').trim() || 'تجربی') === major)
+    : packs;
   return NextResponse.json({ success: true, packs: list });
 }
 

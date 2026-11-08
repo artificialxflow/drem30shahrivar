@@ -27,8 +27,15 @@ export type PackGroupRow = {
   series: PackSeriesRow[];
 };
 
+function packMajor(p: QuestionPack): string {
+  const m = (p.major || '').trim();
+  return m || 'تجربی';
+}
+
 export function groupQuestionPacks(packs: QuestionPack[], majorFilter?: string): PackGroupRow[] {
-  const filtered = majorFilter ? packs.filter((p) => p.major === majorFilter) : packs;
+  const filtered = majorFilter
+    ? packs.filter((p) => packMajor(p) === majorFilter)
+    : packs;
   const map = new Map<string, PackGroupRow>();
 
   for (const p of filtered) {

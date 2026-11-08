@@ -41,6 +41,9 @@ export default function ExamDetailPage() {
   }
 
   const stats = exam.stats;
+  const packCount = exam.packs?.length ?? 0;
+  const incomplete =
+    packCount === 0 || (stats?.totalQuestions ?? 0) === 0 || (stats?.totalMinutes ?? 0) === 0;
   const resultTableRows = (data?.results || []).map((r, i) => ({
     id: r.rank ?? i + 1,
     rank: r.rank,
@@ -54,6 +57,7 @@ export default function ExamDetailPage() {
         <div className="flex items-center gap-3 flex-wrap">
           <Link href="/admin/exams"><Button variant="outline" size="sm">بازگشت</Button></Link>
           <h1 className="text-2xl font-bold text-slate-900">مدیریت آزمون — {exam.title}</h1>
+          {incomplete && <Badge variant="warning">آزمون ناقص — بسته یا آمار سؤال/زمان را بررسی کنید</Badge>}
         </div>
         <Button
           variant="outline"

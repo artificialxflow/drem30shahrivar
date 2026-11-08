@@ -103,8 +103,9 @@ export default function AdminAiSettingsPage() {
             {settings && (
               <p className="text-sm text-slate-600">
                 Provider فعال: <strong>{settings.activeProvider}</strong> — منبع:{' '}
-                {settings.configSource} — GapGPT: {settings.gapGptKeyMask || '—'} — Google:{' '}
-                {settings.googleKeyMask || '—'}
+                {settings.configSource} — GapGPT:{' '}
+                {settings.hasGapGptKey ? 'کلید تنظیم‌شده' : 'تنظیم نشده'} — Google:{' '}
+                {settings.hasGoogleKey ? 'کلید تنظیم‌شده' : 'تنظیم نشده'}
               </p>
             )}
             <Card>

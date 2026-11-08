@@ -1,6 +1,6 @@
 # TODO v6 — هم‌ترازی با مرجع emamiac (updates/03)
 
-ادامهٔ [`todo-v5.md`](todo-v5.md). مرجع UI/فلو: **emamiac.ir** (اسکرین‌شات‌ها در [`updates/03/`](updates/03/)). خواستهٔ متنی: [`updates/03/New Text Document.txt`](updates/03/New%20Text%20Document.txt).
+ادامهٔ [`todo-v5.md`](todo-v5.md) · **ادامه ops/UAT و رفع باگ prod → [`todo-v7.md`](todo-v7.md)**. مرجع UI/فلو: **emamiac.ir** (اسکرین‌شات‌ها در [`updates/03/`](updates/03/)). خواستهٔ متنی: [`updates/03/New Text Document.txt`](updates/03/New%20Text%20Document.txt).
 
 **مستندات:** [`docs/schema-audit-v4.md`](docs/schema-audit-v4.md) (→ v6) · [`docs/action-matrix.md`](docs/action-matrix.md) · [`tests/COPILOT-UAT-FULL.md`](tests/COPILOT-UAT-FULL.md) · [`prisma/schema.prisma`](prisma/schema.prisma)
 
@@ -253,7 +253,7 @@
 ### v6-2i — مستندات و migrate
 
 - [x] فایل migration `prisma/migrations/*_v6_emami_parity/`
-- [ ] `migrate deploy` روی DB واقعی — `npm run staging:v6` (اینجا P1001 به `dremdb-qfi-service`؛ روی سرور staging اجرا شود)
+- [ ] `migrate deploy` روی DB واقعی — انجام در [`todo-v7.md`](todo-v7.md) §v7-0 (`npm run staging:v6`)
 - [x] تکمیل [`docs/schema-audit-v6.md`](docs/schema-audit-v6.md) — جدول Model → Admin/Student/API (اسکلت)
 - [x] به‌روز [`MIGRATION_CHECKLIST.md`](MIGRATION_CHECKLIST.md)
 

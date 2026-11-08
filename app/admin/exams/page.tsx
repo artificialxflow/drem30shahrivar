@@ -12,6 +12,7 @@ import { defaultDatetimeLocalNow, defaultDatetimeLocalPlusHours } from '@/lib/da
 import { answerKeyJsonToLegacyString, mergePackAnswerKeys } from '@/lib/managedExam/answerKey';
 import { StudentMultiSelect } from '@/components/admin/StudentMultiSelect';
 import { PackPickerTable } from '@/components/admin/PackPickerTable';
+import { formatDateTimeFa } from '@/lib/datetime/formatFa';
 
 const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
   ssr: false,
@@ -89,6 +90,13 @@ export default function ExamsPage() {
   const [studentSearch, setStudentSearch] = useState('');
   const [packSearch, setPackSearch] = useState('');
   const [resultRows, setResultRows] = useState<ResultRow[]>([]);
+  const [datesReady, setDatesReady] = useState(false);
+
+  useEffect(() => {
+    setDatesReady(true);
+  }, []);
+
+  const formatExamWhen = (iso: string) => (datesReady ? formatDateTimeFa(iso) : '…');
 
   const mapExamRow = (e: {
     id: string;
@@ -104,8 +112,8 @@ export default function ExamsPage() {
     id: e.id,
     title: e.title,
     audience: e.audience,
-    startAt: new Date(e.startAt).toLocaleString('fa-IR'),
-    endAt: new Date(e.endAt).toLocaleString('fa-IR'),
+    startAt: e.startAt,
+    endAt: e.endAt,
     status: (e.status === 'finished' ? 'finished' : e.status === 'ongoing' ? 'ongoing' : 'scheduled') as ExamStatus,
     showAnswerAfterEnd: e.showAnswerAfterEnd ?? Boolean(e.answerPdfName),
     questionPdfName: e.questionPdfName,
@@ -545,7 +553,9 @@ export default function ExamsPage() {
                 <div className="space-y-1">
                   <p className="font-bold text-slate-800">{exam.title}</p>
                   <p className="text-xs text-slate-500">گروه: {exam.audience}</p>
-                  <p className="text-xs text-slate-500">شروع: {exam.startAt} • پایان: {exam.endAt}</p>
+                  <p className="text-xs text-slate-500" suppressHydrationWarning>
+                    شروع: {formatExamWhen(exam.startAt)} • پایان: {formatExamWhen(exam.endAt)}
+                  </p>
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
                   <Badge variant={exam.status === 'ongoing' ? 'info' : exam.status === 'scheduled' ? 'neutral' : 'success'}>
@@ -610,7 +620,9 @@ export default function ExamsPage() {
                         <div className="min-w-0">
                           <h4 className="font-bold text-slate-800 truncate">{exam.title}</h4>
                           <p className="text-xs text-slate-500 mt-1">{exam.audience}</p>
-                          <p className="text-xs text-slate-400">{exam.endAt}</p>
+                          <p className="text-xs text-slate-400" suppressHydrationWarning>
+                            {formatExamWhen(exam.endAt)}
+                          </p>
                         </div>
                       </div>
                       <Button variant="outline" size="sm" icon={<PieChart size={16} />}>کارنامه</Button>

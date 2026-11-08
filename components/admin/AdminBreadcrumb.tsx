@@ -25,9 +25,16 @@ export function AdminBreadcrumb() {
 
   const crumbs: { href: string; label: string }[] = [];
   let acc = '';
-  for (const seg of segments) {
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
     acc += `/${seg}`;
     if (seg === 'admin') continue;
+    if (seg === 'settings' && segments[i + 1] === 'ai') {
+      crumbs.push({ href: '/admin/settings/ai', label: 'تنظیمات AI' });
+      acc += '/ai';
+      i += 1;
+      continue;
+    }
     const label = LABELS[seg] || (seg.length > 12 ? `${seg.slice(0, 8)}…` : seg);
     crumbs.push({ href: acc, label });
   }

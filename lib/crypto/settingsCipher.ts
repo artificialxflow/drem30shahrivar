@@ -36,6 +36,6 @@ export function decryptSettingsJson<T>(blob: string): T {
 export { SETTINGS_KEY };
 
 export function maskApiKey(key: string | undefined | null): string | null {
-  if (!key || key.length < 8) return key ? '••••' : null;
-  return `${key.slice(0, 7)}…${key.slice(-4)}`;
+  if (!key || !key.trim()) return null;
+  return '••••••••';
 }

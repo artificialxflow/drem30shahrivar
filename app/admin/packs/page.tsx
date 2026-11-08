@@ -71,10 +71,19 @@ export default function QuestionPacksPage() {
   }, [load]);
 
   useEffect(() => {
+    setGroups([]);
+    let cancelled = false;
     fetch(`/api/admin/packs?grouped=1&major=${encodeURIComponent(majorTab)}`)
       .then((r) => r.json())
-      .then((d) => setGroups(d.groups || []))
-      .catch(() => setGroups([]));
+      .then((d) => {
+        if (!cancelled) setGroups(d.groups || []);
+      })
+      .catch(() => {
+        if (!cancelled) setGroups([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [majorTab, packs]);
 
   const grades = useMemo(

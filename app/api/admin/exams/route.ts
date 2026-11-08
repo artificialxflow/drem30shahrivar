@@ -30,7 +30,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'ورودی نامعتبر است' }, { status: 400 });
   }
   const packRows = Array.isArray(body.packs) ? body.packs : [];
-  const multiBooklet = Boolean(body.multiBooklet) || packRows.length > 1;
+  const validPacksEarly = packRows.filter((row: { packId?: string }) => row?.packId && String(row.packId).length > 0);
+  if (validPacksEarly.length === 0) {
+    return NextResponse.json({ error: 'حداقل یک بسته سؤال انتخاب کنید' }, { status: 400 });
+  }
+
+  const packRecordsEarly = await prisma.questionPack.findMany({
+    where: { id: { in: validPacksEarly.map((r: { packId?: string }) => String(r.packId)) } },
+  });
+  const totalQ = packRecordsEarly.reduce((s, p) => s + (p.questionCount || 0), 0);
+  if (totalQ < 1) {
+    return NextResponse.json({ error: 'بسته‌های انتخاب‌شده باید حداقل یک سؤال داشته باشند' }, { status: 400 });
+  }
+
+  const multiBooklet = Boolean(body.multiBooklet) || validPacksEarly.length > 1;
 
   const exam = await prisma.managedExam.create({
     data: {
@@ -52,7 +65,7 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  const validPacks = packRows.filter((row: { packId?: string }) => row?.packId && String(row.packId).length > 0);
+  const validPacks = validPacksEarly;
   if (validPacks.length > 0) {
     await prisma.managedExamPack.createMany({
       data: validPacks.map((row: { packId?: string; durationOverrideMinutes?: number; bookletIndex?: number }, idx: number) => ({
