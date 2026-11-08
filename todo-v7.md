@@ -34,7 +34,7 @@
 - [ ] `npm run staging:v7` کامل روی pod پس از **deploy کد جدید** (`staging:v6` قدیمی است)
 - [x] smoke:health در **کد** — [`middleware.ts`](middleware.ts) + [`scripts/smoke-health.mjs`](scripts/smoke-health.mjs) + [`scripts/operator-staging-v7.mjs`](scripts/operator-staging-v7.mjs)
 - [ ] smoke:health **سبز روی prod** — فعلاً pod: webrtc OK · `health/ready` و `ai/health` HTML login (build قدیمی) → بعد از deploy دوباره smoke
-- [x] Runflare deploy — `ffmpeg-static` → `optionalDependencies` · [`docs/RUNFLARE_DEPLOY.md`](docs/RUNFLARE_DEPLOY.md) · [`deploy/Dockerfile.runflare`](deploy/Dockerfile.runflare)
+- [x] Runflare deploy — `ffmpeg-static` optional · حذف `mediasoup`/`mediasoup-client` (بدون استفاده در کد) · [`docs/RUNFLARE_DEPLOY.md`](docs/RUNFLARE_DEPLOY.md) · [`deploy/Dockerfile.runflare`](deploy/Dockerfile.runflare)
 - [ ] آرشیو اسکرین دور دوم در `tests/results/uat-v7/` یا `updates/04/uat-audit-full/`
 - [x] فایل نمونه آپلود — [`tests/test-files/sample-document.pdf`](tests/test-files/sample-document.pdf)
 

@@ -1,5 +1,9 @@
 # دیپلوی Runflare
 
+## خطای `mediasoup` postinstall (python/pip / دانلود worker)
+
+پکیج‌های **`mediasoup`** / **`mediasoup-client`** از وابستگی‌ها حذف شدند — در کد استفاده نمی‌شوند (WebRTC با `simple-peer` + Socket.IO). postinstall نیاز به pip و build worker داشت و بیلد Runflare را می‌شکست.
+
 ## خطای `ffmpeg-static` / GitHub 504 در `npm install`
 
 پکیج `ffmpeg-static` هنگام نصب از GitHub باینری می‌گیرد. روی بیلد Runflare گاهی **504** می‌دهد و کل deploy قطع می‌شود.
@@ -28,6 +32,12 @@
 اگر روی image از قبل `ffmpeg` در PATH است، قبل از `npm install`:
 
 - `FFMPEG_BIN=/usr/bin/ffmpeg` — اسکریپت نصب `ffmpeg-static` دانلود را skip می‌کند.
+
+قبل از deploy از لوکال (اختیاری ولی توصیه‌شده):
+
+```bash
+npm run check:runflare-deps
+```
 
 ## بعد از deploy موفق (v7)
 
