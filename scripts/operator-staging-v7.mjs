@@ -10,7 +10,7 @@ import { spawnSync } from 'child_process';
 const smokeOnly = process.argv.includes('--smoke-only');
 
 function run(cmd, args, env = process.env) {
-  const r = spawnSync(cmd, args, { stdio: 'inherit', shell: true, env });
+  const r = spawnSync(cmd, args, { stdio: 'inherit', shell: false, env });
   return r.status === 0;
 }
 
@@ -37,13 +37,23 @@ if (!smokeOnly) {
   }
 }
 
-console.log('→ smoke:health (JSON required)');
-if (!run('npm', ['run', 'smoke:health'])) {
+const baseUrl = process.env.BASE_URL || 'http://localhost:3000';
+const nodeEnv = { ...process.env, BASE_URL: baseUrl };
+
+console.log('→ smoke:health (JSON required)', baseUrl);
+if (!run('node', ['scripts/smoke-health.mjs'], nodeEnv)) {
   console.error(
     'smoke failed — اگر /api/health HTML برگرداند، build جدید با whitelist middleware را deploy کنید.',
   );
   process.exit(1);
 }
 
-console.log('→ capture: npm run capture:uat-v6  (با سرور و playwright)');
+console.log('→ smoke:ai-leak');
+if (!run('node', ['scripts/smoke-ai-leak.mjs'], nodeEnv)) process.exit(1);
+
+console.log('→ smoke:copilot-a3');
+if (!run('node', ['scripts/copilot-a3-smoke.mjs'], nodeEnv)) process.exit(1);
+
+console.log('→ capture (دور دوم): npm run capture:uat-v7');
+console.log('→ re-UAT e2e: npm run test:e2e:v7-uat');
 console.log('Done v7 operator checklist.');

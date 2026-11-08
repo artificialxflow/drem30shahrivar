@@ -211,10 +211,13 @@
 
 ### Smoke پس از deploy
 
-1. `npx prisma migrate deploy`
-2. `GET /api/health/ready` → 200
-3. `GET /api/ai/health` → provider + pgvector
-4. `/admin/settings/ai` → تست اتصال
-5. [`tests/BROWSER-UAT-v4.md`](../tests/BROWSER-UAT-v4.md) (خلاصه)
+```bash
+npx prisma migrate deploy
+BASE_URL=https://drem.ir npm run smoke:health
+BASE_URL=https://drem.ir npm run smoke:ai-leak
+npm run staging:v7   # یا node scripts/operator-staging-v7.mjs --smoke-only
+```
+
+دستی: `/admin/settings/ai` تست اتصال · [`tests/BROWSER-UAT-v4.md`](../tests/BROWSER-UAT-v4.md) · `npm run test:e2e:v7-uat` · `npm run capture:uat-v7`
 
 سایر پروژه‌ها: همین سند + `env.example` + `todo` همان ریپو کافی است؛ بخش ۱۲ را نادیده بگیرید یا معادل محلی اضافه کنید.

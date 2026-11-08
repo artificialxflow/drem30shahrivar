@@ -44,5 +44,8 @@ async function check(path) {
   }
 }
 
-const results = await Promise.all(paths.map(check));
-process.exit(results.every(Boolean) ? 0 : 1);
+const results = [];
+for (const path of paths) {
+  results.push(await check(path));
+}
+process.exitCode = results.every(Boolean) ? 0 : 1;

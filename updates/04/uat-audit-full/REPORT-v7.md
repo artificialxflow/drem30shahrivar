@@ -1,33 +1,51 @@
-# UAT دور دوم — v7 (پس از fixهای 2026-11-08)
+# UAT دور دوم — v7
 
 ادامهٔ [`REPORT.md`](REPORT.md) · چک‌لیست [`todo-v7.md`](../../../todo-v7.md).
 
-## اپراتور prod (pod deploy)
+## اپراتور prod
 
 | زمان | دستور | نتیجه |
 |------|--------|--------|
-| 2026-11-08 | `npx prisma migrate deploy` | 11 migration · **No pending** |
-| 2026-11-08 | `BASE_URL=https://drem.ir npm run smoke:health` | webrtc **OK JSON** · `health/ready` + `ai/health` **HTML صفحه login** (build قدیمی بدون whitelist middleware / اسکریپت قدیمی) |
+| 2026-11-08 | `npx prisma migrate deploy` (pod) | **No pending** |
+| 2026-11-08 | `BASE_URL=https://drem.ir npm run smoke:health` (pod) | ۳× OK JSON |
+| 2026-11-08 | `operator-staging-v7.mjs --smoke-only` (agent) | **exit 0** — لاگ: [`tests/results/uat-v7/SMOKE-PROD-2026-11-08.log`](../../../tests/results/uat-v7/SMOKE-PROD-2026-11-08.log) |
 
-**اقدام:** deploy آخرین ریپو (شامل `middleware.ts` + `scripts/smoke-health.mjs`) و دوباره:
+نمونه `/api/ai/health` (2026-11-08):
+
+- `aiEnabled: true` · `activeProvider: gapgpt` · `ragEnabled: true` · `pgvector: true` · `ragChunkCount: 2`
+
+## Smoke خودکار در ریپو
 
 ```bash
-BASE_URL=https://drem.ir npm run smoke:health
-# یا
 BASE_URL=https://drem.ir node scripts/operator-staging-v7.mjs --smoke-only
+BASE_URL=https://drem.ir npm run smoke:ai-leak
+BASE_URL=https://drem.ir npm run smoke:copilot-a3   # COPILOT A3
 ```
 
-انتظار: سه endpoint با `200` و بدنهٔ JSON (`success: true`).
+## re-UAT UI (نیاز Playwright)
 
-## نقش‌ها (دور دوم)
+| دستور | وضعیت 2026-11-08 |
+|--------|------------------|
+| `npm run test:e2e:v7-uat` | **اجرا نشد** — Chromium/headless-shell نصب ناقص روی agent Windows |
+| `npm run test:e2e:v7-roles` | همان |
+| `npm run capture:uat-v7` | همان · PNG در `tests/results/uat-v7/` خالی |
 
-| نقش | وضعیت | یادداشت |
-|-----|--------|---------|
-| admin | باز | re-UAT پس از deploy |
-| student | باز | `npm run test:e2e:v7-roles` |
-| parent | باز | e2e dashboard |
-| guard | باز | نیاز `TEST_GUARD_PHONE` در e2e |
+جزئیات: [`tests/results/uat-v7/E2E-RUN-2026-11-08.md`](../../../tests/results/uat-v7/E2E-RUN-2026-11-08.md) · [`OPERATOR-NEXT.md`](../../../tests/results/uat-v7/OPERATOR-NEXT.md)
+
+## COPILOT A1–A5
+
+| ID | prod/staging |
+|----|----------------|
+| A3 | **PASS** (`smoke:copilot-a3`) |
+| A1 | باز — settings/ai دستی |
+| A2 | باز — FAQ |
+| A4 | باز — progress analyze |
+| A5 | باز — admin/ai chat |
+
+## نقش‌ها
+
+student / parent / guard: e2e در ریپو · تایید prod باز · parent `ragCitations` با analyze دستی.
 
 ## هدف امتیاز
 
-Stability ≥85 · UX ≥85 (مثل گزارش اول).
+Stability ≥85 · UX ≥85 — پس از capture + re-UAT دستی.

@@ -4,6 +4,8 @@ const ADMIN_P0 = [
   '/admin/packs',
   '/admin/exams',
   '/admin/schedules',
+  '/admin/settings/ai',
+  '/admin/curriculum',
   '/admin/attendance',
   '/admin/monitoring',
   '/admin/leaderboard',

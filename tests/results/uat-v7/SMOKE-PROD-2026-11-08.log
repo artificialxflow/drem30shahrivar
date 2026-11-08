@@ -1,0 +1,13 @@
+# BASE_URL=https://drem.ir node scripts/operator-staging-v7.mjs --smoke-only
+# 2026-11-08T10:xx UTC — exit 0
+
+→ smoke:health (JSON required) https://drem.ir
+OK 200 /api/health/ready {"success":true,"status":"ready","checks":{"database":"ok"}}
+OK 200 /api/ai/health {"success":true,"aiEnabled":true,"activeProvider":"gapgpt","ragEnabled":true,"pgvector":true,"ragChunkCount":2,"configSource":"env"}
+OK 200 /api/webrtc/health {...}
+
+→ smoke:ai-leak
+OK ai/health no leak { ragChunkCount: 2, ragEnabled: true }
+
+→ smoke:copilot-a3
+PASS A3 { ragChunkCount: 2, pgvector: true, ragEnabled: true }

@@ -1,0 +1,143 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\Administrator\\Documents\\Projects\\drem30shahrivar\\tests\\e2e\\playwright.config.ts",
+    "rootDir": "C:/Users/Administrator/Documents/Projects/drem30shahrivar/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": "C:\\Users\\Administrator\\Documents\\Projects\\drem30shahrivar\\tests\\e2e\\auth.setup.ts",
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {},
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/Users/Administrator/Documents/Projects/drem30shahrivar/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "login",
+        "name": "login",
+        "testDir": "C:/Users/Administrator/Documents/Projects/drem30shahrivar/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "/login\\.spec\\.ts/"
+        ],
+        "timeout": 15000
+      },
+      {
+        "outputDir": "C:/Users/Administrator/Documents/Projects/drem30shahrivar/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "admin",
+        "name": "admin",
+        "testDir": "C:/Users/Administrator/Documents/Projects/drem30shahrivar/tests/e2e",
+        "testIgnore": [
+          "/v7-(student|parent|guard)-.*\\.spec\\.ts/"
+        ],
+        "testMatch": [
+          "/(admin|ai-settings|ai-analyze|exam-flow|v6-|v7-uat-|v7-capture-).*\\.spec\\.ts/"
+        ],
+        "timeout": 15000
+      },
+      {
+        "outputDir": "C:/Users/Administrator/Documents/Projects/drem30shahrivar/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "student",
+        "name": "student",
+        "testDir": "C:/Users/Administrator/Documents/Projects/drem30shahrivar/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "/(student|student-advise|exam-flow|v6-capture-student|v7-student-).*\\.spec\\.ts/"
+        ],
+        "timeout": 15000
+      },
+      {
+        "outputDir": "C:/Users/Administrator/Documents/Projects/drem30shahrivar/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "parent",
+        "name": "parent",
+        "testDir": "C:/Users/Administrator/Documents/Projects/drem30shahrivar/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "/(parent\\.spec|v7-parent-).*\\.spec\\.ts/"
+        ],
+        "timeout": 15000
+      },
+      {
+        "outputDir": "C:/Users/Administrator/Documents/Projects/drem30shahrivar/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "guard-uat",
+        "name": "guard-uat",
+        "testDir": "C:/Users/Administrator/Documents/Projects/drem30shahrivar/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "/v7-guard-.*\\.spec\\.ts/"
+        ],
+        "timeout": 15000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "html",
+        {
+          "outputFolder": "../results/e2e-report",
+          "open": "never"
+        }
+      ],
+      [
+        "json",
+        {
+          "outputFile": "../results/e2e-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "runAgents": "none",
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.58.2",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [],
+  "errors": [
+    {
+      "message": "Error: browserType.launch: Executable doesn't exist at C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\2\\cursor-sandbox-cache\\f615c57884c063c0398bc1473d234ce3\\playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\n╔═════════════════════════════════════════════════════════════════════════╗\n║ Looks like Playwright Test or Playwright was just installed or updated. ║\n║ Please run the following command to download new browsers:              ║\n║                                                                         ║\n║     npx playwright install                                              ║\n║                                                                         ║\n║ <3 Playwright Team                                                      ║\n╚═════════════════════════════════════════════════════════════════════════╝",
+      "stack": "Error: browserType.launch: Executable doesn't exist at C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\2\\cursor-sandbox-cache\\f615c57884c063c0398bc1473d234ce3\\playwright\\chromium_headless_shell-1208\\chrome-headless-shell-win64\\chrome-headless-shell.exe\n╔═════════════════════════════════════════════════════════════════════════╗\n║ Looks like Playwright Test or Playwright was just installed or updated. ║\n║ Please run the following command to download new browsers:              ║\n║                                                                         ║\n║     npx playwright install                                              ║\n║                                                                         ║\n║ <3 Playwright Team                                                      ║\n╚═════════════════════════════════════════════════════════════════════════╝\n    at globalSetup (C:\\Users\\Administrator\\Documents\\Projects\\drem30shahrivar\\tests\\e2e\\auth.setup.ts:29:34)",
+      "location": {
+        "file": "C:\\Users\\Administrator\\Documents\\Projects\\drem30shahrivar\\tests\\e2e\\auth.setup.ts",
+        "column": 34,
+        "line": 29
+      },
+      "snippet": "   at auth.setup.ts:29\n\n  27 |   const authDir = path.join(__dirname, '.auth');\n  28 |   fs.mkdirSync(authDir, { recursive: true });\n> 29 |   const browser = await chromium.launch();\n     |                                  ^\n  30 |\n  31 |   for (const [name, phone] of [\n  32 |     ['admin', adminPhone],"
+    }
+  ],
+  "stats": {
+    "startTime": "2026-11-08T11:00:20.219Z",
+    "duration": 358.0730000000003,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
