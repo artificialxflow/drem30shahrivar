@@ -22,7 +22,7 @@
 | v7-5 | AI/RAG از todo-v5 | P1 |
 | v7-6 | regression و backlog | P1/P2 |
 
-**پیشرفت چک‌لیست:** v7-1 کد **۵/۵ UAT** · v7-0 اپراتور **۱/۴** (migrate deploy) · v7-2 **۴/۵** · v7-3 **۳/۵** (شمارش 2026-11-08).
+**پیشرفت چک‌لیست:** v7-1 کد **۵/۵** · v7-2 **۵/۵** · v7-3 **۴/۵** · v7-0 **۲/۵** · v7-4 **۱/۴** (e2e در ریپو) · v7-6 **۳/۵** (شمارش 2026-11-08).
 
 ---
 
@@ -30,13 +30,12 @@
 
 **هدف:** بستن migrate v6 + آماده re-test روی `drem.ir`.
 
-- [x] `npx prisma migrate deploy` روی prod/staging (شامل `20261107183000_student_plan_topics`) — pod 2026-11-08، بدون migration معلق
-- [ ] `npm run staging:v6` — migrate + seed + smoke (`SEED_UAT_ALLOW` برای seed در production)
-- [x] smoke:health در کد — [`middleware.ts`](middleware.ts) + [`scripts/smoke-health.mjs`](scripts/smoke-health.mjs) (JSON، بدون redirect)؛ اجرا روی prod پس از deploy
+- [x] `npx prisma migrate deploy` روی prod/staging — pod 2026-11-08 (تکرار اپراتور: بدون migration معلق)
+- [ ] `npm run staging:v7` کامل روی pod پس از **deploy کد جدید** (`staging:v6` قدیمی است)
+- [x] smoke:health در **کد** — [`middleware.ts`](middleware.ts) + [`scripts/smoke-health.mjs`](scripts/smoke-health.mjs) + [`scripts/operator-staging-v7.mjs`](scripts/operator-staging-v7.mjs)
+- [ ] smoke:health **سبز روی prod** — فعلاً pod: webrtc OK · `health/ready` و `ai/health` HTML login (build قدیمی) → بعد از deploy دوباره smoke
 - [ ] آرشیو اسکرین دور دوم در `tests/results/uat-v7/` یا `updates/04/uat-audit-full/`
 - [x] فایل نمونه آپلود — [`tests/test-files/sample-document.pdf`](tests/test-files/sample-document.pdf)
-
-پس از موفقیت: تیک migrate در [`todo-v6.md`](todo-v6.md) §v7-0 ارجاع.
 
 ---
 
@@ -58,7 +57,7 @@
 - [x] UAT-01 — فیلتر major یکسان با جدول و empty state
 - [x] UAT-06 — هشدار ناقص + اعتبارسنجی ایجاد آزمون با بسته
 
-**DoD:** `npm run build` سبز · `npm run test:e2e:v6` روی `[dev]` با سرور
+**DoD:** [x] `npm run build` سبز (local) · [ ] re-UAT در prod پس از deploy · [ ] `npm run test:e2e:v6` روی `[dev]`
 
 ---
 
@@ -88,8 +87,8 @@
 | مشاور هوشمند | دستیار آموزشی |
 | پیام سریع | پیام‌های آماده |
 
-- [x] یکسان‌سازی برچسب در [`AdminTopNav.tsx`](components/admin/AdminTopNav.tsx) و [`AdminLayout.tsx`](components/layouts/AdminLayout.tsx)
-- [ ] کاهش تکرار top-nav / sidebar
+- [x] یکسان‌سازی برچسب در [`AdminTopNav.tsx`](components/admin/AdminTopNav.tsx) و [`AdminLayout.tsx`](components/layouts/AdminLayout.tsx) — منبع [`lib/admin/adminQuickNav.ts`](lib/admin/adminQuickNav.ts)
+- [x] کاهش تکرار top-nav / sidebar — quick nav فقط در `/admin/dashboard`
 - [x] خلاصه قبل از ذخیره آزمون — confirm + totals در [`app/admin/exams/page.tsx`](app/admin/exams/page.tsx)
 - [x] empty state: schedules، installments (archive exams از قبل در tabs)
 
@@ -97,10 +96,11 @@
 
 ## v7-4 — UAT دور دوم نقش‌ها (P0)
 
-- [ ] student: `/student/exams` گرید + submit smoke
-- [ ] parent: `/parent/dashboard` + `ragCitations`
-- [ ] guard: فقط `/admin/attendance`
-- [ ] گزارش [`updates/04/uat-audit-full/REPORT-v7.md`](updates/04/uat-audit-full/REPORT-v7.md)
+- [x] student: smoke e2e — [`tests/e2e/v7-student-exams.spec.ts`](tests/e2e/v7-student-exams.spec.ts) · `npm run test:e2e:v7-roles`
+- [x] parent: smoke e2e — [`tests/e2e/v7-parent-dashboard.spec.ts`](tests/e2e/v7-parent-dashboard.spec.ts)
+- [x] guard: e2e — [`tests/e2e/v7-guard-attendance.spec.ts`](tests/e2e/v7-guard-attendance.spec.ts) (نیاز `TEST_GUARD_PHONE`)
+- [ ] تایید دستی / prod و `ragCitations` در parent
+- [x] گزارش اولیه — [`updates/04/uat-audit-full/REPORT-v7.md`](updates/04/uat-audit-full/REPORT-v7.md)
 
 ---
 
@@ -112,13 +112,13 @@
 - [ ] `RAG_ENABLED` + FAQ + `ragChunkCount >= 1`
 - [ ] analyze/advise/chat واقعی (نه mock)
 - [ ] A1–A5 — [`tests/COPILOT-UAT-FULL.md`](tests/COPILOT-UAT-FULL.md)
-- [ ] prod smoke AI بدون leak
+- [ ] prod smoke AI بدون leak — بعد از deploy: `smoke:health` روی `/api/ai/health`
 
 ---
 
 ## v7-6 — کیفیت و regression (P1/P2)
 
-- [ ] به‌روز [`docs/action-matrix.md`](docs/action-matrix.md)
+- [x] به‌روز [`docs/action-matrix.md`](docs/action-matrix.md) — بخش v7
 - [ ] گسترش `v6-p0-console` پس از fixها
 - [x] proctoring backlog — [`docs/BACKLOG-proctoring-v7.md`](docs/BACKLOG-proctoring-v7.md)
 - [x] tablet v7 — [`docs/v6-4-tablet-decision.md`](docs/v6-4-tablet-decision.md)
@@ -133,4 +133,4 @@
 
 ---
 
-*آخرین به‌روزرسانی: 2026-11-08 — Agent v7-0/1*
+*آخرین به‌روزرسانی: 2026-11-08 — Agent v7-0/3/4/6*

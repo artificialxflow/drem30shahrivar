@@ -1,6 +1,21 @@
 # Action Matrix
 
-آخرین به‌روزرسانی: **todo-v6** — هم‌ترازی emamiac؛ ستون **هدف v6**.
+آخرین به‌روزرسانی: **todo-v7** — fixهای UAT + smoke/health عمومی (2026-11-08).
+
+## v7 — اضافه نسبت به v6
+
+| ناحیه | تغییر | فایل / API |
+|-------|--------|------------|
+| Smoke | `GET /api/health/ready`, `GET /api/ai/health` بدون auth | `middleware.ts`, `scripts/smoke-health.mjs` |
+| Packs | فیلتر major در جدول + PDF پاسخنامه | `app/admin/packs/page.tsx` |
+| Exams | confirm قبل از ذخیره | `app/admin/exams/page.tsx` |
+| Schedules | لینک planning با `studentId` | `app/admin/schedules/page.tsx` |
+| Accounting | لینک per-user از charges | `app/admin/accounting/page.tsx` |
+| IA منو | برچسب یکسان + quick nav فقط داشبورد | `AdminLayout`, `lib/admin/adminQuickNav.ts` |
+
+---
+
+آخرین به‌روزرسانی قبلی: **todo-v6** — هم‌ترازی emamiac؛ ستون **هدف v6**.
 
 **هدف v6 (خلاصه):** چند دفترچه + junction بسته؛ بسته با رشته؛ schedules per-student؛ حضور ورود/خروج؛ حسابداری MVP.
 

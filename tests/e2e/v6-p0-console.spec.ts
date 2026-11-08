@@ -8,6 +8,7 @@ const ADMIN_P0 = [
   '/admin/monitoring',
   '/admin/leaderboard',
   '/admin/books',
+  '/admin/accounting',
   '/admin/dashboard',
 ];
 

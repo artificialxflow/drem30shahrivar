@@ -2,23 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Users, BookOpen, Package, ClipboardList, Settings, ClipboardCheck } from 'lucide-react';
-
-const items = [
-  { href: '/admin/users', label: 'کاربران', icon: Users },
-  { href: '/admin/books', label: 'کتابخانه و منابع', icon: BookOpen },
-  { href: '/admin/packs', label: 'بانک سؤال و بسته‌ها', icon: Package },
-  { href: '/admin/exams', label: 'آزمون‌ها', icon: ClipboardList },
-  { href: '/admin/settings/ai', label: 'تنظیمات', icon: Settings },
-  { href: '/admin/attendance', label: 'حضور و غیاب', icon: ClipboardCheck },
-];
+import { ADMIN_QUICK_NAV } from '@/lib/admin/adminQuickNav';
 
 export function AdminTopNav() {
   const pathname = usePathname();
   return (
     <div className="bg-white border-b border-slate-200 px-2 lg:px-6 overflow-x-auto">
       <div className="flex items-center gap-1 min-h-11">
-        {items.map(({ href, label, icon: Icon }) => {
+        {ADMIN_QUICK_NAV.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname?.startsWith(`${href}/`);
           return (
             <Link
