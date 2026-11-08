@@ -34,7 +34,7 @@ Nixpacks نوع اپ (Node) را تشخیص نمی‌داد. با فایل `nixp
 
 ## خروجی اینستاگرام (ffmpeg)
 
-تبدیل رکورد کلاس به MP4 اینستاگرام به `ffmpeg` نیاز دارد. در بیلد Nixpacks بستهٔ `ffmpeg` نصب می‌شود و در وابستگی‌ها `ffmpeg-static` هم هست.
+تبدیل رکورد کلاس به MP4 اینستاگرام به `ffmpeg` نیاز دارد. در بیلد Nixpacks بستهٔ `ffmpeg` نصب می‌شود؛ `ffmpeg-static` **اختیاری** است (لوکال/ویندوز). Runflare: [`docs/RUNFLARE_DEPLOY.md`](docs/RUNFLARE_DEPLOY.md).
 
 - اگر تبدیل خطا داد، در Coolify متغیر اختیاری `FFMPEG_PATH` را روی مسیر باینری سیستم بگذار (مثلاً `/usr/bin/ffmpeg`).
 - سقف مدت خروجی با `INSTAGRAM_EXPORT_MAX_SECONDS` قابل تنظیم است (پیش‌فرض ۱۸۰).

@@ -191,7 +191,7 @@
 
 | موضوع | ارجاع |
 |--------|--------|
-| دیپلوی Runflare | Environment Variables پنل Runflare + [`todo-v4.md`](../todo-v4.md) |
+| دیپلوی Runflare | [`RUNFLARE_DEPLOY.md`](RUNFLARE_DEPLOY.md) + Environment Variables پنل + [`todo-v4.md`](../todo-v4.md) |
 | تکمیل AI / RAG / آزمون | [`todo-v4.md`](../todo-v4.md) |
 | env نمونه | `env.example` |
 | چک‌لیست دستی UI | `tests/CHECKLIST.md` + `tests/BROWSER-UAT-v4.md` |

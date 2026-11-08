@@ -1,0 +1,38 @@
+# دیپلوی Runflare
+
+## خطای `ffmpeg-static` / GitHub 504 در `npm install`
+
+پکیج `ffmpeg-static` هنگام نصب از GitHub باینری می‌گیرد. روی بیلد Runflare گاهی **504** می‌دهد و کل deploy قطع می‌شود.
+
+**در ریپو (از این commit):**
+
+- `ffmpeg-static` در **`optionalDependencies`** است — اگر دانلود fail شود، `npm install` ادامه می‌یابد.
+- برای **خروجی اینستاگرام** در پروداکشن باید **ffmpeg سیستمی** باشد: `FFMPEG_PATH=/usr/bin/ffmpeg`.
+
+### روش A — Dockerfile پیشنهادی (ffmpeg روی image)
+
+1. در Runflare نوع بیلد را **Dockerfile** بگذارید.
+2. مسیر: **`deploy/Dockerfile.runflare`**
+3. دوباره `runflare deploy`.
+
+### روش B — بیلد پیش‌فرض Runflare (فقط رفع fail نصب)
+
+همان deploy قبلی؛ با optional dep دیگر به خاطر ffmpeg-static fail نمی‌شود.
+
+- اگر تبدیل ویدیو اینستاگرام لازم است، در **Environment Variables** بگذارید:  
+  `FFMPEG_PATH=/usr/bin/ffmpeg`  
+  و مطمئن شوید روی image واقعاً `ffmpeg` نصب است (در غیر این صورت از روش A استفاده کنید).
+
+### متغیرهای build (اختیاری)
+
+اگر روی image از قبل `ffmpeg` در PATH است، قبل از `npm install`:
+
+- `FFMPEG_BIN=/usr/bin/ffmpeg` — اسکریپت نصب `ffmpeg-static` دانلود را skip می‌کند.
+
+## بعد از deploy موفق (v7)
+
+```bash
+BASE_URL=https://drem.ir npm run smoke:health
+```
+
+راهنمای env و migrate: [`BACKEND-OPERATOR-GUIDE.md`](BACKEND-OPERATOR-GUIDE.md).
