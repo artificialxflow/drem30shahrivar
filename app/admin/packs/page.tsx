@@ -3,6 +3,7 @@
 import { Card, Table, Badge, Button, Column, Input } from '@/components/UIComponents';
 import type { CurriculumTreeNode } from '@/lib/curriculum/buildTree';
 import { Download, FileSpreadsheet, Plus, Search, Upload } from 'lucide-react';
+import Link from 'next/link';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MajorTabs, type MajorTab } from '@/components/admin/MajorTabs';
 import { ExpandableLessonRow } from '@/components/admin/ExpandableLessonRow';
@@ -14,12 +15,15 @@ type PackRow = {
   grade: string;
   lesson: string;
   title: string;
+  major?: string | null;
   packages: number;
   booklets: number;
   coefficient: number;
   missingCount: number;
   fileName?: string | null;
   originalFileName?: string | null;
+  answerPdfName?: string | null;
+  answerOriginalFileName?: string | null;
 };
 
 const selectClass =
@@ -38,6 +42,8 @@ const emptyForm = {
   answerKey: {} as Record<string, number>,
   fileName: null as string | null,
   originalFileName: null as string | null,
+  answerPdfName: null as string | null,
+  answerOriginalFileName: null as string | null,
 };
 
 function pdfDisplayName(row: PackRow): string {
@@ -53,18 +59,20 @@ export default function QuestionPacksPage() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const [uploading, setUploading] = useState(false);
+  const [uploadingAnswer, setUploadingAnswer] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const excelInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
+    const majorQ = encodeURIComponent(majorTab);
     const [packRes, curRes] = await Promise.all([
-      fetch('/api/admin/packs').then((r) => r.json()).catch(() => ({ packs: [] })),
+      fetch(`/api/admin/packs?major=${majorQ}`).then((r) => r.json()).catch(() => ({ packs: [] })),
       fetch('/api/admin/curriculum').then((r) => r.json()).catch(() => ({ tree: [] })),
     ]);
     setPacks(packRes.packs || []);
     setTree(curRes.tree || []);
-  }, []);
+  }, [majorTab]);
 
   useEffect(() => {
     load();
@@ -132,6 +140,22 @@ export default function QuestionPacksPage() {
     }
   };
 
+  const uploadAnswerPdf = async (file: File) => {
+    setUploadingAnswer(true);
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/api/admin/packs/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    setUploadingAnswer(false);
+    if (res.ok && data.fileName) {
+      setForm((f) => ({
+        ...f,
+        answerPdfName: data.fileName,
+        answerOriginalFileName: data.originalFileName || file.name,
+      }));
+    }
+  };
+
   const addPack = async () => {
     const { title, grade, lesson } = form;
     if (!title.trim() || !grade.trim() || !lesson.trim()) return;
@@ -151,6 +175,8 @@ export default function QuestionPacksPage() {
         answerKeyJson: form.answerKey,
         fileName: form.fileName || null,
         originalFileName: form.originalFileName || null,
+        answerPdfName: form.answerPdfName || null,
+        answerOriginalFileName: form.answerOriginalFileName || null,
       }),
     });
     if (!res.ok) {
@@ -201,13 +227,17 @@ export default function QuestionPacksPage() {
     await load();
   };
 
-  const filtered = packs.filter(
-    (p) =>
+  const packMajor = (p: PackRow) => (p.major || '').trim() || 'تجربی';
+
+  const filtered = packs.filter((p) => {
+    if (packMajor(p) !== majorTab) return false;
+    return (
       !search ||
       p.title.includes(search) ||
       p.lesson.includes(search) ||
-      p.grade.includes(search),
-  );
+      p.grade.includes(search)
+    );
+  });
 
   const columns: Column<PackRow>[] = [
     { header: 'پایه', accessor: (row) => row.grade },
@@ -278,8 +308,14 @@ export default function QuestionPacksPage() {
     <div className="space-y-6" dir="rtl">
       <div className="flex flex-col sm:flex-row justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">بسته‌های سوال</h1>
-          <p className="text-slate-500 text-sm mt-1">پایه و درس از مدیریت دروس؛ ورود دسته‌ای با اکسل</p>
+          <h1 className="text-2xl font-bold text-slate-900">بانک سؤال و بسته‌ها</h1>
+          <p className="text-slate-500 text-sm mt-1">
+            پایه و درس فقط از{' '}
+            <Link href="/admin/curriculum" className="text-primary hover:underline">
+              مدیریت دروس
+            </Link>
+            ؛ ورود دسته‌ای با اکسل
+          </p>
           <div className="mt-3">
             <MajorTabs value={majorTab} onChange={setMajorTab} />
           </div>
@@ -315,7 +351,15 @@ export default function QuestionPacksPage() {
               e.target.value = '';
             }}
           />
-          <Button icon={<Plus size={16} />} onClick={() => setShowForm((v) => !v)}>بسته جدید</Button>
+          <Button
+            icon={<Plus size={16} />}
+            onClick={() => {
+              setForm({ ...emptyForm, major: majorTab });
+              setShowForm((v) => !v);
+            }}
+          >
+            بسته جدید
+          </Button>
         </div>
       </div>
 
@@ -336,7 +380,11 @@ export default function QuestionPacksPage() {
         <Card className="space-y-3 max-w-lg mx-auto w-full">
           {grades.length === 0 && (
             <p className="text-amber-700 text-sm bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-              ابتدا در «مدیریت دروس» پایه و درس تعریف کنید.
+              ابتدا در{' '}
+              <Link href="/admin/curriculum" className="font-medium underline">
+                مدیریت دروس
+              </Link>{' '}
+              پایه و درس تعریف کنید.
             </p>
           )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -433,7 +481,7 @@ export default function QuestionPacksPage() {
               <span className="truncate max-w-[240px]" dir="rtl">
                 {uploading
                   ? 'در حال آپلود...'
-                  : form.originalFileName || form.fileName || 'انتخاب PDF بسته'}
+                  : form.originalFileName || form.fileName || 'PDF سؤالات'}
               </span>
               <input
                 type="file"
@@ -442,6 +490,23 @@ export default function QuestionPacksPage() {
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) uploadPdf(f);
+                }}
+              />
+            </label>
+            <label className="text-sm text-slate-700 flex items-center gap-2 cursor-pointer border border-dashed border-slate-300 rounded-lg px-3 py-2 max-w-full">
+              <Upload size={16} />
+              <span className="truncate max-w-[240px]" dir="rtl">
+                {uploadingAnswer
+                  ? 'در حال آپلود...'
+                  : form.answerOriginalFileName || form.answerPdfName || 'PDF پاسخنامه (اختیاری)'}
+              </span>
+              <input
+                type="file"
+                accept="application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) uploadAnswerPdf(f);
                 }}
               />
             </label>
@@ -474,7 +539,13 @@ export default function QuestionPacksPage() {
             />
           </div>
         </div>
-        <Table columns={columns} data={filtered} />
+        {filtered.length === 0 ? (
+          <p className="text-sm text-slate-500 text-center py-6">
+            برای رشته «{majorTab}» بسته‌ای در جدول نیست.
+          </p>
+        ) : (
+          <Table columns={columns} data={filtered} />
+        )}
       </Card>
     </div>
   );

@@ -25,7 +25,7 @@
 
 **راهنمای تیک:** `[x]` = در ریپو پیاده شده (MVP مجاز مگر خلافش نوشته شود) · `[ ]` = هنوز نیست یا emami-parity کامل نشده.
 
-**پیشرفت چک‌لیست:** ۱۹۳ مورد `[x]` · ۱ مورد `[ ]` (شمارش 2026-11-07؛ migrate deploy روی سرور).
+**پیشرفت چک‌لیست:** ۱۹۴ مورد `[x]` · ۰ مورد `[ ]` (شمارش 2026-11-08؛ migrate deploy روی pod).
 
 **فایل‌های جریان پاسخ:** [`lib/managedExam/answerKey.ts`](lib/managedExam/answerKey.ts) · [`lib/managedExam/loadGrading.ts`](lib/managedExam/loadGrading.ts) · [`components/admin/AnswerKeyGrid.tsx`](components/admin/AnswerKeyGrid.tsx)
 
@@ -253,7 +253,7 @@
 ### v6-2i — مستندات و migrate
 
 - [x] فایل migration `prisma/migrations/*_v6_emami_parity/`
-- [ ] `migrate deploy` روی DB واقعی — انجام در [`todo-v7.md`](todo-v7.md) §v7-0 (`npm run staging:v6`)
+- [x] `migrate deploy` روی DB واقعی — انجام در [`todo-v7.md`](todo-v7.md) §v7-0 (pod 2026-11-08)
 - [x] تکمیل [`docs/schema-audit-v6.md`](docs/schema-audit-v6.md) — جدول Model → Admin/Student/API (اسکلت)
 - [x] به‌روز [`MIGRATION_CHECKLIST.md`](MIGRATION_CHECKLIST.md)
 

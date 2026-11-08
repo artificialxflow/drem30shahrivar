@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Card, Button, Input, Table } from '@/components/UIComponents';
 
 type Service = { id: string; code: string; title: string; defaultPrice: number; unit: string };
@@ -13,6 +14,7 @@ type InstallmentPlan = {
 
 type Charge = {
   id: string;
+  userId: string;
   userName: string;
   serviceTitle: string | null;
   amount: number;
@@ -116,7 +118,17 @@ export default function AccountingPage() {
   ];
 
   const chargeColumns = [
-    { header: 'کاربر', accessor: (r: Charge) => r.userName },
+    {
+      header: 'کاربر',
+      accessor: (r: Charge) =>
+        r.userId ? (
+          <Link href={`/admin/accounting/${r.userId}`} className="text-primary hover:underline">
+            {r.userName}
+          </Link>
+        ) : (
+          r.userName
+        ),
+    },
     { header: 'خدمت', accessor: (r: Charge) => r.serviceTitle || '—' },
     { header: 'مبلغ', accessor: (r: Charge) => r.amount.toLocaleString('fa-IR') },
     { header: 'تاریخ', accessor: (r: Charge) => new Date(r.occurredAt).toLocaleDateString('fa-IR') },

@@ -6,11 +6,11 @@ import { Users, BookOpen, Package, ClipboardList, Settings, ClipboardCheck } fro
 
 const items = [
   { href: '/admin/users', label: 'کاربران', icon: Users },
-  { href: '/admin/books', label: 'کتاب‌ها و برنامه‌ها', icon: BookOpen },
-  { href: '/admin/packs', label: 'دروس و سوالات', icon: Package },
+  { href: '/admin/books', label: 'کتابخانه و منابع', icon: BookOpen },
+  { href: '/admin/packs', label: 'بانک سؤال و بسته‌ها', icon: Package },
   { href: '/admin/exams', label: 'آزمون‌ها', icon: ClipboardList },
   { href: '/admin/settings/ai', label: 'تنظیمات', icon: Settings },
-  { href: '/admin/attendance', label: 'حضور غیاب', icon: ClipboardCheck },
+  { href: '/admin/attendance', label: 'حضور و غیاب', icon: ClipboardCheck },
 ];
 
 export function AdminTopNav() {

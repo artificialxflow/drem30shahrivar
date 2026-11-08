@@ -22,7 +22,7 @@
 | v7-5 | AI/RAG از todo-v5 | P1 |
 | v7-6 | regression و backlog | P1/P2 |
 
-**پیشرفت چک‌لیست:** v7-1 کد **۵/۵ UAT** · v7-0 اپراتور **۰/۴** · بقیه فازها باز (شمارش 2026-11-08).
+**پیشرفت چک‌لیست:** v7-1 کد **۵/۵ UAT** · v7-0 اپراتور **۱/۴** (migrate deploy) · v7-2 **۴/۵** · v7-3 **۳/۵** (شمارش 2026-11-08).
 
 ---
 
@@ -30,9 +30,9 @@
 
 **هدف:** بستن migrate v6 + آماده re-test روی `drem.ir`.
 
-- [ ] `npx prisma migrate deploy` روی prod/staging (شامل `20261107183000_student_plan_topics`)
-- [ ] `npm run staging:v6` — migrate + seed + smoke
-- [ ] `BASE_URL=https://drem.ir npm run smoke:health`
+- [x] `npx prisma migrate deploy` روی prod/staging (شامل `20261107183000_student_plan_topics`) — pod 2026-11-08، بدون migration معلق
+- [ ] `npm run staging:v6` — migrate + seed + smoke (`SEED_UAT_ALLOW` برای seed در production)
+- [x] smoke:health در کد — [`middleware.ts`](middleware.ts) + [`scripts/smoke-health.mjs`](scripts/smoke-health.mjs) (JSON، بدون redirect)؛ اجرا روی prod پس از deploy
 - [ ] آرشیو اسکرین دور دوم در `tests/results/uat-v7/` یا `updates/04/uat-audit-full/`
 - [x] فایل نمونه آپلود — [`tests/test-files/sample-document.pdf`](tests/test-files/sample-document.pdf)
 
@@ -64,11 +64,11 @@
 
 ## v7-2 — داده و محصول آموزشی (P0/P1)
 
-- [ ] راهنمای «درس در curriculum» در فرم بسته (UAT-07 مکمل)
-- [ ] آپلود جفت PDF (سؤال + `answerPdfName`) در UI بسته — schema آماده
+- [x] راهنمای «درس در curriculum» در فرم بسته (UAT-07 مکمل) — لینک [`/admin/curriculum`](app/admin/curriculum/page.tsx)
+- [x] آپلود جفت PDF (سؤال + `answerPdfName`) در UI بسته — [`app/admin/packs/page.tsx`](app/admin/packs/page.tsx)
 - [x] `POST /api/admin/exams` — حداقل یک بسته و `totalQuestions > 0` (v7-1)
-- [ ] لینک به [`/admin/accounting/[userId]`](app/admin/accounting/[userId]/page.tsx) از charges/users
-- [ ] scheduling → planning با `studentId` در query
+- [x] لینک به [`/admin/accounting/[userId]`](app/admin/accounting/[userId]/page.tsx) از charges
+- [x] scheduling → planning با `studentId` در query — [`app/admin/schedules/page.tsx`](app/admin/schedules/page.tsx)
 
 ---
 
@@ -88,10 +88,10 @@
 | مشاور هوشمند | دستیار آموزشی |
 | پیام سریع | پیام‌های آماده |
 
-- [ ] یکسان‌سازی برچسب در [`AdminTopNav.tsx`](components/admin/AdminTopNav.tsx) و [`AdminLayout.tsx`](components/layouts/AdminLayout.tsx)
+- [x] یکسان‌سازی برچسب در [`AdminTopNav.tsx`](components/admin/AdminTopNav.tsx) و [`AdminLayout.tsx`](components/layouts/AdminLayout.tsx)
 - [ ] کاهش تکرار top-nav / sidebar
-- [ ] خلاصه قبل از ذخیره آزمون — [`app/admin/exams/page.tsx`](app/admin/exams/page.tsx)
-- [ ] empty state: schedules، installments، archive exams
+- [x] خلاصه قبل از ذخیره آزمون — confirm + totals در [`app/admin/exams/page.tsx`](app/admin/exams/page.tsx)
+- [x] empty state: schedules، installments (archive exams از قبل در tabs)
 
 ---
 

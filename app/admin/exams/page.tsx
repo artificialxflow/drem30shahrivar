@@ -163,6 +163,17 @@ export default function ExamsPage() {
       window.alert('عنوان، گروه هدف و بازه زمانی الزامی است');
       return;
     }
+    if (selectedPackIds.size === 0) {
+      window.alert('حداقل یک بسته سؤال انتخاب کنید');
+      return;
+    }
+    const summary = [
+      `عنوان: ${form.title.trim()}`,
+      `بسته: ${selectedPackIds.size} · سوال: ${examTotals.questions} · زمان: ${examTotals.minutes} دقیقه`,
+      `دانش‌آموز: ${selectedStudentIds.size}`,
+      `شروع: ${form.startAt} · پایان: ${form.endAt}`,
+    ].join('\n');
+    if (!window.confirm(`ثبت و زمان‌بندی آزمون؟\n\n${summary}`)) return;
     const res = await fetch('/api/admin/exams', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

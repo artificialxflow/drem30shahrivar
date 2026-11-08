@@ -7,8 +7,13 @@ const publicRoutes = ['/', '/login'];
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Allow WebRTC health/test endpoints without authentication
-  if (pathname === '/api/webrtc/health' || pathname === '/api/webrtc/test-server') {
+  // Public health/smoke endpoints (no auth)
+  if (
+    pathname === '/api/webrtc/health' ||
+    pathname === '/api/webrtc/test-server' ||
+    pathname === '/api/health/ready' ||
+    pathname === '/api/ai/health'
+  ) {
     return NextResponse.next();
   }
 

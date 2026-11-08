@@ -10,16 +10,33 @@ const paths = ['/api/health/ready', '/api/ai/health', '/api/webrtc/health'];
 async function check(path) {
   const url = `${base}${path}`;
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { redirect: 'manual' });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location') || '';
+      console.log('FAIL', res.status, path, `redirect → ${loc || '(no location)'}`);
+      return false;
+    }
     const text = await res.text();
     let body;
     try {
       body = JSON.parse(text);
     } catch {
-      body = text.slice(0, 200);
+      console.log(
+        'FAIL',
+        res.status,
+        path,
+        'non-JSON body',
+        text.slice(0, 120).replace(/\s+/g, ' '),
+      );
+      return false;
     }
-    const ok = res.ok;
-    console.log(ok ? 'OK' : 'FAIL', res.status, path, typeof body === 'object' ? JSON.stringify(body) : body);
+    const ok = res.ok && body && typeof body === 'object' && !body.error;
+    console.log(
+      ok ? 'OK' : 'FAIL',
+      res.status,
+      path,
+      typeof body === 'object' ? JSON.stringify(body) : body,
+    );
     return ok;
   } catch (e) {
     console.log('FAIL', path, e instanceof Error ? e.message : e);
