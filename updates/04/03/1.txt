@@ -1,0 +1,40 @@
+## بازآزمایی v9 — دور چهارم production
+
+**پیش‌نیاز:** deploy کد v9 + `npx prisma migrate deploy` (شامل `managed_exam_session_events` و `advisorUserId`).
+
+**Timezone:** دو سناریو — (الف) Asia/Tehran ترجیحی؛ (ب) America/Chicago باید همان ۱۴:۲۱ در picker و خلاصه بماند (v9-1).
+
+**حساب UAT:** دانش‌آموز **فقط** role=student (خروج کامل از ادمین قبل از تست guard).
+
+---
+
+### 1) Smoke
+- health/ready، ai/health، webrtc/health → 200
+
+### 2) UAT-01 packs
+- تب ریاضی: یک پیام خالی OR جدول — نه دو پیام هم‌معنا
+
+### 3) UAT-07 + UAT-06
+- picker 14:21–15:06 = خلاصه = مودال
+- POST /api/admin/exams → 201
+- Network screenshot
+
+### 4) guard
+- student → `/admin/dashboard` → redirect + `access=admin_denied`
+- parent → admin: redirect (PASS قبلی)
+
+### 5) مانیتور زنده
+- تب «در حال برگزاری» یا `/admin/monitoring`: ردیف پیشرفت هر ۸ ثانیه
+- حین آزمون دانش‌آموز: blur تب → رویداد در لیست تخلف
+
+### 6) E2E دانش‌آموز
+- start PATCH 200 → submit → dashboard/progress هم‌خوان
+
+### 7) planning
+- dropdown مشاور فقط admin
+
+### 8) خروجی
+- اسکرین‌ها در `updates/04/03/screenshots/`
+- `updates/04/03/REPORT.md` + جدول DoD
+
+**هدف امتیاز:** ≥ 85/100

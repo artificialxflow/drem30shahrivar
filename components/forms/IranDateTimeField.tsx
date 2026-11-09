@@ -46,6 +46,7 @@ export function IranDateTimeField({ label, value, onChange, dateOnly = false }: 
         containerClassName="w-full"
         inputClass={selectClass}
         className="rmdp-rtl"
+        editable={false}
       />
       {value ? (
         <p className="text-[11px] text-slate-600" dir="rtl">

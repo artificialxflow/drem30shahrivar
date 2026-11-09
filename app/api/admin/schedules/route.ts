@@ -62,6 +62,13 @@ export async function POST(request: NextRequest) {
   if (!studentId || !startAt || !dueAt) {
     return NextResponse.json({ error: 'studentId و تاریخ‌ها الزامی است' }, { status: 400 });
   }
+  if (body.advisorUserId) {
+    const advisorId = String(body.advisorUserId);
+    const advisor = await prisma.user.findUnique({ where: { id: advisorId }, select: { role: true } });
+    if (!advisor || advisor.role !== 'admin') {
+      return NextResponse.json({ error: 'مشاور مسئول باید کاربر با نقش مدیر باشد' }, { status: 400 });
+    }
+  }
   type TopicEntry = { title: string; curriculumItemId?: string | null };
   const topics: TopicEntry[] = Array.isArray(body.topics)
     ? body.topics

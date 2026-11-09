@@ -16,6 +16,7 @@ const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
 type ExamListItem = {
   id: string;
   title: string;
+  audience?: string;
   startAt: string;
   endAt: string;
   status: string;
@@ -76,6 +77,27 @@ export default function StudentExamsPage() {
       setStarting(false);
     }
   };
+
+  useEffect(() => {
+    if (!activeId) return;
+    const postEvent = (kind: string) => {
+      fetch(`/api/student/exams/${activeId}/events`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind }),
+      }).catch(() => {});
+    };
+    const onVis = () => {
+      postEvent(document.hidden ? 'tab_hidden' : 'visibility_visible');
+    };
+    const onBlur = () => postEvent('window_blur');
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [activeId]);
 
   useEffect(() => {
     if (!activeId) return;
@@ -193,6 +215,9 @@ export default function StudentExamsPage() {
                       {exam.hasSubmitted ? 'ارسال شده' : exam.status}
                     </Badge>
                   </div>
+                  {exam.audience ? (
+                    <p className="text-xs text-slate-500 mb-1">گروه: {exam.audience}</p>
+                  ) : null}
                   <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
                     <div className="flex items-center gap-1">
                       <Clock size={16} />

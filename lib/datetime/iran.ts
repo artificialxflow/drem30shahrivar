@@ -7,6 +7,54 @@ export const TEHRAN_OFFSET = '+03:30';
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 
+/** ساعت دیواری گریگوری در Asia/Tehran برای لحظهٔ UTC */
+export function gregorianWallClockInTehran(d: Date): {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+} {
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Tehran',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const parts = fmt.formatToParts(d);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? '0');
+  return {
+    year: get('year'),
+    month: get('month'),
+    day: get('day'),
+    hour: get('hour'),
+    minute: get('minute'),
+  };
+}
+
+/** ISO ذخیره‌شده: تاریخ گریگوری + ساعت دیواری تهران در رشته */
+export function parseIsoTehranWall(iso: string): {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+} | null {
+  if (!iso) return null;
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (!m) return null;
+  return {
+    year: Number(m[1]),
+    month: Number(m[2]),
+    day: Number(m[3]),
+    hour: Number(m[4]),
+    minute: Number(m[5]),
+  };
+}
+
 /** لحظهٔ انتخاب‌شده توسط کاربر به‌عنوان ساعت دیواری تهران → ISO با offset */
 export function dateObjectToIsoTehran(obj: DateObject): string {
   const g = obj.convert(gregorian);
@@ -27,21 +75,48 @@ export function jalaliPartsToIsoTehran(parts: JalaliDateTimeParts): string {
 }
 
 export function defaultIsoTehranNow(): string {
-  const now = new DateObject({ calendar: persian });
-  return dateObjectToIsoTehran(now);
+  const w = gregorianWallClockInTehran(new Date());
+  const g = new DateObject({
+    calendar: gregorian,
+    year: w.year,
+    month: w.month,
+    day: w.day,
+    hour: w.hour,
+    minute: w.minute,
+    second: 0,
+  });
+  return dateObjectToIsoTehran(g.convert(persian));
 }
 
 export function defaultIsoTehranPlusHours(hours: number): string {
-  const d = new DateObject({ calendar: persian });
-  d.add(hours, 'hours');
-  return dateObjectToIsoTehran(d);
+  const base = parseStoredDatetime(defaultIsoTehranNow());
+  const shifted = new Date(base.getTime() + hours * 3600 * 1000);
+  const w = gregorianWallClockInTehran(shifted);
+  const g = new DateObject({
+    calendar: gregorian,
+    year: w.year,
+    month: w.month,
+    day: w.day,
+    hour: w.hour,
+    minute: w.minute,
+    second: 0,
+  });
+  return dateObjectToIsoTehran(g.convert(persian));
 }
 
 export function isoTehranToDateObject(iso: string): DateObject | null {
-  if (!iso) return null;
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return new DateObject({ date: parsed, calendar: persian });
+  const wall = parseIsoTehranWall(iso);
+  if (!wall) return null;
+  const g = new DateObject({
+    calendar: gregorian,
+    year: wall.year,
+    month: wall.month,
+    day: wall.day,
+    hour: wall.hour,
+    minute: wall.minute,
+    second: 0,
+  });
+  return g.convert(persian);
 }
 
 export function isoTehranToParts(iso: string): JalaliDateTimeParts | null {

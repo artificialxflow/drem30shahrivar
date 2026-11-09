@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Card, Button, Tabs, Badge, Input, Table, Column, Modal } from '@/components/UIComponents';
-import { Plus, FileText, Activity, PieChart, Upload } from 'lucide-react';
+import { Plus, FileText, PieChart, Upload } from 'lucide-react';
 import { trackAction } from '@/lib/actionEvents';
 import { IranDateTimeField } from '@/components/forms/IranDateTimeField';
 import { MajorAudienceSelect } from '@/components/admin/MajorAudienceSelect';
@@ -18,6 +18,8 @@ import {
   datetimeLocalRangeTehranLabel,
   isDatetimeLocalEndInPast,
 } from '@/lib/datetime/tehran';
+import { parseStoredDatetime } from '@/lib/datetime/iran';
+import { LiveExamMonitor } from '@/components/admin/LiveExamMonitor';
 
 const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
   ssr: false,
@@ -199,7 +201,7 @@ export default function ExamsPage() {
       setSaveBanner({ kind: 'error', text: 'بسته انتخاب‌شده باید حداقل یک سؤال و زمان معتبر داشته باشد' });
       return;
     }
-    if (new Date(form.startAt).getTime() >= new Date(form.endAt).getTime()) {
+    if (parseStoredDatetime(form.startAt).getTime() >= parseStoredDatetime(form.endAt).getTime()) {
       setSaveBanner({ kind: 'error', text: 'زمان پایان باید بعد از شروع باشد' });
       return;
     }
@@ -360,7 +362,7 @@ export default function ExamsPage() {
     <div className="space-y-6" dir="rtl">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">مرکز آزمون</h1>
-        <p className="text-slate-500 text-sm mt-1">داده از پایگاه داده — مانیتور زنده تخلفات در فاز بعد</p>
+        <p className="text-slate-500 text-sm mt-1">داده از پایگاه داده — مانیتور زنده در تب «در حال برگزاری»</p>
       </div>
 
       {saveBanner ? (
@@ -717,12 +719,7 @@ export default function ExamsPage() {
                     <p className="text-slate-600 text-sm">اکنون آزمون ongoing در سیستم نیست.</p>
                   </Card>
                 )}
-                <Card className="bg-slate-50 border-dashed">
-                  <p className="text-sm text-slate-600 flex items-center gap-2">
-                    <Activity size={18} className="text-rose-500" />
-                    گزارش تخلفات و پیشرفت زنده — نیاز به رویداد سمت کلاینت (WebSocket) در فاز بعد
-                  </p>
-                </Card>
+                <LiveExamMonitor autoRefreshMs={8000} compact showViolations />
               </div>
             ),
           },

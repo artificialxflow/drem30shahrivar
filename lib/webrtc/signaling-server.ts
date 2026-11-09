@@ -134,6 +134,12 @@ export function initializeSignalingServer(server: HTTPServer) {
       });
     });
 
+    socket.on('join-exam-monitor', ({ examId, userId }: { examId: string; userId?: string }) => {
+      if (!examId) return;
+      socket.join(`exam-monitor:${examId}`);
+      socket.emit('exam-monitor-joined', { examId, userId: userId || null });
+    });
+
     // Handle WebRTC signaling
     socket.on('offer', ({ to, offer }: { to: string; offer: RTCSessionDescriptionInit }) => {
       console.log('[Signaling] Offer from', socket.id, 'to', to);

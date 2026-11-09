@@ -559,13 +559,7 @@ export default function QuestionPacksPage() {
             />
           </div>
         </div>
-        {filtered.length === 0 ? (
-          <p className="text-sm text-slate-500 text-center py-6">
-            برای رشته «{majorTab}» بسته‌ای در جدول نیست.
-          </p>
-        ) : (
-          <Table columns={columns} data={filtered} />
-        )}
+        {filtered.length > 0 ? <Table columns={columns} data={filtered} /> : null}
       </Card>
     </div>
   );

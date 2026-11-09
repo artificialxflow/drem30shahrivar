@@ -104,6 +104,16 @@ export async function GET(request: NextRequest) {
     };
   });
 
+  const recentViolations = await prisma.managedExamSessionEvent.findMany({
+    where: {
+      managedExamId: exam.id,
+      kind: { in: ['tab_hidden', 'window_blur'] },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 15,
+    include: { student: { select: { name: true, phone: true } } },
+  });
+
   return NextResponse.json({
     success: true,
     exam: {
@@ -113,6 +123,12 @@ export async function GET(request: NextRequest) {
       endAt: exam.endAt.toISOString(),
     },
     rows,
+    recentViolations: recentViolations.map((e) => ({
+      id: e.id,
+      kind: e.kind,
+      studentName: e.student.name || e.student.phone,
+      at: e.createdAt.toISOString(),
+    })),
     message:
       rows.length === 0
         ? 'آزمون فعال است؛ هنوز هیچ ارسالی در نتایج ثبت نشده.'

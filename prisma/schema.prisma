@@ -28,6 +28,7 @@ model User {
   topicProgress         TopicProgress[]
   managedExamResults    ManagedExamResult[]
   managedExamEnrollments ManagedExamEnrollment[]
+  managedExamSessionEvents ManagedExamSessionEvent[]
   attendanceRecords     AttendanceRecord[] @relation("StudentAttendance")
   attendanceRecorded    AttendanceRecord[] @relation("AttendanceRecorder")
   studyPlans            StudentStudyPlan[]
@@ -252,6 +253,7 @@ model ManagedExam {
   results     ManagedExamResult[]
   enrollments ManagedExamEnrollment[]
   examPacks   ManagedExamPack[]
+  sessionEvents ManagedExamSessionEvent[]
 
   @@index([startAt, endAt])
   @@index([createdById])
@@ -341,6 +343,22 @@ model AiUsageLog {
 
   @@index([userId, createdAt])
   @@map("ai_usage_logs")
+}
+
+model ManagedExamSessionEvent {
+  id            String   @id @default(cuid())
+  managedExamId String
+  studentId     String
+  kind          String   @db.VarChar(40)
+  meta          Json?
+  createdAt     DateTime @default(now())
+
+  managedExam ManagedExam @relation(fields: [managedExamId], references: [id], onDelete: Cascade)
+  student     User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([managedExamId, createdAt])
+  @@index([studentId])
+  @@map("managed_exam_session_events")
 }
 
 model ManagedExamResult {
