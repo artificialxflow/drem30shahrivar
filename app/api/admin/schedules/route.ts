@@ -62,12 +62,28 @@ export async function POST(request: NextRequest) {
   if (!studentId || !startAt || !dueAt) {
     return NextResponse.json({ error: 'studentId و تاریخ‌ها الزامی است' }, { status: 400 });
   }
-  const topics: string[] = Array.isArray(body.topics)
-    ? body.topics.map((x: unknown) => String(x)).filter((t: string) => t.trim())
+  type TopicEntry = { title: string; curriculumItemId?: string | null };
+  const topics: TopicEntry[] = Array.isArray(body.topics)
+    ? body.topics
+        .map((x: unknown) => {
+          if (x && typeof x === 'object' && 'title' in x) {
+            const o = x as { title?: string; curriculumItemId?: string };
+            const title = String(o.title || '').trim();
+            if (!title) return null;
+            return {
+              title,
+              curriculumItemId: o.curriculumItemId ? String(o.curriculumItemId) : null,
+            };
+          }
+          const title = String(x).trim();
+          return title ? { title, curriculumItemId: null } : null;
+        })
+        .filter((t: TopicEntry | null): t is TopicEntry => t !== null)
     : String(body.topicsText || '')
         .split('\n')
         .map((t: string) => t.trim())
-        .filter(Boolean);
+        .filter(Boolean)
+        .map((title) => ({ title, curriculumItemId: null }));
 
   const plan = await prisma.studentStudyPlan.create({
     data: {
@@ -77,19 +93,20 @@ export async function POST(request: NextRequest) {
       startAt,
       dueAt,
       examNotes: body.examNotes ? String(body.examNotes) : null,
-      teacherNotes: body.teacherNotes ? String(body.teacherNotes) : null,
+      teacherNotes: body.teacherNotes ? String(body.teacherNotes).trim() || null : null,
+      advisorUserId: body.advisorUserId ? String(body.advisorUserId) : null,
       ...(topics.length
         ? {
             topics: {
-              create: topics.map((title, sortOrder) => ({
-                title,
+              create: topics.map((entry, sortOrder) => ({
+                title: entry.title,
                 sortOrder,
-                curriculumItemId: null,
+                curriculumItemId: entry.curriculumItemId ?? null,
               })),
             },
             assignments: {
-              create: topics.map((title) => ({
-                title,
+              create: topics.map((entry) => ({
+                title: entry.title,
                 status: 'pending',
                 dueAt,
               })),

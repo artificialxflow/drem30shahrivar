@@ -64,6 +64,16 @@
 
 ---
 
+## v8.1 — تقویم تهران + دراپ‌داون لیست‌ها
+
+- [x] `react-multi-date-picker` + `IranDateTimeField` + `lib/datetime/iran.ts`
+- [x] برنامه‌ریزی: پایه، معلم (admin)، آزمون‌ها، مباحث curriculum
+- [x] آزمون: `MajorAudienceSelect`؛ کلاس: درس از curriculum
+- [x] رویداد / لیدربورد: پایه از curriculum
+- [x] migration `advisorUserId` روی `StudentStudyPlan`
+
+---
+
 ## v8-6 — پیوست اپراتور
 
 - [x] به‌روز `updates/04/09/REPORT.md`

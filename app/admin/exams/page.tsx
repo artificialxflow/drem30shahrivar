@@ -6,7 +6,8 @@ import dynamic from 'next/dynamic';
 import { Card, Button, Tabs, Badge, Input, Table, Column } from '@/components/UIComponents';
 import { Plus, FileText, Activity, PieChart, Upload } from 'lucide-react';
 import { trackAction } from '@/lib/actionEvents';
-import { JalaliDateTimeInput } from '@/components/forms/JalaliDateTimeInput';
+import { IranDateTimeField } from '@/components/forms/IranDateTimeField';
+import { MajorAudienceSelect } from '@/components/admin/MajorAudienceSelect';
 import { JalaliQuickTimeChips } from '@/components/forms/JalaliQuickTimeChips';
 import { defaultDatetimeLocalNow, defaultDatetimeLocalPlusHours } from '@/lib/datetime/jalali';
 import { answerKeyJsonToLegacyString, mergePackAnswerKeys } from '@/lib/managedExam/answerKey';
@@ -347,12 +348,12 @@ export default function ExamsPage() {
                 <label className="text-xs text-slate-500">عنوان آزمون</label>
                 <Input value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} />
               </div>
-              <div>
-                <label className="text-xs text-slate-500">گروه/کلاس هدف</label>
-                <Input value={form.audience} onChange={(e) => setForm((p) => ({ ...p, audience: e.target.value }))} />
-              </div>
-              <JalaliDateTimeInput
-                label="زمان شروع (شمسی)"
+              <MajorAudienceSelect
+                value={form.audience}
+                onChange={(audience) => setForm((p) => ({ ...p, audience }))}
+              />
+              <IranDateTimeField
+                label="زمان شروع"
                 value={form.startAt}
                 onChange={(startAt) => setForm((p) => ({ ...p, startAt }))}
               />
@@ -360,8 +361,8 @@ export default function ExamsPage() {
                 value={form.startAt}
                 onChange={(startAt) => setForm((p) => ({ ...p, startAt }))}
               />
-              <JalaliDateTimeInput
-                label="زمان پایان (شمسی)"
+              <IranDateTimeField
+                label="زمان پایان"
                 value={form.endAt}
                 onChange={(endAt) => setForm((p) => ({ ...p, endAt }))}
               />
@@ -380,7 +381,6 @@ export default function ExamsPage() {
                 value={form.extraTimeSeconds}
                 onChange={(e) => setForm((p) => ({ ...p, extraTimeSeconds: Number(e.target.value) || 0 }))}
               />
-              <Input value={form.audience} onChange={(e) => setForm((p) => ({ ...p, audience: e.target.value }))} placeholder="رشته / مخاطب" />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

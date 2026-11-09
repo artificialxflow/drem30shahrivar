@@ -23,6 +23,19 @@ export default function LeaderboardPage() {
   const [gradeKey, setGradeKey] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [gradeOptions, setGradeOptions] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetch('/api/admin/curriculum')
+      .then((r) => r.json())
+      .then((d) => {
+        const grades = (d.tree || [])
+          .filter((n: { type: string }) => n.type === 'grade')
+          .map((n: { title: string }) => n.title);
+        setGradeOptions(grades);
+      })
+      .catch(() => setGradeOptions([]));
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -89,7 +102,16 @@ export default function LeaderboardPage() {
             <option value="ریاضی">ریاضی</option>
             <option value="انسانی">انسانی</option>
           </select>
-          <Input placeholder="پایه (مثلاً دهم)" value={gradeKey} onChange={(e) => setGradeKey(e.target.value)} />
+          <select
+            className="h-10 border rounded-lg px-2 text-sm w-full"
+            value={gradeKey}
+            onChange={(e) => setGradeKey(e.target.value)}
+          >
+            <option value="">همه پایه‌ها</option>
+            {gradeOptions.map((g) => (
+              <option key={g} value={g}>{g}</option>
+            ))}
+          </select>
           <Badge variant="info">
             {from && to ? `از ${from} تا ${to}` : 'بازه: همه زمان‌ها'}
           </Badge>

@@ -1,10 +1,7 @@
 'use client';
 
-import {
-  datetimeLocalToJalaliParts,
-  defaultJalaliParts,
-  jalaliPartsToDatetimeLocal,
-} from '@/lib/datetime/jalali';
+import { defaultJalaliParts, jalaliPartsToDatetimeLocal } from '@/lib/datetime/jalali';
+import { isoTehranToParts, isoTehranWithHour, jalaliPartsToIsoTehran } from '@/lib/datetime/iran';
 
 const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
 
@@ -16,12 +13,16 @@ type Props = {
 
 /** سریع‌تر کردن انتخاب ساعت شروع شبیه emamiac (۰۹–۲۳). */
 export function JalaliQuickTimeChips({ value, onChange, label = 'ساعت سریع' }: Props) {
-  const parts = datetimeLocalToJalaliParts(value);
+  const parts = value.includes('+') || value.includes('Z') ? isoTehranToParts(value) : null;
   const activeHour = parts?.hour;
 
   const pick = (hour: number) => {
-    const base = datetimeLocalToJalaliParts(value) ?? defaultJalaliParts();
-    onChange(jalaliPartsToDatetimeLocal({ ...base, hour, minute: base.minute || 0 }));
+    if (value.includes('+')) {
+      onChange(isoTehranWithHour(value, hour, parts?.minute ?? 0));
+      return;
+    }
+    const base = defaultJalaliParts();
+    onChange(jalaliPartsToIsoTehran({ ...base, hour, minute: base.minute || 0 }));
   };
 
   return (

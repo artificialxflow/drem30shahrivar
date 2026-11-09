@@ -19,6 +19,19 @@ export default function SchedulePage() {
   const [showAdd, setShowAdd] = React.useState(false);
   const [newTitle, setNewTitle] = React.useState('');
   const [newGroup, setNewGroup] = React.useState('عمومی');
+  const [gradeOptions, setGradeOptions] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    fetch('/api/admin/curriculum')
+      .then((r) => r.json())
+      .then((d) => {
+        const grades = (d.tree || [])
+          .filter((n: { type: string }) => n.type === 'grade')
+          .map((n: { title: string }) => n.title);
+        setGradeOptions(grades);
+      })
+      .catch(() => setGradeOptions([]));
+  }, []);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [editTitle, setEditTitle] = React.useState('');
 
@@ -100,7 +113,16 @@ export default function SchedulePage() {
         {showAdd && (
           <div className="mb-4 p-3 border border-slate-200 rounded-lg bg-slate-50 space-y-2">
             <Input placeholder="عنوان رویداد" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} />
-            <Input placeholder="گروه / کلاس" value={newGroup} onChange={(e) => setNewGroup(e.target.value)} />
+            <select
+              className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm"
+              value={newGroup}
+              onChange={(e) => setNewGroup(e.target.value)}
+            >
+              <option value="عمومی">عمومی</option>
+              {gradeOptions.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
             <div className="flex gap-2">
               <Button size="sm" onClick={addEvent}>ذخیره</Button>
               <Button size="sm" variant="ghost" onClick={() => setShowAdd(false)}>انصراف</Button>

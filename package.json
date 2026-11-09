@@ -52,6 +52,7 @@
     "react-dropzone": "^14.2.3",
     "react-hook-form": "^7.68.0",
     "react-is": "^19.2.3",
+    "react-multi-date-picker": "^4.5.2",
     "react-pdf": "^10.2.0",
     "recharts": "^3.5.1",
     "simple-peer": "^9.11.1",

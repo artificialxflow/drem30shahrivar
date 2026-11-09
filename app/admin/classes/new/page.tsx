@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { CurriculumTreeNode } from '@/lib/curriculum/buildTree';
 import { useRouter } from 'next/navigation';
 import { Card, Button, Input } from '@/components/UIComponents';
 import { ArrowRight, Save, X } from 'lucide-react';
@@ -35,6 +36,24 @@ export default function NewClassPage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [curriculumTree, setCurriculumTree] = useState<CurriculumTreeNode[]>([]);
+
+  useEffect(() => {
+    fetch('/api/admin/curriculum')
+      .then((r) => r.json())
+      .then((d) => setCurriculumTree(d.tree || []))
+      .catch(() => setCurriculumTree([]));
+  }, []);
+
+  const subjectOptions = useMemo(() => {
+    const titles = new Set<string>();
+    for (const grade of curriculumTree.filter((n) => n.type === 'grade')) {
+      for (const sub of grade.children.filter((c) => c.type === 'subject')) {
+        titles.add(sub.title);
+      }
+    }
+    return Array.from(titles).sort((a, b) => a.localeCompare(b, 'fa'));
+  }, [curriculumTree]);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -173,14 +192,32 @@ export default function NewClassPage() {
               <label className="block text-sm font-medium text-slate-700 mb-2">
                 درس <span className="text-red-500">*</span>
               </label>
-              <Input
-                name="subject"
-                value={formData.subject}
-                onChange={handleChange}
-                placeholder="مثلاً: ریاضی"
-                required
-                disabled={isLoading}
-              />
+              {subjectOptions.length > 0 ? (
+                <select
+                  name="subject"
+                  value={formData.subject}
+                  onChange={handleChange}
+                  required
+                  disabled={isLoading}
+                  className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                >
+                  <option value="">انتخاب درس</option>
+                  {subjectOptions.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <Input
+                  name="subject"
+                  value={formData.subject}
+                  onChange={handleChange}
+                  placeholder="مثلاً: ریاضی"
+                  required
+                  disabled={isLoading}
+                />
+              )}
             </div>
 
             <div>

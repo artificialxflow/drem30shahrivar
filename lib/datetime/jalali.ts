@@ -1,4 +1,5 @@
 import PersianDate from 'persian-date';
+import { defaultIsoTehranNow, defaultIsoTehranPlusHours } from '@/lib/datetime/iran';
 
 export type JalaliDateTimeParts = {
   year: number;
@@ -20,20 +21,11 @@ export function defaultJalaliParts(): JalaliDateTimeParts {
 }
 
 export function defaultDatetimeLocalPlusHours(hours: number): string {
-  const p = new PersianDate();
-  p.add(hours, 'hour');
-  const parts: JalaliDateTimeParts = {
-    year: p.year(),
-    month: p.month(),
-    day: p.date(),
-    hour: p.hour(),
-    minute: p.minute(),
-  };
-  return jalaliPartsToDatetimeLocal(parts);
+  return defaultIsoTehranPlusHours(hours);
 }
 
 export function defaultDatetimeLocalNow(): string {
-  return jalaliPartsToDatetimeLocal(defaultJalaliParts());
+  return defaultIsoTehranNow();
 }
 
 /** `datetime-local` value (local Gregorian) from form state */

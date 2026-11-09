@@ -12,10 +12,10 @@ export function formatInTehran(isoOrDate: string | Date): string {
   }
 }
 
-/** مقدار `datetime-local` از فرم جلالی — تفسیر به‌عنوان زمان محلی مرورگر */
-export function formatDatetimeLocalAsTehran(datetimeLocal: string): string {
-  if (!datetimeLocal) return '—';
-  const d = new Date(datetimeLocal);
+/** نمایش بازهٔ زمانی ذخیره‌شده (ISO تهران یا datetime-local قدیمی) */
+export function formatDatetimeLocalAsTehran(value: string): string {
+  if (!value) return '—';
+  const d = new Date(value.length === 16 ? `${value}:00+03:30` : value);
   if (Number.isNaN(d.getTime())) return '—';
   return `${d.toLocaleString('fa-IR', { timeZone: TEHRAN_TIME_ZONE })} (تهران)`;
 }
