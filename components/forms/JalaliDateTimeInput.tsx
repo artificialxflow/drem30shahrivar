@@ -50,6 +50,7 @@ export function JalaliDateTimeInput({ label, value, onChange }: Props) {
   return (
     <div>
       <label className="text-xs text-slate-500">{label}</label>
+      <p className="text-[10px] text-slate-400 mt-0.5">تقویم شمسی؛ ذخیره UTC؛ نمایش رسمی به وقت تهران</p>
       <div className="grid grid-cols-5 gap-1.5 mt-0.5">
         {field('year', 'سال', 1500)}
         {field('month', 'ماه', 12)}

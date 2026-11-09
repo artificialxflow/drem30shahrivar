@@ -29,6 +29,9 @@ export async function POST(request: NextRequest) {
   if (!title || !audience || !startAt || !endAt || Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime())) {
     return NextResponse.json({ error: 'ورودی نامعتبر است' }, { status: 400 });
   }
+  if (startAt.getTime() >= endAt.getTime()) {
+    return NextResponse.json({ error: 'زمان پایان باید بعد از شروع باشد' }, { status: 400 });
+  }
   const packRows = Array.isArray(body.packs) ? body.packs : [];
   const validPacksEarly = packRows.filter((row: { packId?: string }) => row?.packId && String(row.packId).length > 0);
   if (validPacksEarly.length === 0) {

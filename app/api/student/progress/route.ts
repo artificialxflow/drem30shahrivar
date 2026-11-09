@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
     }
 
-    const [enrollments, topicItems, examResults] = await Promise.all([
+    const [enrollments, topicItems, examResults, managedResults] = await Promise.all([
       prisma.classEnrollment.findMany({
       where: { studentId },
       include: {
@@ -37,6 +37,18 @@ export async function GET(request: NextRequest) {
       prisma.examResult.findMany({
         where: { studentId },
         include: { exam: true },
+      }),
+      prisma.managedExamResult.findMany({
+        where: {
+          studentId,
+          submittedAt: { not: null },
+          score: { not: null },
+          managedExam: { includeInAverage: true },
+        },
+        include: {
+          managedExam: { select: { title: true, audience: true } },
+        },
+        orderBy: { submittedAt: 'desc' },
       }),
     ]);
 
@@ -119,7 +131,11 @@ export async function GET(request: NextRequest) {
       total: totalTopics || 1,
     };
 
-    const allScores = examResults.map((item) => item.score);
+    const legacyScores = examResults.map((item) => item.score);
+    const managedScores = managedResults
+      .map((r) => r.score)
+      .filter((s): s is number => typeof s === 'number' && Number.isFinite(s));
+    const allScores = [...legacyScores, ...managedScores];
     const progress: StudentProgress = {
       studentId,
       studentName: student?.name || student?.phone || 'دانش‌آموز',
@@ -142,11 +158,21 @@ export async function GET(request: NextRequest) {
       average: 15.5,
     }));
 
+    const managedExamsRecent = managedResults.slice(0, 8).map((r) => ({
+      examId: r.managedExamId,
+      title: r.managedExam.title,
+      audience: r.managedExam.audience,
+      score: r.score,
+      submittedAt: r.submittedAt?.toISOString() ?? null,
+    }));
+
     return NextResponse.json({
       success: true,
       progress,
       stats,
       radarData,
+      managedExamsCount: managedResults.length,
+      managedExamsRecent,
     });
   } catch (error) {
     console.error('Error fetching student progress:', error);

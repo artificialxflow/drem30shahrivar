@@ -61,7 +61,7 @@ export default function StudentDashboardPage() {
   }, [user?.id]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-w-7xl mx-auto px-4 w-full">
       <Suspense fallback={null}>
         <RoleAccessNotice />
       </Suspense>

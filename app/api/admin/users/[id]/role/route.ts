@@ -28,6 +28,23 @@ export async function PUT(
       );
     }
 
+    const current = await prisma.user.findUnique({
+      where: { id },
+      select: { role: true },
+    });
+    if (!current) {
+      return NextResponse.json({ error: 'کاربر یافت نشد' }, { status: 404 });
+    }
+    if (current.role === 'admin' && role !== 'admin') {
+      const adminCount = await prisma.user.count({ where: { role: 'admin' } });
+      if (adminCount <= 1) {
+        return NextResponse.json(
+          { error: 'حداقل یک مدیر در سیستم باید باقی بماند' },
+          { status: 400 },
+        );
+      }
+    }
+
     // به‌روزرسانی نقش کاربر
     const updatedUser = await prisma.user.update({
       where: { id },

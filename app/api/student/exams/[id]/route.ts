@@ -23,7 +23,7 @@ export async function GET(
   const result = await prisma.managedExamResult.findUnique({
     where: { managedExamId_studentId: { managedExamId: id, studentId: user.id } },
   });
-  const hasSubmitted = Boolean(result);
+  const hasSubmitted = Boolean(result?.submittedAt);
   const canTake =
     status === 'ongoing' && (!hasSubmitted || !exam.preventRetake);
   const showAnswer =

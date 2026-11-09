@@ -153,11 +153,16 @@ export default function AdminAiSettingsPage() {
               <h2 className="font-bold mb-3">GapGPT</h2>
               <div className="grid gap-3">
                 <input
+                  type="password"
+                  autoComplete="off"
                   className="border rounded-lg px-3 py-2 text-sm w-full"
                   placeholder="کلید جدید (خالی = بدون تغییر)"
                   value={gapKey}
                   onChange={(e) => setGapKey(e.target.value)}
                 />
+                {settings?.gapGptKeyMask ? (
+                  <p className="text-xs text-slate-500">کلید فعلی: {settings.gapGptKeyMask} (فقط نمایش پوشانده)</p>
+                ) : null}
                 <input
                   className="border rounded-lg px-3 py-2 text-sm"
                   value={form.gapgptBaseUrl}
@@ -188,11 +193,16 @@ export default function AdminAiSettingsPage() {
             <Card>
               <h2 className="font-bold mb-3">Google GenAI</h2>
               <input
+                type="password"
+                autoComplete="off"
                 className="border rounded-lg px-3 py-2 text-sm w-full mb-3"
                 placeholder="کلید Google (خالی = بدون تغییر)"
                 value={googleKey}
                 onChange={(e) => setGoogleKey(e.target.value)}
               />
+              {settings?.googleKeyMask ? (
+                <p className="text-xs text-slate-500 mb-3">کلید فعلی: {settings.googleKeyMask}</p>
+              ) : null}
               <input
                 className="border rounded-lg px-3 py-2 text-sm w-full mb-3"
                 value={form.googleChatModel}

@@ -1,10 +1,10 @@
-/** آزمون‌های قابل‌توجه در کارت «پیش‌رو»: زمان‌بندی‌شده یا ongoing با امکان شرکت */
+/** آزمون‌های پیش‌رو: زمان‌بندی‌شده یا ongoing هنوز ارسال نشده */
 export function countStudentUpcomingExams(
-  exams: { status: string; canTake?: boolean }[],
+  exams: { status: string; hasSubmitted?: boolean; canTake?: boolean }[],
 ): number {
   return exams.filter(
     (e) =>
       e.status === 'scheduled' ||
-      (e.status === 'ongoing' && e.canTake !== false),
+      (e.status === 'ongoing' && !e.hasSubmitted && e.canTake !== false),
   ).length;
 }

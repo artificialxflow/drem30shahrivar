@@ -64,6 +64,12 @@ export default function QuestionPacksPage() {
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const excelInputRef = useRef<HTMLInputElement>(null);
 
+  const onMajorTabChange = (tab: MajorTab) => {
+    setMajorTab(tab);
+    setPacks([]);
+    setGroups([]);
+  };
+
   const load = useCallback(async () => {
     const majorQ = encodeURIComponent(majorTab);
     const [packRes, curRes] = await Promise.all([
@@ -317,7 +323,7 @@ export default function QuestionPacksPage() {
             ؛ ورود دسته‌ای با اکسل
           </p>
           <div className="mt-3">
-            <MajorTabs value={majorTab} onChange={setMajorTab} />
+            <MajorTabs value={majorTab} onChange={onMajorTabChange} />
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -371,7 +377,7 @@ export default function QuestionPacksPage() {
         {groups.map((g) => (
           <ExpandableLessonRow key={g.key} group={g} />
         ))}
-        {groups.length === 0 && (
+        {groups.length === 0 && filtered.length === 0 && (
           <p className="text-sm text-slate-500 text-center py-4">برای رشته «{majorTab}» بسته‌ای نیست.</p>
         )}
       </div>

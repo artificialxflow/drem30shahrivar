@@ -13,6 +13,10 @@ import { answerKeyJsonToLegacyString, mergePackAnswerKeys } from '@/lib/managedE
 import { StudentMultiSelect } from '@/components/admin/StudentMultiSelect';
 import { PackPickerTable } from '@/components/admin/PackPickerTable';
 import { formatDateTimeFa } from '@/lib/datetime/formatFa';
+import {
+  datetimeLocalRangeTehranLabel,
+  isDatetimeLocalEndInPast,
+} from '@/lib/datetime/tehran';
 
 const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
   ssr: false,
@@ -65,8 +69,8 @@ export default function ExamsPage() {
   const [form, setForm] = useState({
     title: '',
     audience: '',
-    startAt: defaultDatetimeLocalNow(),
-    endAt: defaultDatetimeLocalPlusHours(2),
+    startAt: '',
+    endAt: '',
     answerKey: '',
     questionPdfName: '',
     answerPdfName: '',
@@ -94,6 +98,11 @@ export default function ExamsPage() {
 
   useEffect(() => {
     setDatesReady(true);
+    setForm((p) => ({
+      ...p,
+      startAt: p.startAt || defaultDatetimeLocalNow(),
+      endAt: p.endAt || defaultDatetimeLocalPlusHours(2),
+    }));
   }, []);
 
   const formatExamWhen = (iso: string) => (datesReady ? formatDateTimeFa(iso) : '…');
@@ -166,6 +175,17 @@ export default function ExamsPage() {
     if (selectedPackIds.size === 0) {
       window.alert('حداقل یک بسته سؤال انتخاب کنید');
       return;
+    }
+    if (examTotals.questions < 1 || examTotals.minutes < 1) {
+      window.alert('بسته انتخاب‌شده باید حداقل یک سؤال و زمان معتبر داشته باشد');
+      return;
+    }
+    if (new Date(form.startAt).getTime() >= new Date(form.endAt).getTime()) {
+      window.alert('زمان پایان باید بعد از شروع باشد');
+      return;
+    }
+    if (isDatetimeLocalEndInPast(form.endAt)) {
+      if (!window.confirm('پایان آزمون در گذشته است. همچنان ذخیره شود؟')) return;
     }
     const summary = [
       `عنوان: ${form.title.trim()}`,
@@ -498,9 +518,19 @@ export default function ExamsPage() {
 
           <div className="w-full lg:w-72 shrink-0 space-y-3">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+              <p className="font-medium text-slate-800 mb-1">خلاصه قبل از ذخیره</p>
+              <div className="flex justify-between gap-2"><span>مخاطب</span><strong className="text-left">{form.audience.trim() || '—'}</strong></div>
               <div className="flex justify-between"><span>کل زمان</span><strong>{examTotals.minutes} دقیقه</strong></div>
               <div className="flex justify-between"><span>کل سوالات</span><strong>{examTotals.questions}</strong></div>
               <div className="flex justify-between"><span>دفترچه‌ها</span><strong>{examTotals.booklets}</strong></div>
+              {form.startAt && form.endAt ? (
+                <p className="text-[11px] text-slate-600 pt-1 border-t border-slate-200 mt-1 leading-relaxed">
+                  بازه (تهران): {datetimeLocalRangeTehranLabel(form.startAt, form.endAt)}
+                </p>
+              ) : null}
+              {form.endAt && isDatetimeLocalEndInPast(form.endAt) ? (
+                <p className="text-[11px] text-amber-700">هشدار: پایان در گذشته است</p>
+              ) : null}
             </div>
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs text-slate-600">
               <div className="flex justify-between">

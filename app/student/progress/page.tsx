@@ -56,6 +56,9 @@ export default function StudentProgressPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'overview' | 'subjects' | 'roadmap'>('overview');
   const [timeRange, setTimeRange] = useState<'month' | 'quarter' | 'year'>('quarter');
+  const [managedExamsRecent, setManagedExamsRecent] = useState<
+    { title: string; score: number | null; submittedAt: string | null }[]
+  >([]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -70,6 +73,7 @@ export default function StudentProgressPage() {
           setProgress(data.progress);
           setStats(data.stats);
           setRadarData(data.radarData || []);
+          setManagedExamsRecent(data.managedExamsRecent || []);
         }
       } catch (err) {
         console.error('Error fetching progress:', err);
@@ -168,6 +172,25 @@ export default function StudentProgressPage() {
           </div>
         </Card>
       </div>
+
+      {managedExamsRecent.length > 0 && (
+        <Card>
+          <h2 className="text-lg font-bold text-slate-900 mb-4">آخرین آزمون‌های مرکز آزمون</h2>
+          <ul className="space-y-2">
+            {managedExamsRecent.map((exam, idx) => (
+              <li
+                key={`${exam.title}-${idx}`}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm border-b border-slate-100 py-2 last:border-0"
+              >
+                <span className="font-medium text-slate-800">{exam.title}</span>
+                <span className="text-emerald-700 font-bold">
+                  {exam.score != null ? `${exam.score.toFixed(1)}%` : '—'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {/* Tabs */}
       <Card noPadding>

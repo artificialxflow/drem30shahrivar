@@ -1,10 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { Card, Badge, Button } from '@/components/UIComponents';
-import { Clock } from 'lucide-react';
+import { Clock, FileWarning } from 'lucide-react';
 import { AnswerKeyGrid } from '@/components/admin/AnswerKeyGrid';
 import { answersArrayToJson, jsonToAnswersArray } from '@/lib/managedExam/answerKey';
+import { formatInTehran } from '@/lib/datetime/tehran';
+
+const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
+  ssr: false,
+  loading: () => <div className="text-xs text-slate-500 p-4">در حال بارگذاری PDF...</div>,
+});
 
 type ExamListItem = {
   id: string;
@@ -25,6 +32,8 @@ export default function StudentExamsPage() {
   const [answers, setAnswers] = useState<(string | null)[]>([]);
   const [submitScore, setSubmitScore] = useState<number | null>(null);
   const [questionPdfUrl, setQuestionPdfUrl] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
 
   const loadExams = useCallback(async () => {
     const d = await fetch('/api/student/exams').then((r) => r.json()).catch(() => ({ exams: [] }));
@@ -36,19 +45,36 @@ export default function StudentExamsPage() {
   }, [loadExams]);
 
   const startExam = async (id: string) => {
-    const d = await fetch(`/api/student/exams/${id}`).then((r) => r.json());
-    if (!d.exam?.canTake) return;
-    const count = Math.max(d.exam.questionCount || 5, 1);
-    setActiveId(id);
-    setQuestionCount(count);
-    setAnswers(Array(count).fill(null));
-    setSubmitScore(null);
-    setQuestionPdfUrl(d.exam.questionPdfUrl || null);
-    await fetch(`/api/student/exams/${id}/progress`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ currentQuestionIndex: 0, answers: [] }),
-    });
+    setStartError(null);
+    setStarting(true);
+    try {
+      const detailRes = await fetch(`/api/student/exams/${id}`);
+      const d = await detailRes.json().catch(() => ({}));
+      if (!detailRes.ok || !d.exam?.canTake) {
+        setStartError(d.error || 'امکان شروع این آزمون در حال حاضر وجود ندارد');
+        return;
+      }
+      const progressRes = await fetch(`/api/student/exams/${id}/progress`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentQuestionIndex: 0, answers: [] }),
+      });
+      const progressData = await progressRes.json().catch(() => ({}));
+      if (!progressRes.ok) {
+        setStartError(progressData.error || 'خطا در شروع آزمون؛ دوباره تلاش کنید');
+        return;
+      }
+      const count = Math.max(d.exam.questionCount || 5, 1);
+      setActiveId(id);
+      setQuestionCount(count);
+      setAnswers(Array(count).fill(null));
+      setSubmitScore(null);
+      setQuestionPdfUrl(d.exam.questionPdfUrl || null);
+    } catch {
+      setStartError('خطا در اتصال به سرور');
+    } finally {
+      setStarting(false);
+    }
   };
 
   useEffect(() => {
@@ -86,6 +112,7 @@ export default function StudentExamsPage() {
     if (res.ok && data.result) {
       setSubmitScore(data.result.score ?? null);
       setActiveId(null);
+      setQuestionPdfUrl(null);
       await loadExams();
     }
   };
@@ -96,34 +123,52 @@ export default function StudentExamsPage() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 max-w-7xl mx-auto px-4 w-full">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">آزمون‌های من</h1>
         <p className="text-slate-500 mt-1">لیست آزمون‌های مرکز آزمون</p>
       </div>
 
+      {startError && (
+        <Card className="border-amber-200 bg-amber-50 flex items-start gap-3">
+          <FileWarning className="text-amber-600 shrink-0 mt-0.5" size={20} />
+          <p className="text-sm text-amber-900">{startError}</p>
+        </Card>
+      )}
+
       {activeId && (
-        <Card>
-          <h3 className="text-lg font-bold text-slate-900 mb-4">{activeTitle}</h3>
-          {questionPdfUrl && (
-            <a
-              href={questionPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm text-primary font-medium mb-4 inline-block"
-            >
-              باز کردن PDF سوالات
-            </a>
-          )}
-          <p className="text-sm text-slate-600 mb-3">برای هر سؤال یک گزینه ۱ تا ۴ انتخاب کنید (مثل پاسخنامه ادمین).</p>
-          <AnswerKeyGrid
-            questionCount={questionCount}
-            value={answerJson}
-            onChange={(next) => setAnswers(jsonToAnswersArray(next, questionCount).map((a) => a || null))}
-          />
-          <div className="flex items-center gap-3 mt-4">
-            <Button onClick={handleSubmit}>ارسال پاسخ‌ها</Button>
-            <Button variant="outline" onClick={() => setActiveId(null)}>انصراف</Button>
+        <Card className="space-y-4">
+          <h3 className="text-lg font-bold text-slate-900">{activeTitle}</h3>
+          <div className="flex flex-col gap-6">
+            <div className="w-full min-h-[280px] border border-slate-200 rounded-lg overflow-hidden bg-slate-50">
+              {questionPdfUrl ? (
+                <ExamPdfViewer fileUrl={questionPdfUrl} />
+              ) : (
+                <p className="text-sm text-slate-600 p-6 text-center">
+                  فایل PDF سؤالات برای این آزمون در دسترس نیست؛ از پاسخنامه زیر استفاده کنید.
+                </p>
+              )}
+            </div>
+            <div>
+              <p className="text-sm text-slate-600 mb-3">
+                برای هر سؤال یک گزینه ۱ تا ۴ انتخاب کنید.
+              </p>
+              <AnswerKeyGrid
+                questionCount={questionCount}
+                value={answerJson}
+                onChange={(next) =>
+                  setAnswers(jsonToAnswersArray(next, questionCount).map((a) => a || null))
+                }
+              />
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-4">
+                <Button onClick={handleSubmit} className="min-h-11">
+                  ارسال پاسخ‌ها
+                </Button>
+                <Button variant="outline" onClick={() => setActiveId(null)} className="min-h-11">
+                  انصراف
+                </Button>
+              </div>
+            </div>
           </div>
         </Card>
       )}
@@ -134,13 +179,15 @@ export default function StudentExamsPage() {
 
       <div className="space-y-4">
         {exams.length === 0 ? (
-          <Card><p className="text-slate-500 text-sm text-center py-6">آزمونی برای نمایش نیست.</p></Card>
+          <Card>
+            <p className="text-slate-500 text-sm text-center py-8">آزمونی برای نمایش نیست.</p>
+          </Card>
         ) : (
           exams.map((exam) => (
             <Card key={exam.id}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
+                  <div className="flex flex-wrap items-center gap-3 mb-2">
                     <h3 className="text-lg font-bold text-slate-900">{exam.title}</h3>
                     <Badge variant={exam.hasSubmitted ? 'success' : exam.status === 'ongoing' ? 'info' : 'neutral'}>
                       {exam.hasSubmitted ? 'ارسال شده' : exam.status}
@@ -149,7 +196,7 @@ export default function StudentExamsPage() {
                   <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600">
                     <div className="flex items-center gap-1">
                       <Clock size={16} />
-                      <span>{new Date(exam.startAt).toLocaleString('fa-IR')}</span>
+                      <span title="Asia/Tehran">{formatInTehran(exam.startAt)}</span>
                     </div>
                     {exam.score != null && (
                       <span className="font-bold text-emerald-600">نمره: {exam.score}%</span>
@@ -158,20 +205,29 @@ export default function StudentExamsPage() {
                 </div>
                 <div className="flex flex-col sm:items-end gap-2">
                   {exam.canTake ? (
-                    <Button onClick={() => startExam(exam.id)}>
+                    <Button
+                      onClick={() => startExam(exam.id)}
+                      disabled={starting}
+                      className="min-h-11 w-full sm:w-auto"
+                      title={starting ? 'در حال آماده‌سازی…' : undefined}
+                    >
                       {exam.hasSubmitted ? 'شرکت مجدد' : 'شروع آزمون'}
                     </Button>
                   ) : exam.hasSubmitted ? (
-                    <Button variant="outline" disabled>کارنامه ثبت شد</Button>
+                    <Button variant="outline" disabled className="min-h-11" title="پاسخ ثبت شده">
+                      کارنامه ثبت شد
+                    </Button>
                   ) : (
-                    <Button variant="outline" disabled>خارج از بازه زمانی</Button>
+                    <Button variant="outline" disabled className="min-h-11" title="خارج از بازه">
+                      خارج از بازه زمانی
+                    </Button>
                   )}
                   {exam.answerPdfUrl && (
                     <a
                       href={exam.answerPdfUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm text-primary font-medium"
+                      className="text-sm text-primary font-medium text-center sm:text-right"
                     >
                       پاسخ‌نامه PDF
                     </a>

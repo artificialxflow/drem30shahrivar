@@ -61,7 +61,11 @@ export function StudentMultiSelect({
           </label>
         ))}
         {filtered.length === 0 && (
-          <p className="text-center text-slate-500 text-sm py-6">موردی نیست.</p>
+          <p className="text-center text-slate-500 text-sm py-6">
+            {students.length === 0
+              ? 'دانش‌آموزی یافت نشد. نقش کاربر را در مدیریت کاربران روی «دانش‌آموز» بگذارید.'
+              : 'موردی با این جستجو نیست.'}
+          </p>
         )}
       </div>
     </div>
