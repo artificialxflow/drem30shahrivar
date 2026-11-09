@@ -118,6 +118,9 @@ export default function UsersPage() {
     parent: 'warning',
   } as const;
 
+  const studentFilterShowsAdmin =
+    selectedRole === 'student' && !loading && users.some((u) => u.role === 'admin');
+
   const columns: Column<User>[] = [
     { header: 'نام', accessor: (u) => u.name || '-' },
     { header: 'شماره تلفن', accessor: 'phone' },
@@ -181,6 +184,14 @@ export default function UsersPage() {
             </select>
             <Button variant="outline" icon={<Filter size={18}/>}>فیلترها</Button>
           </div>
+
+          {studentFilterShowsAdmin ? (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              فیلتر «دانش‌آموز» است اما حداقل یک کاربر با نقش <strong>مدیر</strong> در نتایج دیده می‌شود.
+              برای UAT حساب دانش‌آموز تست باید نقش <code className="text-xs">student</code> داشته باشد (سند اپراتور:
+              updates/04/01/UAT-ENV.md).
+            </div>
+          ) : null}
 
           {loading ? (
             <div className="text-center py-8">

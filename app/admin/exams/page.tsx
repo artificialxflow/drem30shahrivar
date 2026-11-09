@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { Card, Button, Tabs, Badge, Input, Table, Column } from '@/components/UIComponents';
+import { Card, Button, Tabs, Badge, Input, Table, Column, Modal } from '@/components/UIComponents';
 import { Plus, FileText, Activity, PieChart, Upload } from 'lucide-react';
 import { trackAction } from '@/lib/actionEvents';
 import { IranDateTimeField } from '@/components/forms/IranDateTimeField';
@@ -96,6 +96,11 @@ export default function ExamsPage() {
   const [packSearch, setPackSearch] = useState('');
   const [resultRows, setResultRows] = useState<ResultRow[]>([]);
   const [datesReady, setDatesReady] = useState(false);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [saveModalSummary, setSaveModalSummary] = useState('');
+  const [savePastEndAck, setSavePastEndAck] = useState(false);
+  const [savingExam, setSavingExam] = useState(false);
+  const [saveBanner, setSaveBanner] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
 
   useEffect(() => {
     setDatesReady(true);
@@ -168,37 +173,46 @@ export default function ExamsPage() {
     return data as { fileName: string; originalFileName?: string };
   };
 
-  const saveExam = async () => {
+  const buildSaveSummaryText = () => {
+    const range =
+      form.startAt && form.endAt ? datetimeLocalRangeTehranLabel(form.startAt, form.endAt) : '—';
+    return [
+      `عنوان: ${form.title.trim()}`,
+      `مخاطب: ${form.audience.trim()}`,
+      `بسته: ${selectedPackIds.size} · سوال: ${examTotals.questions} · زمان: ${examTotals.minutes} دقیقه`,
+      `دانش‌آموز: ${selectedStudentIds.size}`,
+      `بازه (تهران): ${range}`,
+    ].join('\n');
+  };
+
+  const openSaveExamModal = () => {
+    setSaveBanner(null);
     if (!form.title.trim() || !form.audience.trim() || !form.startAt || !form.endAt) {
-      window.alert('عنوان، گروه هدف و بازه زمانی الزامی است');
+      setSaveBanner({ kind: 'error', text: 'عنوان، گروه هدف و بازه زمانی الزامی است' });
       return;
     }
     if (selectedPackIds.size === 0) {
-      window.alert('حداقل یک بسته سؤال انتخاب کنید');
+      setSaveBanner({ kind: 'error', text: 'حداقل یک بسته سؤال انتخاب کنید' });
       return;
     }
     if (examTotals.questions < 1 || examTotals.minutes < 1) {
-      window.alert('بسته انتخاب‌شده باید حداقل یک سؤال و زمان معتبر داشته باشد');
+      setSaveBanner({ kind: 'error', text: 'بسته انتخاب‌شده باید حداقل یک سؤال و زمان معتبر داشته باشد' });
       return;
     }
     if (new Date(form.startAt).getTime() >= new Date(form.endAt).getTime()) {
-      window.alert('زمان پایان باید بعد از شروع باشد');
+      setSaveBanner({ kind: 'error', text: 'زمان پایان باید بعد از شروع باشد' });
       return;
     }
-    if (isDatetimeLocalEndInPast(form.endAt)) {
-      if (!window.confirm('پایان آزمون در گذشته است. همچنان ذخیره شود؟')) return;
-    }
-    const summary = [
-      `عنوان: ${form.title.trim()}`,
-      `بسته: ${selectedPackIds.size} · سوال: ${examTotals.questions} · زمان: ${examTotals.minutes} دقیقه`,
-      `دانش‌آموز: ${selectedStudentIds.size}`,
-      `شروع: ${form.startAt} · پایان: ${form.endAt}`,
-    ].join('\n');
-    if (!window.confirm(`ثبت و زمان‌بندی آزمون؟\n\n${summary}`)) return;
-    const res = await fetch('/api/admin/exams', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    setSavePastEndAck(!isDatetimeLocalEndInPast(form.endAt));
+    setSaveModalSummary(buildSaveSummaryText());
+    setSaveModalOpen(true);
+  };
+
+  const confirmSaveExam = async () => {
+    if (isDatetimeLocalEndInPast(form.endAt) && !savePastEndAck) return;
+    setSavingExam(true);
+    setSaveBanner(null);
+    const payload = {
         title: form.title.trim(),
         audience: form.audience.trim(),
         startAt: form.startAt,
@@ -219,37 +233,56 @@ export default function ExamsPage() {
           bookletIndex: idx + 1,
           durationOverrideMinutes: packDurationOverrides[packId],
         })),
-      }),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      window.alert(err.error || 'خطا در ذخیره');
-      return;
+      };
+    try {
+      const res = await fetch('/api/admin/exams', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data.error || 'خطا در ذخیره';
+        setSaveBanner({ kind: 'error', text: msg });
+        await trackAction('exams.create', 'failed', 'admin/exams', {
+          title: form.title,
+          status: res.status,
+          error: msg,
+        });
+        return;
+      }
+      await trackAction('exams.create', 'success', 'admin/exams', { title: form.title });
+      setSaveModalOpen(false);
+      setSaveBanner({ kind: 'success', text: `آزمون «${form.title.trim()}» با موفقیت ثبت شد.` });
+      if (questionLocalBlob) URL.revokeObjectURL(questionLocalBlob);
+      setQuestionLocalBlob(null);
+      setForm({
+        title: '',
+        audience: '',
+        startAt: defaultDatetimeLocalNow(),
+        endAt: defaultDatetimeLocalPlusHours(2),
+        answerKey: '',
+        questionPdfName: '',
+        answerPdfName: '',
+        questionOriginalName: '',
+        answerOriginalName: '',
+        showAnswerAfterEnd: true,
+        preventRetake: false,
+        includeInAverage: true,
+        countAbsence: false,
+        multiBooklet: false,
+        entranceDeadlineMinutes: 15,
+        extraTimeSeconds: 0,
+      });
+      setSelectedPackIds(new Set());
+      setSelectedStudentIds(new Set());
+      await loadAll();
+    } catch {
+      setSaveBanner({ kind: 'error', text: 'خطا در اتصال به سرور' });
+      await trackAction('exams.create', 'failed', 'admin/exams', { title: form.title, error: 'network' });
+    } finally {
+      setSavingExam(false);
     }
-    await trackAction('exams.create', 'success', 'admin/exams', { title: form.title });
-    if (questionLocalBlob) URL.revokeObjectURL(questionLocalBlob);
-    setQuestionLocalBlob(null);
-    setForm({
-      title: '',
-      audience: '',
-      startAt: defaultDatetimeLocalNow(),
-      endAt: defaultDatetimeLocalPlusHours(2),
-      answerKey: '',
-      questionPdfName: '',
-      answerPdfName: '',
-      questionOriginalName: '',
-      answerOriginalName: '',
-      showAnswerAfterEnd: true,
-      preventRetake: false,
-      includeInAverage: true,
-      countAbsence: false,
-      multiBooklet: false,
-      entranceDeadlineMinutes: 15,
-      extraTimeSeconds: 0,
-    });
-    setSelectedPackIds(new Set());
-    setSelectedStudentIds(new Set());
-    await loadAll();
   };
 
   const packPickRows = useMemo(
@@ -329,6 +362,18 @@ export default function ExamsPage() {
         <h1 className="text-2xl font-bold text-slate-900">مرکز آزمون</h1>
         <p className="text-slate-500 text-sm mt-1">داده از پایگاه داده — مانیتور زنده تخلفات در فاز بعد</p>
       </div>
+
+      {saveBanner ? (
+        <div
+          className={`rounded-lg px-4 py-3 text-sm ${
+            saveBanner.kind === 'success'
+              ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+              : 'bg-red-50 text-red-900 border border-red-200'
+          }`}
+        >
+          {saveBanner.text}
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard label="تعداد سوال (جمع کلیدها)" value={stats ? String(stats.estimatedQuestions) : '—'} />
@@ -546,10 +591,47 @@ export default function ExamsPage() {
                 <Badge variant="neutral">{stats?.examCount ?? 0}</Badge>
               </div>
             </div>
-            <Button icon={<Plus size={18} />} className="w-full" onClick={saveExam}>ذخیره و زمان‌بندی</Button>
+            <Button
+              icon={<Plus size={18} />}
+              className="w-full"
+              onClick={openSaveExamModal}
+              disabled={savingExam}
+            >
+              {savingExam ? 'در حال ذخیره…' : 'ذخیره و زمان‌بندی'}
+            </Button>
           </div>
         </div>
       </Card>
+
+      <Modal
+        isOpen={saveModalOpen}
+        onClose={() => !savingExam && setSaveModalOpen(false)}
+        title="ثبت و زمان‌بندی آزمون"
+      >
+        <p className="text-sm text-slate-600 whitespace-pre-wrap mb-4">{saveModalSummary}</p>
+        {form.endAt && isDatetimeLocalEndInPast(form.endAt) ? (
+          <label className="flex items-start gap-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
+            <input
+              type="checkbox"
+              checked={savePastEndAck}
+              onChange={(e) => setSavePastEndAck(e.target.checked)}
+              className="mt-1 rounded border-amber-400"
+            />
+            <span>پایان آزمون در گذشته است؛ با آگاهی می‌خواهم ثبت کنم.</span>
+          </label>
+        ) : null}
+        <div className="flex gap-2 justify-end">
+          <Button variant="outline" onClick={() => setSaveModalOpen(false)} disabled={savingExam}>
+            انصراف
+          </Button>
+          <Button
+            onClick={confirmSaveExam}
+            disabled={savingExam || (isDatetimeLocalEndInPast(form.endAt) && !savePastEndAck)}
+          >
+            {savingExam ? 'در حال ارسال…' : 'تأیید و ثبت'}
+          </Button>
+        </div>
+      </Modal>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Card>

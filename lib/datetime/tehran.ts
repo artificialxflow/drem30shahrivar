@@ -1,4 +1,6 @@
-/** قرارداد زمان v8: ذخیره UTC/ISO در DB؛ نمایش Asia/Tehran */
+/** نمایش زمان برای UI ادمین — همهٔ برچسب‌ها به وقت تهران */
+
+import { formatIsoTehranLabel } from '@/lib/datetime/iran';
 
 export const TEHRAN_TIME_ZONE = 'Asia/Tehran';
 
@@ -22,10 +24,14 @@ export function formatDatetimeLocalAsTehran(value: string): string {
 
 export function datetimeLocalRangeTehranLabel(start: string, end: string): string {
   if (!start || !end) return '—';
+  if (start.includes('+') || start.includes('Z') || end.includes('+') || end.includes('Z')) {
+    return `${formatIsoTehranLabel(start)} — ${formatIsoTehranLabel(end)}`;
+  }
   return `${formatDatetimeLocalAsTehran(start)} تا ${formatDatetimeLocalAsTehran(end)}`;
 }
 
 export function isDatetimeLocalEndInPast(end: string): boolean {
-  const d = new Date(end);
+  if (!end) return false;
+  const d = new Date(end.length === 16 ? `${end}:00+03:30` : end);
   return !Number.isNaN(d.getTime()) && d.getTime() < Date.now();
 }

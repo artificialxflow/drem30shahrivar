@@ -192,3 +192,5 @@
 **چک‌لیست اپراتور (بدون Playwright لوکال):** پس از `migrate deploy` و smoke، viewportهای 360 / 768 / 1280 برای `/student/exams`، `/parent/dashboard`، `/admin/exams`؛ اسکرین جدید در `./screenshots/` با پیشوند تاریخ.
 
 **جدول UAT-01..07 بالا** تا زمان اسکرین جدید روی prod همچنان وضعیت اجرای 2026-11-09 را منعکس می‌کند.
+
+**بازآزمایی prod (دور دوم):** [`updates/04/01/REPORT.md`](../04/01/REPORT.md) — امتیاز ۶۶/۱۰۰؛ پیاده‌سازی follow-up v8-7..v8-14 در [`todo-v8.md`](../../../todo-v8.md).

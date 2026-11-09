@@ -62,6 +62,8 @@ export default function QuestionPacksPage() {
   const [uploadingAnswer, setUploadingAnswer] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<string | null>(null);
+  const [packsLoading, setPacksLoading] = useState(true);
+  const [groupsLoading, setGroupsLoading] = useState(true);
   const excelInputRef = useRef<HTMLInputElement>(null);
 
   const onMajorTabChange = (tab: MajorTab) => {
@@ -71,13 +73,18 @@ export default function QuestionPacksPage() {
   };
 
   const load = useCallback(async () => {
+    setPacksLoading(true);
     const majorQ = encodeURIComponent(majorTab);
-    const [packRes, curRes] = await Promise.all([
-      fetch(`/api/admin/packs?major=${majorQ}`).then((r) => r.json()).catch(() => ({ packs: [] })),
-      fetch('/api/admin/curriculum').then((r) => r.json()).catch(() => ({ tree: [] })),
-    ]);
-    setPacks(packRes.packs || []);
-    setTree(curRes.tree || []);
+    try {
+      const [packRes, curRes] = await Promise.all([
+        fetch(`/api/admin/packs?major=${majorQ}`).then((r) => r.json()).catch(() => ({ packs: [] })),
+        fetch('/api/admin/curriculum').then((r) => r.json()).catch(() => ({ tree: [] })),
+      ]);
+      setPacks(packRes.packs || []);
+      setTree(curRes.tree || []);
+    } finally {
+      setPacksLoading(false);
+    }
   }, [majorTab]);
 
   useEffect(() => {
@@ -86,6 +93,7 @@ export default function QuestionPacksPage() {
 
   useEffect(() => {
     setGroups([]);
+    setGroupsLoading(true);
     let cancelled = false;
     fetch(`/api/admin/packs?grouped=1&major=${encodeURIComponent(majorTab)}`)
       .then((r) => r.json())
@@ -94,11 +102,14 @@ export default function QuestionPacksPage() {
       })
       .catch(() => {
         if (!cancelled) setGroups([]);
+      })
+      .finally(() => {
+        if (!cancelled) setGroupsLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [majorTab, packs]);
+  }, [majorTab]);
 
   const grades = useMemo(
     () => tree.filter((n) => n.type === 'grade'),
@@ -377,7 +388,10 @@ export default function QuestionPacksPage() {
         {groups.map((g) => (
           <ExpandableLessonRow key={g.key} group={g} />
         ))}
-        {groups.length === 0 && filtered.length === 0 && (
+        {(packsLoading || groupsLoading) && (
+          <p className="text-sm text-slate-500 text-center py-4">در حال بارگذاری بسته‌ها…</p>
+        )}
+        {!packsLoading && !groupsLoading && groups.length === 0 && filtered.length === 0 && (
           <p className="text-sm text-slate-500 text-center py-4">برای رشته «{majorTab}» بسته‌ای نیست.</p>
         )}
       </div>

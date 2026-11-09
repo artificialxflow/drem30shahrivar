@@ -1,88 +1,116 @@
-# TODO v8 — UAT 09 + محصول یکپارچه
+# TODO v8 — UAT 09 + بازآزمایی 04/01
 
-ادامهٔ [`todo-v7.md`](todo-v7.md) · منبع: [`updates/04/09/REPORT.md`](updates/04/09/REPORT.md)
+ادامه [`todo-v7.md`](todo-v7.md)
 
-**تصمیم زمان:** ذخیره UTC · نمایش/ورود **Asia/Tehran**
+**منابع:** [`updates/04/09/REPORT.md`](updates/04/09/REPORT.md) · [`updates/04/01/REPORT.md`](updates/04/01/REPORT.md) · [`updates/04/01/1.txt`](updates/04/01/1.txt)
 
-| فاز | عنوان | وضعیت |
-|-----|--------|--------|
-| v8-0 | قرارداد زمان + اعتبارسنجی آزمون | ✅ |
-| v8-1 | فلو آزمون دانش‌آموز (PDF + PATCH) | ✅ |
-| v8-2 | progress ↔ managedExam | ✅ |
-| v8-3 | ادمین packs / exams / roster | ✅ |
-| v8-4 | والد + نقش کاربر | ✅ |
-| v8-5 | پولیش UI | ✅ |
-| v8-6 | بستن UAT (منتظر deploy prod) | ✅ کد |
+**زمان:** ورود و نمایش **تهران** · API: ISO با `+03:30` ([`lib/datetime/iran.ts`](lib/datetime/iran.ts))
 
----
-
-## v8-0 — قرارداد داده و زمان
-
-- [x] `lib/datetime/tehran.ts` + برچسب در `JalaliDateTimeInput`
-- [x] `POST /api/admin/exams`: `startAt < endAt`
-- [x] سند: managed exam در KPIهای progress
+| فاز | عنوان | کد | prod 04/01 |
+|-----|--------|-----|------------|
+| v8-0..v8-6 | هسته UAT 09 | ✅ | جزئی |
+| v8.1 | تقویم + دراپ‌داون‌ها | ✅ | retest planning |
+| v8-7 | ذخیره آزمون Modal | ✅ | ⏳ پس از deploy |
+| v8-8 | UAT-01 packs | ✅ | ⏳ پس از deploy |
+| v8-9 | UAT-07 زمان یکپارچه | ✅ | ⏳ پس از deploy |
+| v8-10 | نقش / محیط UAT | ✅ | ⏳ |
+| v8-11 | E2E دانش‌آموز آزمون جدید | ✅ سند | ⏳ اپراتور |
+| v8-12 | والد + فرزند | ✅ سند | ⏳ اپراتور |
+| v8-13 | بستن گزارش | ✅ | |
+| v8-14 | پیوست اپراتور | ⏳ deploy شما | |
 
 ---
 
-## v8-1 — آزمون دانش‌آموز
+## بازآزمایی prod (04/01) — ۶۶/۱۰۰
 
-- [x] `hasSubmitted` = `submittedAt` در `GET exam/[id]`
-- [x] PATCH progress hardening
-- [x] PDF embed + خطای شروع در UI
-- [x] ریسپانسیو موبایل
-
----
-
-## v8-2 — داشبورد / پیشرفت
-
-- [x] `GET /api/student/progress` + `managedExamResult`
-- [x] `examCounts` فقط پیش‌رو واقعی
-- [x] داشبورد: میانگین از progress API (قبلاً متصل بود)
+| UAT | prod 04/01 | پس از کد v8-7..9 |
+|-----|------|------------------|
+| UAT-01 packs | ❌ | ⏳ |
+| UAT-02 exams hydration | ✅ | ✅ |
+| UAT-04 settings AI | ✅ | ✅ |
+| UAT-05 roster/نقش | ⚠️ | سند + هشدار UI |
+| UAT-06 ذخیره آزمون | ❌ | ⏳ |
+| UAT-07 زمان | ⚠️ | ⏳ |
+| student KPI | ✅ | ✅ |
+| guard | ✅ | ✅ |
 
 ---
 
-## v8-3 — ادمین
+## v8-0 .. v8.1 (تحویل‌شده)
 
-- [x] UAT-01 packs فیلتر major
-- [x] UAT-02 hydration exams
-- [x] UAT-07 پیش‌نمایش بازه تهران
-- [x] StudentMultiSelect فقط student + empty راهنما
+- [x] v8-0..v8-5 (هسته)
+- [x] v8.1 IranDateTimeField، planning selects، `advisorUserId` migration
 
 ---
 
-## v8-4 — والد / نقش
+## v8-7 — ذخیره آزمون (P0 · FE)
 
-- [x] API تغییر نقش (حداقل یک admin)
-- [x] parent dashboard ریسپانسیو
-
----
-
-## v8-5 — پولیش
-
-- [x] settings/ai `type=password`
-- [x] spacing ریسپانسیو صفحات UAT
+- [x] Modal تأیید به‌جای `window.confirm`
+- [x] `savingExam` + غیرفعال دکمه
+- [x] بنر خطا/موفقیت پس از POST
+- [x] `trackAction` روی failed
+- [x] پاک‌سازی فرم فقط بعد از ۲۰۱
 
 ---
 
-## v8.1 — تقویم تهران + دراپ‌داون لیست‌ها
+## v8-8 — packs (P0 · FE)
 
-- [x] `react-multi-date-picker` + `IranDateTimeField` + `lib/datetime/iran.ts`
-- [x] برنامه‌ریزی: پایه، معلم (admin)، آزمون‌ها، مباحث curriculum
-- [x] آزمون: `MajorAudienceSelect`؛ کلاس: درس از curriculum
-- [x] رویداد / لیدربورد: پایه از curriculum
-- [x] migration `advisorUserId` روی `StudentStudyPlan`
+- [x] `packsLoading` / `groupsLoading`
+- [x] effect گروه فقط `majorTab`
+- [x] empty فقط پس از پایان load
 
 ---
 
-## v8-6 — پیوست اپراتور
+## v8-9 — زمان تهران (P0 · FE)
 
-- [x] به‌روز `updates/04/09/REPORT.md`
-- [ ] retest prod: [`tests/BROWSER-UAT-v7-ROLES.md`](tests/BROWSER-UAT-v7-ROLES.md)
+- [x] خلاصه با `formatIsoTehranLabel`
+- [x] `isDatetimeLocalEndInPast` برای ISO تهران
+- [x] بدون متن UTC در UI
 
 ---
 
-## تعریف Done v8
+## v8-10 — نقش UAT (P1 · OPS/FE)
 
-- UAT-01,02,06,07 PASS روی prod
-- آزمون: PDF + submit + dashboard/progress هم‌خوان
-- بدون hydration `#418` پایدار در `/admin/exams`
+- [x] [`updates/04/01/UAT-ENV.md`](updates/04/01/UAT-ENV.md) — ۲ admin، student تست
+- [x] هشدار users وقتی فیلتر student و نقش admin
+
+---
+
+## v8-11 — E2E دانش‌آموز (P1 · OPS)
+
+- [x] راهنما: start, PATCH, PDF, submit — [`updates/04/01/UAT-STUDENT-RETEST.md`](updates/04/01/UAT-STUDENT-RETEST.md)
+- [ ] اسکرین در `updates/04/01/screenshots/` (پس از deploy + UAT-06 PASS)
+
+---
+
+## v8-12 — والد (P2 · OPS)
+
+- [x] راهنما فرزند متصل — [`updates/04/01/UAT-PARENT-RETEST.md`](updates/04/01/UAT-PARENT-RETEST.md)
+- [ ] نمودار 360/768/1280 (نیاز دادهٔ فرزند)
+
+---
+
+## v8-13 — بستن
+
+- [x] به‌روز `updates/04/01/REPORT.md`
+- [x] لینک از `updates/04/09/REPORT.md`
+
+---
+
+## v8-14 — پیوست اپراتور
+
+- [ ] `git push` + deploy
+- [ ] `npx prisma migrate deploy` (`advisorUserId`)
+- [ ] smoke API
+- [ ] چک‌لیست `updates/04/01/1.txt`
+- [ ] retest planning
+
+**پس از deploy:** UAT-06 با Network `POST /api/admin/exams` → 201؛ تب ریاضی packs؛ timezone Asia/Tehran برای UAT-07.
+
+---
+
+## Done v8
+
+UAT-01,02,06,07 PASS · آزمون E2E · KPI هم‌خوان · بدون #418 پایدار
+
+**بک‌لاگ:** حسابداری combobox کاربر، تاریخ کلاس آنلاین، نقش teacher جدا
