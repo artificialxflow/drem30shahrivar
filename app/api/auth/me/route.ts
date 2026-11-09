@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getUserFromJWT } from '@/lib/auth';
+import { capabilitiesForRole } from '@/lib/auth/capabilities';
 
 export async function GET(request: Request) {
   try {
@@ -40,6 +41,7 @@ export async function GET(request: Request) {
         isVerified: user.isVerified,
         role: user.role,
       },
+      capabilities: capabilitiesForRole(user.role),
     });
   } catch (error: any) {
     console.error('Error getting user:', error);

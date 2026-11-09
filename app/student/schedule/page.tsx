@@ -1,12 +1,14 @@
 'use client';
 
-import { Card, Badge } from '@/components/UIComponents';
-import { Calendar, Clock } from 'lucide-react';
+import { Card, Badge, Button } from '@/components/UIComponents';
+import { Calendar, Clock, ClipboardList, TrendingUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 type Event = { id: string; title: string; classGroup: string | null; startAt: string; endAt: string };
 
 export default function StudentSchedulePage() {
+  const router = useRouter();
   const [events, setEvents] = useState<Event[]>([]);
 
   useEffect(() => {
@@ -29,7 +31,27 @@ export default function StudentSchedulePage() {
           <h2 className="text-lg font-bold text-slate-900">رویدادهای پیش‌رو</h2>
         </div>
         {events.length === 0 ? (
-          <p className="text-slate-500 text-sm py-6 text-center">رویدادی ثبت نشده است.</p>
+          <div className="py-8 px-4 text-center space-y-4">
+            <p className="text-slate-600 text-sm max-w-md mx-auto">
+              هنوز رویداد مطالعاتی از طرف مدرسه ثبت نشده است. می‌توانید آزمون‌های فعال را ببینید یا پیشرفت درسی خود را مرور کنید.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Button
+                variant="primary"
+                icon={<ClipboardList size={16} />}
+                onClick={() => router.push('/student/exams')}
+              >
+                مشاهده آزمون‌ها
+              </Button>
+              <Button
+                variant="outline"
+                icon={<TrendingUp size={16} />}
+                onClick={() => router.push('/student/progress')}
+              >
+                نقشه پیشرفت
+              </Button>
+            </div>
+          </div>
         ) : (
           <div className="space-y-3">
             {events.map((ev) => (

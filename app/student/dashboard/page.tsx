@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import { RoleAccessNotice } from '@/components/auth/RoleAccessNotice';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Card, Button } from '@/components/UIComponents';
@@ -8,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { BookOpen, ClipboardList, TrendingUp, Calendar, Target, ArrowLeft } from 'lucide-react';
 import type { StudentProgress, ProgressStats } from '@/types';
 import { AiStatusHint, RagCitationList, type RagCitationItem } from '@/components/ai/AiAnalysisExtras';
+import { countStudentUpcomingExams } from '@/lib/student/examCounts';
 
 const ProgressDonutChart = dynamic(() => import('@/components/charts/ProgressDonutChart').then(mod => ({ default: mod.ProgressDonutChart })), {
   ssr: false,
@@ -29,14 +31,24 @@ export default function StudentDashboardPage() {
     }
     const fetchProgress = async () => {
       try {
-        const res = await fetch('/api/student/progress', { credentials: 'include' });
-        const data = await res.json();
-        if (res.ok && data.success) {
+        const [progressRes, examsRes] = await Promise.all([
+          fetch('/api/student/progress', { credentials: 'include' }),
+          fetch('/api/student/exams', { credentials: 'include' }),
+        ]);
+        const data = await progressRes.json();
+        let examsUpcoming = 0;
+        if (examsRes.ok) {
+          const examsData = await examsRes.json();
+          if (examsData.success && Array.isArray(examsData.exams)) {
+            examsUpcoming = countStudentUpcomingExams(examsData.exams);
+          }
+        }
+        if (progressRes.ok && data.success) {
           setProgress(data.progress);
           setStats(data.stats);
           setSummary({
             classesToday: data.progress?.subjects?.length || 0,
-            examsUpcoming: 0,
+            examsUpcoming,
           });
         }
       } catch (err) {
@@ -50,6 +62,9 @@ export default function StudentDashboardPage() {
 
   return (
     <div className="space-y-8">
+      <Suspense fallback={null}>
+        <RoleAccessNotice />
+      </Suspense>
       <div>
         <h1 className="text-2xl font-bold text-slate-900">داشبورد شخصی</h1>
         <p className="text-slate-500 mt-1">برنامه مطالعاتی و آزمون‌های شما</p>
@@ -232,7 +247,7 @@ function StudentAiAdvise() {
     <Card>
       <h2 className="text-lg font-bold text-slate-900 mb-2">مشاور هوشمند</h2>
       <p className="text-sm text-slate-500 mb-3">
-        بر اساس پیشرفت و آزمون‌های شما (بدون افشای آزمون جاری)
+        فقط «مشاور هوشمند» برای دانش‌آموز فعال است؛ تحلیل والد/ادمین از این نقش در دسترس نیست. بر اساس پیشرفت و آزمون‌های شما (بدون افشای آزمون جاری)
         {aiHealth ? (
           <span className="mr-1">
             · AI: <span className="font-medium text-slate-700">{aiHealth}</span>

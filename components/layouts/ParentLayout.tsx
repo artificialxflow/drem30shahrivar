@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -15,9 +15,38 @@ interface ParentLayoutProps {
   children: React.ReactNode;
 }
 
+type LinkedChild = { id: string; phone: string; name: string | null };
+
 export const ParentLayout: React.FC<ParentLayoutProps> = ({ children }) => {
   const router = useRouter();
   const { logout } = useAuth();
+  const [activeChildLabel, setActiveChildLabel] = useState<string | null>(null);
+
+  const refreshActiveChild = useCallback(async () => {
+    try {
+      const res = await fetch('/api/parent/children', { credentials: 'include' });
+      const data = await res.json();
+      const list: LinkedChild[] = res.ok && data.success ? data.children || [] : [];
+      if (list.length === 0) {
+        setActiveChildLabel(null);
+        return;
+      }
+      const storedId =
+        typeof window !== 'undefined' ? sessionStorage.getItem('parentSelectedChildId') : null;
+      const active =
+        list.find((c) => c.id === storedId) ?? list[0];
+      setActiveChildLabel(active.name?.trim() || active.phone);
+    } catch {
+      setActiveChildLabel(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshActiveChild();
+    const onSelect = () => void refreshActiveChild();
+    window.addEventListener('parent-selected-child', onSelect);
+    return () => window.removeEventListener('parent-selected-child', onSelect);
+  }, [refreshActiveChild]);
 
   const handleLogout = async () => {
     await logout();
@@ -42,7 +71,10 @@ export const ParentLayout: React.FC<ParentLayoutProps> = ({ children }) => {
               </Link>
               <span className="text-slate-300">|</span>
               <span className="text-slate-500 text-sm">
-                فرزند فعال: <span className="font-bold text-slate-800">علی محمدی</span>
+                فرزند فعال:{' '}
+                <span className="font-bold text-slate-800">
+                  {activeChildLabel ?? 'هنوز متصل نشده'}
+                </span>
               </span>
             </nav>
           </div>

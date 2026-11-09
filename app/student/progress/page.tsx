@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import { Card, Badge, Tabs } from '@/components/UIComponents';
+import { Card, Badge, Button } from '@/components/UIComponents';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { TrendingUp, BookOpen, Target, Award, Calendar } from 'lucide-react';
 import type { StudentProgress, ProgressStats } from '@/types';
@@ -22,7 +23,32 @@ const LearningRoadmap = dynamic(() => import('@/components/charts/LearningRoadma
   loading: () => <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div></div>,
 });
 
+function ProgressTabEmpty({
+  title,
+  description,
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  description: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  return (
+    <div className="py-12 px-4 text-center space-y-3 border border-dashed border-slate-200 rounded-xl bg-slate-50/80">
+      <p className="font-medium text-slate-800">{title}</p>
+      <p className="text-sm text-slate-600 max-w-lg mx-auto">{description}</p>
+      {actionLabel && onAction ? (
+        <Button variant="outline" size="sm" onClick={onAction}>
+          {actionLabel}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 export default function StudentProgressPage() {
+  const router = useRouter();
   const { user } = useAuth();
   const [progress, setProgress] = useState<StudentProgress | null>(null);
   const [stats, setStats] = useState<ProgressStats | null>(null);
@@ -78,6 +104,9 @@ export default function StudentProgressPage() {
       </div>
     );
   }
+
+  const hasEnrollments = (progress.subjects?.length ?? 0) > 0;
+  const hasTopicRoadmap = allTopics.length > 0;
 
   const tabs = [
     { id: 'overview', label: 'نمودار کلی', icon: <TrendingUp size={18} /> },
@@ -166,40 +195,58 @@ export default function StudentProgressPage() {
         <div className="p-6">
           {activeTab === 'overview' && stats && (
             <div className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card>
-                  <h3 className="text-lg font-bold text-slate-900 mb-4">پیشرفت کلی</h3>
-                  <ProgressDonutChart stats={stats} size="md" />
-                </Card>
-                <Card>
-                  <h3 className="text-lg font-bold text-slate-900 mb-4">آمار تفصیلی</h3>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-3 bg-emerald-50 rounded-lg">
-                      <span className="text-sm text-slate-700">تکمیل شده</span>
-                      <span className="font-bold text-emerald-700">{stats.completed}</span>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
-                      <span className="text-sm text-slate-700">در حال انجام</span>
-                      <span className="font-bold text-blue-700">{stats.inProgress}</span>
-                    </div>
-                    <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
-                      <span className="text-sm text-slate-700">در صف</span>
-                      <span className="font-bold text-slate-700">{stats.pending}</span>
-                    </div>
-                    {stats.needsPractice > 0 && (
-                      <div className="flex items-center justify-between p-3 bg-amber-50 rounded-lg">
-                        <span className="text-sm text-slate-700">نیاز به تمرین</span>
-                        <span className="font-bold text-amber-700">{stats.needsPractice}</span>
+              {!hasEnrollments ? (
+                <ProgressTabEmpty
+                  title="هنوز پیشرفت درسی ثبت نشده"
+                  description="پس از ثبت‌نام در کلاس‌های مدرسه، نمودار کلی و آمار تکمیل مباحث اینجا نمایش داده می‌شود."
+                  actionLabel="بازگشت به داشبورد"
+                  onAction={() => router.push('/student/dashboard')}
+                />
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <Card>
+                    <h3 className="text-lg font-bold text-slate-900 mb-4">پیشرفت کلی</h3>
+                    <ProgressDonutChart stats={stats} size="md" />
+                  </Card>
+                  <Card>
+                    <h3 className="text-lg font-bold text-slate-900 mb-4">آمار تفصیلی</h3>
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between p-3 bg-emerald-50 rounded-lg">
+                        <span className="text-sm text-slate-700">تکمیل شده</span>
+                        <span className="font-bold text-emerald-700">{stats.completed}</span>
                       </div>
-                    )}
-                  </div>
-                </Card>
-              </div>
+                      <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                        <span className="text-sm text-slate-700">در حال انجام</span>
+                        <span className="font-bold text-blue-700">{stats.inProgress}</span>
+                      </div>
+                      <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+                        <span className="text-sm text-slate-700">در صف</span>
+                        <span className="font-bold text-slate-700">{stats.pending}</span>
+                      </div>
+                      {stats.needsPractice > 0 && (
+                        <div className="flex items-center justify-between p-3 bg-amber-50 rounded-lg">
+                          <span className="text-sm text-slate-700">نیاز به تمرین</span>
+                          <span className="font-bold text-amber-700">{stats.needsPractice}</span>
+                        </div>
+                      )}
+                    </div>
+                  </Card>
+                </div>
+              )}
             </div>
           )}
 
           {activeTab === 'subjects' && (
             <div className="space-y-6">
+              {!hasEnrollments ? (
+                <ProgressTabEmpty
+                  title="تحلیل دروس در دسترس نیست"
+                  description="برای نمودار رادار و کارت هر درس، ابتدا باید در کلاس‌های مدرسه ثبت‌نام کنید."
+                  actionLabel="مشاهده آزمون‌ها"
+                  onAction={() => router.push('/student/exams')}
+                />
+              ) : (
+                <>
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold text-slate-900">تحلیل عملکرد در دروس</h3>
                 <select
@@ -245,6 +292,8 @@ export default function StudentProgressPage() {
                   </Card>
                 )) ?? null}
               </div>
+                </>
+              )}
             </div>
           )}
 
@@ -252,14 +301,21 @@ export default function StudentProgressPage() {
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-bold text-slate-900">نقشه راه یادگیری</h3>
-                <Badge variant="info">
-                  {allTopics.length} مبحث
-                </Badge>
+                {hasTopicRoadmap ? (
+                  <Badge variant="info">
+                    {allTopics.length} مبحث
+                  </Badge>
+                ) : null}
               </div>
-              {allTopics.length > 0 ? (
+              {hasTopicRoadmap ? (
                 <LearningRoadmap topics={allTopics} showFilters={true} />
               ) : (
-                <p className="text-slate-500">مبحثی برای نمایش وجود ندارد</p>
+                <ProgressTabEmpty
+                  title="نقشه راه خالی است"
+                  description="مباحث یادگیری پس از اتصال به topic_progress و ثبت‌نام در کلاس‌ها اینجا ظاهر می‌شوند. تا آن زمان از برنامه مطالعاتی و آزمون‌ها استفاده کنید."
+                  actionLabel="برنامه مطالعاتی"
+                  onAction={() => router.push('/student/schedule')}
+                />
               )}
             </div>
           )}

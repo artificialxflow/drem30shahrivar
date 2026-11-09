@@ -44,7 +44,11 @@ BASE_URL=https://drem.ir npm run smoke:copilot-a3   # COPILOT A3
 
 ## نقش‌ها
 
-student / parent / guard: e2e در ریپو · تایید prod باز · parent `ragCitations` با analyze دستی.
+| نقش | UAT دستی prod | e2e ریپو |
+|-----|----------------|----------|
+| student | ✅ [`updates/04/student/REPORT.md`](../student/REPORT.md) — STU-01..03 در کد 2026-11-08 | spec موجود · سبز باز |
+| parent | گزارش [`updates/04/parents/REPORT.md`](../parents/REPORT.md) · `ragCitations` analyze باز | spec موجود |
+| guard | باز | spec موجود |
 
 ## هدف امتیاز
 

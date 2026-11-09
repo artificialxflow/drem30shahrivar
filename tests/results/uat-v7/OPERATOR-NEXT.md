@@ -8,8 +8,12 @@
 ## Playwright (لوکال یا CI)
 
 ```powershell
+# Windows + Cursor sandbox: مرورگر را خارج از temp نصب کنید (جلوگیری از lock/ENOENT روی __dirlock)
+$env:PLAYWRIGHT_BROWSERS_PATH="$env:USERPROFILE\.cache\ms-playwright"
+New-Item -ItemType Directory -Force -Path $env:PLAYWRIGHT_BROWSERS_PATH | Out-Null
 npx playwright install chromium
-# اگر lock: حذف playwright\__dirlock در cache سندباکس
+# فقط یک ترمینال — نصب موازی باعث ENOENT روی __dirlock می‌شود
+# اگر lock قدیمی: Remove-Item -Recurse -Force ...\playwright\__dirlock
 npm run dev
 $env:BASE_URL="http://localhost:3000"
 $env:MASTER_OTP_CODE="0000"   # فقط اگر ENABLE_DEV_BYPASS در .env.local
@@ -18,7 +22,9 @@ npm run test:e2e:v7-roles
 npm run capture:uat-v7
 ```
 
-روی prod فقط با **OTP واقعی** یا staging با bypass؛ seed روی production **ممنوع** مگر `SEED_UAT_ALLOW=true` و تأیید صریح.
+روی prod فقط با **OTP واقعی**؛ seed روی production **ممنوع** مگر `SEED_UAT_ALLOW=true` و تأیید صریح.
+
+**UAT مرورگر سه نقش (بدون Playwright):** [`tests/BROWSER-UAT-v7-ROLES.md`](../../BROWSER-UAT-v7-ROLES.md)
 
 ## COPILOT A1–A5
 

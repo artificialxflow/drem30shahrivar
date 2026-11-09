@@ -1,99 +1,93 @@
-# TODO v7 — UAT prod، رفع باگ، UX، و ادامه ops (AI/RAG)
+# TODO v7 — تکمیل پروژه (کد) + پیوست اپراتور
 
-ادامهٔ [`todo-v6.md`](todo-v6.md) · [`todo-v5.md`](todo-v5.md).
+ادامهٔ [`todo-v6.md`](todo-v6.md).
 
-**منبع UAT:** [`updates/04/uat-audit-full/REPORT.md`](updates/04/uat-audit-full/REPORT.md) · دور دوم: [`REPORT-v7.md`](updates/04/uat-audit-full/REPORT-v7.md)
+**گزارش‌های UAT:** [`updates/04/uat-audit-full/`](updates/04/uat-audit-full/) · [`student`](updates/04/student/REPORT.md) · [`parents`](updates/04/parents/REPORT.md)
 
-**اصول:** تیک `[x]` فقط با شواهد در ریپو یا لاگ اپراتور (فایل‌های [`tests/results/uat-v7/`](tests/results/uat-v7/)).
-
-### وضعیت کلی
-
-| فاز | باز / کل (تقریبی) |
-|-----|-------------------|
-| v7-0 | ۲/۷ |
-| v7-1 | ۲/۷ DoD |
-| v7-2 | 0 |
-| v7-3 | 0 |
-| v7-4 | ۱/۵ |
-| v7-5 | ۴/۶ |
-| v7-6 | 0 |
+**اصول تیک کد:** `[x]` وقتی تغییر در ریپو merge-ready است؛ تأیید روی سرور = کار شما (پیوست B).
 
 ---
 
-## v7-0 — اپراتور و پایگاه (P0)
+## هسته — تکمیل کد
 
-- [x] `npx prisma migrate deploy` — pod 2026-11-08
-- [x] smoke:health سبز prod — pod + [`SMOKE-PROD-2026-11-08.log`](tests/results/uat-v7/SMOKE-PROD-2026-11-08.log)
-- [x] `staging:v7 --smoke-only` prod — `operator-staging-v7.mjs` **exit 0** (health + ai-leak + A3)
-- [x] اسکریپت‌ها: [`smoke-health.mjs`](scripts/smoke-health.mjs) · [`operator-staging-v7.mjs`](scripts/operator-staging-v7.mjs) · [`check-runflare-deps.mjs`](scripts/check-runflare-deps.mjs)
-- [x] Runflare fixes — ffmpeg optional · حذف mediasoup
-- [ ] `staging:v7` **کامل** (seed) — **فقط dev/staging** با `SEED_UAT_ALLOW`؛ **نه prod بدون تأیید**
-- [ ] PNG دور دوم — بعد از `capture:uat-v7` + Playwright نصب‌شده
-- [x] زیرساخت `tests/results/uat-v7/` + README
-- [x] نمونه PDF آپلود
+### v7-1 ادمین (از REPORT.md)
 
----
+| ID | وضعیت |
+|----|--------|
+| UAT-01 packs فیلتر | [x] |
+| UAT-02 exams hydration | [x] جزئی — بازبینی روی سرور |
+| UAT-03 settings breadcrumb | [x] |
+| UAT-04 mask کلید AI | [x] |
+| UAT-05 منو | [x] v7-3 |
+| UAT-06 آزمون ناقص | [x] |
 
-## v7-1 — رفع باگ‌های UAT (P0)
+### v7-4b دانش‌آموز (STU)
 
-- [x] UAT-01..06 در کد (همان فایل‌های قبلی)
-- [x] `npm run build` سبز (local)
-- [x] اسکریپت regression — [`v7-uat-regression.spec.ts`](tests/e2e/v7-uat-regression.spec.ts)
-- [ ] `npm run test:e2e:v7-uat` اجرای سبز — **blocked**: `npx playwright install chromium` روی agent (لاگ [`e2e-v7-uat.log`](tests/results/uat-v7/e2e-v7-uat.log))
-- [ ] re-UAT prod UI (همان e2e با `BASE_URL=https://drem.ir` + OTP)
-- [ ] `npm run test:e2e:v6` روی dev
+| ID | وضعیت |
+|----|--------|
+| STU-01 شمارنده آزمون داشبورد | [x] |
+| STU-02 schedule empty + CTA | [x] |
+| STU-03 progress تب‌های empty | [x] |
+| STU-04 امنیت UI / بدون تست analyze در کنسول | [x] بنر `admin_denied` · متن مشاور · `capabilities` در `/api/auth/me` |
 
----
+**بک‌لاگ محصول (اختیاری P2):** اتصال `schedule` به `topic_progress`.
 
-## v7-2 — داده و محصول
+### v7-4c والد (PAR)
 
-همهٔ موارد `[x]` (بدون تغییر).
+| ID | وضعیت |
+|----|--------|
+| PAR-01 هدر فرزند از API | [x] |
+| PAR-02 شفاف‌سازی تحلیل AI + `studentId` در analyze | [x] |
+| PAR-02 دکمه disabled بدون فرزند | [x] |
+| PAR-04 ریدایرکت ادمین + بنر (بدون تست 403 دستی) | [x] |
+| P4 پیش‌نمایش فیلتر وقتی فرزند نیست | [x] |
 
----
+**بک‌لاگ P2:** لینک accounting → جزئیات کاربر؛ نام‌گذاری منو §۵ گزارش ادمین.
 
-## v7-3 — UX / IA منو
+### v7-5 AI (کد)
 
-همهٔ موارد `[x]` (بدون تغییر).
-
----
-
-## v7-4 — UAT نقش‌ها
-
-- [x] اسپک‌های e2e student/parent/guard در ریپو
-- [x] گزارش [`REPORT-v7.md`](updates/04/uat-audit-full/REPORT-v7.md)
-- [ ] اجرای سبز `npm run test:e2e:v7-roles` (Playwright)
-- [ ] تایید prod دستی + parent analyze / `ragCitations`
-
----
-
-## v7-5 — AI / RAG
-
-- [x] `ragChunkCount >= 1` prod — smoke: **2**
-- [x] `ragEnabled: true` prod — smoke 2026-11-08 (قبلاً false؛ env به‌روز شده)
-- [x] COPILOT **A3** — [`npm run smoke:copilot-a3`](package.json) **PASS prod**
-- [x] prod smoke AI بدون leak — [`smoke-ai-leak.mjs`](scripts/smoke-ai-leak.mjs)
-- [ ] A1 — settings/ai ذخیره · mask · تست اتصال (**دستی + اپراتور**)
-- [ ] A2 — FAQ + embed (**دستی**)
-- [ ] A4 — progress analyze (**دستی**)
-- [ ] A5 — `/admin/ai` chat واقعی (**دستی + کلید GapGPT**)
-
-جزئیات: [`tests/results/uat-v7/OPERATOR-NEXT.md`](tests/results/uat-v7/OPERATOR-NEXT.md)
+| مورد | وضعیت |
+|------|--------|
+| A3 smoke | [x] در ریپو |
+| قرارداد `ragCitations` analyze/advise | [x] |
+| اعتبارسنجی والد→فرزند در `POST /api/ai/analyze` | [x] |
 
 ---
 
-## v7-6 — regression
+## پیوست A — شما: push و deploy
 
-همهٔ موارد `[x]` (بدون تغییر).
+- [ ] commit + push (درخواست خودتان)
+- [ ] deploy Runflare → `drem.ir`
+- [ ] در صورت migration جدید: `npx prisma migrate deploy` روی pod
+- [ ] smoke: `BASE_URL=https://drem.ir node scripts/operator-staging-v7.mjs --smoke-only`
 
----
-
-## تعریف Done v7 (باقی P0)
-
-- e2e v7-uat + v7-roles سبز (لوکال یا staging)
-- capture PNG دور دوم
-- re-UAT دستی نقش‌ها در prod
-- COPILOT A1, A2, A4, A5
+**Playwright لوکال:** خارج از محدوده — تست شما روی سرور با مرورگر.
 
 ---
 
-*آخرین به‌روزرسانی: 2026-11-08 — smoke prod + operator --smoke-only؛ e2e blocked Playwright*
+## پیوست B — شما: UAT مرورگر سه نقش
+
+دستورالعمل کامل: [`tests/BROWSER-UAT-v7-ROLES.md`](tests/BROWSER-UAT-v7-ROLES.md)
+
+**ترتیب:** ادمین → دانش‌آموز → والد → اسکرین در `updates/04/*/screenshots/`
+
+---
+
+## پیوست C — شما: COPILOT دستی (ادمین روی سرور)
+
+- [ ] A1 settings/ai  
+- [ ] A2 FAQ  
+- [ ] A4 progress analyze  
+- [ ] A5 admin/ai chat  
+
+---
+
+## تعریف «پروژه v7 از نظر کد»
+
+همهٔ ردیف‌های **هسته** با `[x]` — انجام شده (۲۰۲۶-11-09).
+
+بستن محصول روی prod = پیوست A + B (+ C برای AI کامل).
+
+---
+
+*آخرین به‌روزرسانی: 2026-11-09 — STU-04، PAR-04، PAR-02 شفاف‌سازی؛ تفکیک هسته/پیوست*

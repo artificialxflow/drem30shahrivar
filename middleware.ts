@@ -85,7 +85,9 @@ export async function middleware(request: NextRequest) {
           : payload.role === 'guard'
             ? '/admin/attendance'
             : '/student/dashboard';
-      return NextResponse.redirect(new URL(dashboardPath, request.url));
+      const dest = new URL(dashboardPath, request.url);
+      dest.searchParams.set('access', 'admin_denied');
+      return NextResponse.redirect(dest);
     }
     
     // Add user info to headers for admin routes

@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Card, Badge, Table, Button, Modal, Column, Input } from '@/components/UIComponents';
+import { RoleAccessNotice } from '@/components/auth/RoleAccessNotice';
+import { fetchJson } from '@/lib/client/fetchJson';
 import { TrendingUp, Award, Calendar, Sparkles, BrainCircuit, Filter, UserPlus } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { AiStatusHint, RagCitationList, type RagCitationItem } from '@/components/ai/AiAnalysisExtras';
@@ -98,6 +100,12 @@ export default function ParentDashboardPage() {
     fetchStats();
   }, [selectedChildId]);
 
+  useEffect(() => {
+    if (!selectedChildId) return;
+    sessionStorage.setItem('parentSelectedChildId', selectedChildId);
+    window.dispatchEvent(new Event('parent-selected-child'));
+  }, [selectedChildId]);
+
   const chartData = range === 'month'
     ? (childStats?.chartData || [])
     : range === 'quarter'
@@ -173,35 +181,44 @@ export default function ParentDashboardPage() {
     setShowAnalysis(true);
     setAnalysisResult('');
     setAnalysisMeta({});
-    try {
-      const response = await fetch('/api/ai/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ chartData: childStats?.chartData || [], exams: childStats?.exams || [] }),
-      });
-      const data = await response.json();
+    const { ok, data } = await fetchJson<{
+      result?: string;
+      provider?: string;
+      mock?: boolean;
+      ragCitations?: RagCitationItem[];
+      error?: string;
+    }>('/api/ai/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        studentId: selectedChildId,
+        chartData: childStats?.chartData || [],
+        exams: childStats?.exams || [],
+      }),
+    });
+    if (data) {
       setAnalysisMeta({
         provider: data.provider,
         mock: data.mock,
         ragCitations: data.ragCitations,
       });
-      if (response.ok && data.result) {
-        setAnalysisResult(data.result);
-      } else {
-        setAnalysisResult('متاسفانه در برقراری ارتباط با سیستم هوشمند خطایی رخ داد. لطفاً مجدداً تلاش کنید.');
-      }
-    } catch {
-      setAnalysisResult('متاسفانه در برقراری ارتباط با سیستم هوشمند خطایی رخ داد. لطفاً مجدداً تلاش کنید.');
-    } finally {
-      setIsAnalyzing(false);
     }
+    if (ok && data?.result) {
+      setAnalysisResult(data.result);
+    } else {
+      setAnalysisResult(data?.error || 'متاسفانه در برقراری ارتباط با سیستم هوشمند خطایی رخ داد. لطفاً مجدداً تلاش کنید.');
+    }
+    setIsAnalyzing(false);
   };
 
   const selectedChild = children.find((c) => c.id === selectedChildId);
 
   return (
     <div className="space-y-8">
+      <Suspense fallback={null}>
+        <RoleAccessNotice />
+      </Suspense>
       <div className="flex flex-col sm:flex-row justify-between items-end sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">داشبورد والدین</h1>
@@ -235,7 +252,7 @@ export default function ParentDashboardPage() {
             variant="magic"
             onClick={handleAnalyze}
             icon={<Sparkles size={18} />}
-            disabled={isAnalyzing}
+            disabled={isAnalyzing || children.length === 0 || !selectedChildId}
             title={children.length === 0 ? 'ابتدا فرزند را با شماره موبایل اضافه کنید' : undefined}
           >
             {isAnalyzing ? 'در حال تحلیل...' : 'تحلیل هوشمند وضعیت'}
@@ -244,10 +261,42 @@ export default function ParentDashboardPage() {
       </div>
 
       {children.length === 0 && !loadingChildren && (
-        <Card className="border-amber-200 bg-amber-50/80">
-          <p className="text-sm text-amber-900">
-            برای «تحلیل هوشمند» ابتدا فرزند را با شمارهٔ موبایل دانش‌آموز اضافه کنید.
-          </p>
+        <>
+          <Card className="border-amber-200 bg-amber-50/80">
+            <p className="text-sm text-amber-900">
+              برای «تحلیل هوشمند» ابتدا فرزند را با شمارهٔ موبایل دانش‌آموز اضافه کنید.
+            </p>
+          </Card>
+          <Card className="opacity-80">
+            <h2 className="text-sm font-bold text-slate-700 mb-3">پیش‌نمایش: روند پیشرفت (پس از افزودن فرزند)</h2>
+            <div className="flex gap-2 flex-wrap pointer-events-none">
+              <Button size="sm" variant="outline" disabled>ماهانه</Button>
+              <Button size="sm" variant="outline" disabled>فصلی</Button>
+              <Button size="sm" variant="outline" disabled>سالانه</Button>
+            </div>
+            <p className="text-xs text-slate-500 mt-3">فیلتر بازه پس از اتصال فرزند و بارگذاری آمار فعال می‌شود.</p>
+          </Card>
+        </>
+      )}
+
+      {children.length > 0 && selectedChild && (
+        <Card className="border-slate-200 bg-slate-50/80">
+          <div className="flex items-start gap-2">
+            <BrainCircuit className="text-indigo-600 shrink-0 mt-0.5" size={18} />
+            <div className="text-sm text-slate-700 space-y-1 flex-1">
+              <p>
+                <strong>تحلیل هوشمند</strong> برای فرزند انتخاب‌شده (
+                {selectedChild.name || selectedChild.phone}) اجرا می‌شود.
+              </p>
+              <p className="text-slate-600">
+                به سرویس AI ارسال می‌شود: خلاصهٔ نمودار پیشرفت و فهرست آزمون‌های اخیر همین فرزند (همان داده‌هایی که در همین صفحه می‌بینید).
+                ارسال نمی‌شود: متن خام شمارهٔ دیگران، پاسخ‌های آزمون در حال برگزاری، یا محتوای خارج از آمار این داشبورد.
+              </p>
+              <p className="text-xs text-slate-500">
+                با زدن «تحلیل هوشمند وضعیت» موافقت خود را با ارسال همین داده‌ها برای تولید متن مشاوره‌ای اعلام می‌کنید.
+              </p>
+            </div>
+          </div>
         </Card>
       )}
 
@@ -283,7 +332,7 @@ export default function ParentDashboardPage() {
                 </div>
                 <div>
                   <p className="text-sm text-slate-500">تراز فعلی</p>
-                  <p className="text-2xl font-bold text-slate-900">۶,۸۰۰</p>
+                  <p className="text-2xl font-bold text-slate-900">—</p>
                   <p className="text-xs text-slate-500">رتبه: {childStats?.stats?.rank ?? '-'}</p>
                 </div>
               </div>

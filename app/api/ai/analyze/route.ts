@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { runEducationalAdvisorChat } from '@/lib/ai/chat';
 import { checkAiRateLimit, logAiUsage } from '@/lib/ai/rateLimit';
@@ -48,7 +49,20 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { chartData, exams } = body;
+    const { chartData, exams, studentId: bodyStudentId } = body;
+
+    if (user.role === 'parent') {
+      const studentId = typeof bodyStudentId === 'string' ? bodyStudentId : '';
+      if (!studentId) {
+        return NextResponse.json({ error: 'شناسه فرزند الزامی است' }, { status: 400 });
+      }
+      const link = await prisma.parentChild.findUnique({
+        where: { parentId_childId: { parentId: user.id, childId: studentId } },
+      });
+      if (!link) {
+        return NextResponse.json({ error: 'این فرزند به حساب والد متصل نیست' }, { status: 403 });
+      }
+    }
 
     const provider = await resolveChatProviderAsync();
     if (provider === 'none') {
