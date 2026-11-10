@@ -438,7 +438,7 @@ export default function QuestionPacksPage() {
             <div>
               <label className="text-xs text-slate-500 mb-1 block">عنوان بسته</label>
               <Input
-                placeholder="عنوان بسته"
+                placeholder="مثلاً: زیست دهم — فصل ۴"
                 value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
               />
@@ -448,21 +448,27 @@ export default function QuestionPacksPage() {
             <Input
               type="number"
               min={0}
-              placeholder="تعداد بسته"
+              label="تعداد بسته"
+              placeholder="معمولاً ۱"
+              hint="تعداد بسته در همین درس"
               value={form.packages}
               onChange={(e) => setForm((f) => ({ ...f, packages: Number(e.target.value) || 0 }))}
             />
             <Input
               type="number"
               min={1}
-              placeholder="دفترچه"
+              label="شماره دفترچه"
+              placeholder="۱"
+              hint="برای آزمون چند دفترچه‌ای"
               value={form.booklets}
               onChange={(e) => setForm((f) => ({ ...f, booklets: Number(e.target.value) || 1 }))}
             />
             <Input
               type="number"
               min={1}
-              placeholder="ضریب"
+              label="ضریب"
+              placeholder="۱"
+              hint="ضریب این بسته در کارنامه"
               value={form.coefficient}
               onChange={(e) => setForm((f) => ({ ...f, coefficient: Number(e.target.value) || 1 }))}
             />
@@ -471,6 +477,7 @@ export default function QuestionPacksPage() {
             type="number"
             min={1}
             label="زمان پیش‌فرض (دقیقه)"
+            placeholder="۱۵"
             value={form.durationMinutes}
             onChange={(e) => setForm((f) => ({ ...f, durationMinutes: Number(e.target.value) || 15 }))}
           />
@@ -478,6 +485,7 @@ export default function QuestionPacksPage() {
             type="number"
             min={1}
             label="تعداد سوالات"
+            placeholder="۱۰"
             value={form.questionCount}
             onChange={(e) => setForm((f) => ({ ...f, questionCount: Number(e.target.value) || 1 }))}
           />
@@ -501,7 +509,7 @@ export default function QuestionPacksPage() {
               <span className="truncate max-w-[240px]" dir="rtl">
                 {uploading
                   ? 'در حال آپلود...'
-                  : form.originalFileName || form.fileName || 'PDF سؤالات'}
+                  : form.originalFileName || form.fileName || 'مثلاً: زیست-فصل۴-سؤالات.pdf'}
               </span>
               <input
                 type="file"
@@ -518,7 +526,7 @@ export default function QuestionPacksPage() {
               <span className="truncate max-w-[240px]" dir="rtl">
                 {uploadingAnswer
                   ? 'در حال آپلود...'
-                  : form.answerOriginalFileName || form.answerPdfName || 'PDF پاسخنامه (اختیاری)'}
+                  : form.answerOriginalFileName || form.answerPdfName || 'مثلاً: زیست-فصل۴-پاسخ.pdf (اختیاری)'}
               </span>
               <input
                 type="file"

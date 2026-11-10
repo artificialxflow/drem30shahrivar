@@ -6,6 +6,7 @@ import {
   answerKeyJsonToLegacyString,
   mergePackAnswerKeys,
 } from '@/lib/managedExam/answerKey';
+import { buildExamPdfsFromPacks } from '@/lib/managedExam/buildExamPdfsFromPacks';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
@@ -116,6 +117,31 @@ export async function POST(request: NextRequest) {
         data: { answerKey: derived },
       });
       exam.answerKey = derived;
+    }
+
+    const hasQuestionOverride = Boolean(body.questionPdfName && String(body.questionPdfName).trim());
+    const hasAnswerOverride = Boolean(body.answerPdfName && String(body.answerPdfName).trim());
+    if (!hasQuestionOverride || !hasAnswerOverride) {
+      const built = await buildExamPdfsFromPacks(exam.id, ordered);
+      const patch: {
+        questionPdfName?: string | null;
+        answerPdfName?: string | null;
+      } = {};
+      if (!hasQuestionOverride && built.questionPdfName) {
+        patch.questionPdfName = built.questionPdfName;
+        exam.questionPdfName = built.questionPdfName;
+      }
+      if (!hasAnswerOverride && built.answerPdfName) {
+        patch.answerPdfName = built.answerPdfName;
+        exam.answerPdfName = built.answerPdfName;
+      }
+      if (Object.keys(patch).length > 0) {
+        await prisma.managedExam.update({ where: { id: exam.id }, data: patch });
+      }
+      return NextResponse.json(
+        { success: true, exam, pdfBuildWarnings: built.warnings },
+        { status: 201 },
+      );
     }
   }
 

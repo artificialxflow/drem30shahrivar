@@ -6,9 +6,8 @@ import dynamic from 'next/dynamic';
 import { Card, Button, Tabs, Badge, Input, Table, Column, Modal } from '@/components/UIComponents';
 import { Plus, FileText, PieChart, Upload } from 'lucide-react';
 import { trackAction } from '@/lib/actionEvents';
-import { IranDateTimeField } from '@/components/forms/IranDateTimeField';
+import { ExamScheduleBlock } from '@/components/forms/ExamScheduleBlock';
 import { MajorAudienceSelect } from '@/components/admin/MajorAudienceSelect';
-import { JalaliQuickTimeChips } from '@/components/forms/JalaliQuickTimeChips';
 import { defaultDatetimeLocalNow, defaultDatetimeLocalPlusHours } from '@/lib/datetime/jalali';
 import { answerKeyJsonToLegacyString, mergePackAnswerKeys } from '@/lib/managedExam/answerKey';
 import { StudentMultiSelect } from '@/components/admin/StudentMultiSelect';
@@ -49,6 +48,10 @@ type PackRow = {
   questionCount?: number;
   durationMinutes?: number;
   answerKeyJson?: Record<string, number> | null;
+  fileName?: string | null;
+  originalFileName?: string | null;
+  answerPdfName?: string | null;
+  answerOriginalFileName?: string | null;
 };
 
 type ExamStats = {
@@ -220,8 +223,8 @@ export default function ExamsPage() {
         startAt: form.startAt,
         endAt: form.endAt,
         answerKey: selectedPackIds.size > 0 ? undefined : form.answerKey || undefined,
-        questionPdfName: form.questionPdfName || null,
-        answerPdfName: form.answerPdfName || null,
+        questionPdfName: form.questionPdfName?.trim() ? form.questionPdfName.trim() : null,
+        answerPdfName: form.answerPdfName?.trim() ? form.answerPdfName.trim() : null,
         showAnswerAfterEnd: form.showAnswerAfterEnd,
         preventRetake: form.preventRetake,
         includeInAverage: form.includeInAverage,
@@ -255,7 +258,14 @@ export default function ExamsPage() {
       }
       await trackAction('exams.create', 'success', 'admin/exams', { title: form.title });
       setSaveModalOpen(false);
-      setSaveBanner({ kind: 'success', text: `آزمون «${form.title.trim()}» با موفقیت ثبت شد.` });
+      const warn =
+        Array.isArray(data.pdfBuildWarnings) && data.pdfBuildWarnings.length
+          ? ` هشدار PDF: ${data.pdfBuildWarnings.join(' · ')}`
+          : '';
+      setSaveBanner({
+        kind: 'success',
+        text: `آزمون «${form.title.trim()}» با موفقیت ثبت شد.${warn}`,
+      });
       if (questionLocalBlob) URL.revokeObjectURL(questionLocalBlob);
       setQuestionLocalBlob(null);
       setForm({
@@ -316,6 +326,21 @@ export default function ExamsPage() {
     );
     return Object.keys(merged).length ? answerKeyJsonToLegacyString(merged) : '';
   }, [selectedPackIds, packs]);
+
+  const selectedPackPdfSummary = useMemo(() => {
+    const selected = packs.filter((p) => selectedPackIds.has(p.id));
+    const missingQ = selected.filter((p) => !p.fileName);
+    const withAnswer = selected.filter((p) => p.answerPdfName);
+    return {
+      selected,
+      missingQ,
+      canMergeAnswer:
+        selected.length > 0 && withAnswer.length === selected.length && selected.length === withAnswer.length,
+      labels: selected.map(
+        (p) => p.originalFileName || p.fileName || `«${p.title}» (بدون PDF)`,
+      ),
+    };
+  }, [packs, selectedPackIds]);
 
   const examTotals = useMemo(() => {
     let minutes = 0;
@@ -391,49 +416,76 @@ export default function ExamsPage() {
         <div className="flex items-start justify-between gap-4 flex-col lg:flex-row">
           <div className="flex-1 space-y-3">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs text-slate-500">عنوان آزمون</label>
-                <Input value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} />
-              </div>
+              <Input
+                label="عنوان آزمون"
+                placeholder="مثلاً: آزمون هفتگی زیست — تجربی"
+                value={form.title}
+                onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+              />
               <MajorAudienceSelect
                 value={form.audience}
                 onChange={(audience) => setForm((p) => ({ ...p, audience }))}
               />
-              <IranDateTimeField
-                label="زمان شروع"
-                value={form.startAt}
-                onChange={(startAt) => setForm((p) => ({ ...p, startAt }))}
-              />
-              <JalaliQuickTimeChips
-                value={form.startAt}
-                onChange={(startAt) => setForm((p) => ({ ...p, startAt }))}
-              />
-              <IranDateTimeField
-                label="زمان پایان"
-                value={form.endAt}
-                onChange={(endAt) => setForm((p) => ({ ...p, endAt }))}
-              />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <ExamScheduleBlock
+              startAt={form.startAt}
+              endAt={form.endAt}
+              onStartChange={(startAt) => setForm((p) => ({ ...p, startAt }))}
+              onEndChange={(endAt) => setForm((p) => ({ ...p, endAt }))}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input
                 type="number"
-                placeholder="مهلت ورود (دقیقه)"
+                label="مهلت ورود (دقیقه)"
+                placeholder="۱۵"
+                hint="پس از شروع، تا چند دقیقه دانش‌آموز می‌تواند وارد شود"
                 value={form.entranceDeadlineMinutes}
                 onChange={(e) => setForm((p) => ({ ...p, entranceDeadlineMinutes: Number(e.target.value) || 0 }))}
               />
               <Input
                 type="number"
-                placeholder="وقت اضافه (ثانیه)"
+                label="وقت اضافه (ثانیه)"
+                placeholder="۰"
+                hint="برای نیازهای خاص؛ پیش‌فرض صفر"
                 value={form.extraTimeSeconds}
                 onChange={(e) => setForm((p) => ({ ...p, extraTimeSeconds: Number(e.target.value) || 0 }))}
               />
             </div>
 
+            {selectedPackIds.size > 0 ? (
+              <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-4 space-y-2">
+                <p className="text-sm font-medium text-slate-800">PDF از بسته‌های انتخاب‌شده</p>
+                <p className="text-xs text-slate-600">
+                  پس از ذخیره، سوالات چند بسته در یک PDF ادغام می‌شود. آپلود دستی زیر فقط در صورت نیاز جایگزین می‌شود.
+                </p>
+                <ul className="text-xs text-slate-700 list-disc list-inside space-y-0.5">
+                  {selectedPackPdfSummary.labels.map((label) => (
+                    <li key={label} className="truncate" dir="rtl">
+                      {label}
+                    </li>
+                  ))}
+                </ul>
+                {selectedPackPdfSummary.missingQ.length > 0 ? (
+                  <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">
+                    {selectedPackPdfSummary.missingQ.length} بسته بدون PDF سوال — در «بسته‌های سوال» آپلود کنید.
+                  </p>
+                ) : null}
+                {selectedPackPdfSummary.canMergeAnswer ? (
+                  <p className="text-xs text-emerald-700">همه بسته‌ها پاسخنامه PDF دارند — پس از ذخیره ادغام می‌شود.</p>
+                ) : (
+                  <p className="text-xs text-slate-500">
+                    برای ادغام خودکار پاسخنامه، هر بسته باید PDF پاسخ داشته باشد یا پاسخ را دستی آپلود کنید.
+                  </p>
+                )}
+              </div>
+            ) : null}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="border border-dashed border-slate-300 rounded-lg p-3">
                 <p className="text-sm font-medium text-slate-800 flex items-center gap-2">
-                  <Upload size={16} /> PDF سوالات
+                  <Upload size={16} /> PDF سوالات (اختیاری — جایگزین ادغام)
                 </p>
                 {form.questionOriginalName && (
                   <p className="text-xs text-slate-600 mt-1 truncate" dir="rtl">{form.questionOriginalName}</p>
@@ -462,7 +514,7 @@ export default function ExamsPage() {
               </div>
               <div className="border border-dashed border-slate-300 rounded-lg p-3">
                 <p className="text-sm font-medium text-slate-800 flex items-center gap-2">
-                  <Upload size={16} /> PDF پاسخ‌نامه
+                  <Upload size={16} /> PDF پاسخ‌نامه (اختیاری)
                 </p>
                 {form.answerOriginalName && (
                   <p className="text-xs text-slate-600 mt-1 truncate" dir="rtl">{form.answerOriginalName}</p>
@@ -557,9 +609,35 @@ export default function ExamsPage() {
                 <div className="h-64 border border-slate-100 rounded-lg overflow-hidden bg-slate-50">
                   <ExamPdfViewer fileUrl={questionPreviewUrl} localBlobUrl={questionLocalBlob} />
                 </div>
+              ) : selectedPackIds.size > 0 && !selectedPackPdfSummary.missingQ.length ? (
+                <p className="text-xs text-slate-500">
+                  پیش‌نمایش پس از ذخیره (ادغام خودکار) یا آپلود دستی PDF بالا.
+                </p>
               ) : (
                 <p className="text-xs text-slate-500">پس از آپلود PDF سوالات، پیش‌نمایش اینجا نمایش داده می‌شود.</p>
               )}
+            </div>
+
+            <div className="sticky bottom-0 z-10 pt-4 pb-2 bg-white/95 backdrop-blur border-t border-slate-200 -mx-6 px-6 mt-4 lg:hidden">
+              <Button
+                icon={<Plus size={18} />}
+                className="w-full"
+                onClick={openSaveExamModal}
+                disabled={savingExam}
+              >
+                {savingExam ? 'در حال ذخیره…' : 'ذخیره و زمان‌بندی'}
+              </Button>
+            </div>
+
+            <div className="hidden lg:block pt-2">
+              <Button
+                icon={<Plus size={18} />}
+                className="w-full max-w-md"
+                onClick={openSaveExamModal}
+                disabled={savingExam}
+              >
+                {savingExam ? 'در حال ذخیره…' : 'ذخیره و زمان‌بندی'}
+              </Button>
             </div>
           </div>
 
@@ -593,14 +671,6 @@ export default function ExamsPage() {
                 <Badge variant="neutral">{stats?.examCount ?? 0}</Badge>
               </div>
             </div>
-            <Button
-              icon={<Plus size={18} />}
-              className="w-full"
-              onClick={openSaveExamModal}
-              disabled={savingExam}
-            >
-              {savingExam ? 'در حال ذخیره…' : 'ذخیره و زمان‌بندی'}
-            </Button>
           </div>
         </div>
       </Card>

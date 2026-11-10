@@ -177,8 +177,18 @@ function PlanningForm() {
             ))}
           </select>
         </div>
-        <IranDateTimeField label="تاریخ شروع" value={startAt} onChange={setStartAt} />
-        <IranDateTimeField label="موعد تحویل" value={dueAt} onChange={setDueAt} />
+        <IranDateTimeField
+          label="تاریخ شروع"
+          value={startAt}
+          onChange={setStartAt}
+          placeholder="مثلاً اول هفته مطالعه"
+        />
+        <IranDateTimeField
+          label="موعد تحویل"
+          value={dueAt}
+          onChange={setDueAt}
+          placeholder="مثلاً پایان هفته یا قبل از آزمون"
+        />
         <div className="flex gap-2 flex-wrap">
           <Button type="button" size="sm" variant="outline" onClick={() => setStartAt(defaultIsoTehranPlusHours(-24 * 7))}>
             هفته قبل
@@ -207,7 +217,7 @@ function PlanningForm() {
           label="یادداشت تکمیلی معلم"
           value={teacherNotes}
           onChange={(e) => setTeacherNotes(e.target.value)}
-          placeholder="اختیاری"
+          placeholder="مثلاً: تمرکز روی فصل ۳ شیمی"
         />
 
         <div>

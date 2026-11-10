@@ -7,9 +7,12 @@ type Props = {
   value: Record<string, number>;
   onChange?: (next: Record<string, number>) => void;
   readOnly?: boolean;
+  /** admin = کلید صحیح؛ student = پاسخ‌دهی */
+  mode?: 'admin' | 'student';
 };
 
-export function AnswerKeyGrid({ questionCount, value, onChange, readOnly }: Props) {
+export function AnswerKeyGrid({ questionCount, value, onChange, readOnly, mode = 'admin' }: Props) {
+  const isStudent = mode === 'student';
   const count = Math.max(1, questionCount);
   const rows = Array.from({ length: count }, (_, i) => i + 1);
 
@@ -20,9 +23,13 @@ export function AnswerKeyGrid({ questionCount, value, onChange, readOnly }: Prop
 
   return (
     <div className="rounded-xl border border-sky-100 bg-sky-50/50 p-4 space-y-3">
-      <p className="text-sm text-slate-700 font-medium">انتخاب پاسخ‌های صحیح</p>
+      <p className="text-sm text-slate-700 font-medium">
+        {isStudent ? 'پاسخ‌دهی (گزینه ۱ تا ۴)' : 'انتخاب پاسخ‌های صحیح'}
+      </p>
       <p className="text-xs text-slate-500">
-        گزینه صحیح را برای هر سوال انتخاب کنید. گزینه‌های انتخاب‌شده سبز نمایش داده می‌شوند.
+        {isStudent
+          ? 'برای هر سؤال یک گزینه انتخاب کنید.'
+          : 'گزینه صحیح را برای هر سوال انتخاب کنید. گزینه‌های انتخاب‌شده سبز نمایش داده می‌شوند.'}
       </p>
       <div className="space-y-2">
         {rows.map((q) => (

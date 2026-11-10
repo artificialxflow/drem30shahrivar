@@ -79,3 +79,46 @@ a {
 .animate-in {
   animation: fade-in 0.5s ease-in-out;
 }
+
+/* تقویم شمسی — تم مرکز آزمون / برنامه مطالعاتی (v10) */
+.rmdp-drem .rmdp-wrapper {
+  width: 100%;
+}
+
+.rmdp-drem-popup.ep-arrow--left::before,
+.rmdp-drem-popup.ep-arrow--right::before {
+  background-color: #fff;
+}
+
+.rmdp-drem-popup .rmdp-calendar {
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.12);
+  border: 1px solid #e2e8f0;
+  padding: 8px;
+}
+
+.rmdp-drem-popup .rmdp-header {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.rmdp-drem-popup .rmdp-day:not(.rmdp-disabled):not(.rmdp-day-hidden) span:hover {
+  background-color: rgb(59 130 246 / 0.15);
+  color: #1d4ed8;
+}
+
+.rmdp-drem-popup .rmdp-day.rmdp-selected span:not(.highlight) {
+  background-color: rgb(37 99 235);
+  box-shadow: 0 2px 6px rgb(37 99 235 / 0.35);
+}
+
+.rmdp-drem-popup .rmdp-time-picker {
+  border-top: 1px solid #e2e8f0;
+  margin-top: 8px;
+  padding-top: 8px;
+}
+
+.rmdp-drem input::placeholder {
+  color: #94a3b8;
+  font-size: 0.8rem;
+}

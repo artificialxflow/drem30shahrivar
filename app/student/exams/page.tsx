@@ -24,6 +24,7 @@ type ExamListItem = {
   score: number | null;
   canTake: boolean;
   answerPdfUrl?: string | null;
+  showAnswerAfterEnd?: boolean;
 };
 
 export default function StudentExamsPage() {
@@ -176,6 +177,7 @@ export default function StudentExamsPage() {
                 برای هر سؤال یک گزینه ۱ تا ۴ انتخاب کنید.
               </p>
               <AnswerKeyGrid
+                mode="student"
                 questionCount={questionCount}
                 value={answerJson}
                 onChange={(next) =>
@@ -247,7 +249,7 @@ export default function StudentExamsPage() {
                       خارج از بازه زمانی
                     </Button>
                   )}
-                  {exam.answerPdfUrl && (
+                  {exam.answerPdfUrl ? (
                     <a
                       href={exam.answerPdfUrl}
                       target="_blank"
@@ -256,7 +258,15 @@ export default function StudentExamsPage() {
                     >
                       پاسخ‌نامه PDF
                     </a>
-                  )}
+                  ) : exam.status === 'finished' && exam.showAnswerAfterEnd ? (
+                    <p className="text-xs text-slate-500 text-center sm:text-right">
+                      پاسخنامه هنوز روی سرور نیست — از ادمین بسته/آزمون PDF پاسخ را تکمیل کنید.
+                    </p>
+                  ) : exam.status === 'finished' && !exam.showAnswerAfterEnd ? (
+                    <p className="text-xs text-slate-500 text-center sm:text-right">
+                      نمایش پاسخنامه برای این آزمون غیرفعال است.
+                    </p>
+                  ) : null}
                 </div>
               </div>
             </Card>

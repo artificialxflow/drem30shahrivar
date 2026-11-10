@@ -57,6 +57,7 @@ export async function GET(request: NextRequest) {
       hasSubmitted,
       score: result?.score ?? null,
       canTake: status === 'ongoing' && (!hasSubmitted || !exam.preventRetake),
+      showAnswerAfterEnd: exam.showAnswerAfterEnd,
     });
   }
 

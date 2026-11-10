@@ -2,6 +2,7 @@
 
 import { Document, Page, pdfjs } from 'react-pdf';
 import { useEffect, useState } from 'react';
+import { parseApiErrorMessage } from '@/lib/http/parseApiErrorMessage';
 
 if (typeof window !== 'undefined') {
   pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
@@ -41,7 +42,7 @@ export default function ExamPdfViewer({ fileUrl, localBlobUrl }: ExamPdfViewerPr
         const res = await fetch(fileUrl, { credentials: 'include' });
         if (!res.ok) {
           const errText = await res.text().catch(() => '');
-          throw new Error(errText || `HTTP ${res.status}`);
+          throw new Error(parseApiErrorMessage(errText, res.status));
         }
         const blob = await res.blob();
         if (blob.type && !blob.type.includes('pdf') && blob.size < 500) {

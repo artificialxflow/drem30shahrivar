@@ -141,3 +141,5 @@
 همه DoD سبز · مانیتور poll فعال · guard student PASS · UAT-06/07 PASS
 
 **بک‌لاگ:** حسابداری combobox، teacher، retake policy
+
+**ادامه:** [`todo-v10.md`](todo-v10.md) — فلو PDF، UX، تقویم

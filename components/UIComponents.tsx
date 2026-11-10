@@ -91,10 +91,11 @@ export const Badge: React.FC<BadgeProps> = ({ children, variant = 'neutral', cla
 // --- Input ---
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
+  hint?: string;
   error?: string;
 }
 
-export const Input: React.FC<InputProps> = ({ label, error, className = '', ...props }) => {
+export const Input: React.FC<InputProps> = ({ label, hint, error, className = '', ...props }) => {
   return (
     <div className="w-full">
       {label && (
@@ -112,6 +113,7 @@ export const Input: React.FC<InputProps> = ({ label, error, className = '', ...p
         `}
         {...props}
       />
+      {hint && !error ? <p className="mt-1 text-xs text-slate-500">{hint}</p> : null}
       {error && <p className="mt-1 text-xs text-error">{error}</p>}
     </div>
   );
