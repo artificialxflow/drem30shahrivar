@@ -36,6 +36,8 @@ interface ExamItem {
   status: ExamStatus;
   showAnswerAfterEnd: boolean;
   questionPdfName?: string | null;
+  incomplete?: boolean;
+  isTest?: boolean;
 }
 
 type StudentRow = { id: string; name: string | null; phone: string; gradeKey?: string | null; major?: string | null };
@@ -137,11 +139,13 @@ export default function ExamsPage() {
     status: (e.status === 'finished' ? 'finished' : e.status === 'ongoing' ? 'ongoing' : 'scheduled') as ExamStatus,
     showAnswerAfterEnd: e.showAnswerAfterEnd ?? Boolean(e.answerPdfName),
     questionPdfName: e.questionPdfName,
+    incomplete: Boolean((e as { incomplete?: boolean }).incomplete),
+    isTest: Boolean((e as { isTest?: boolean }).isTest),
   });
 
   const loadAll = useCallback(async () => {
     const [examRes, summaryRes, usersRes, packsRes, resultsRes] = await Promise.all([
-      fetch('/api/admin/exams').then((r) => r.json()).catch(() => ({ exams: [] })),
+      fetch('/api/admin/exams?hideTest=1').then((r) => r.json()).catch(() => ({ exams: [] })),
       fetch('/api/admin/exams/summary').then((r) => r.json()).catch(() => ({})),
       fetch('/api/admin/users?role=student&limit=200').then((r) => r.json()).catch(() => ({ users: [] })),
       fetch('/api/admin/packs').then((r) => r.json()).catch(() => ({ packs: [] })),
@@ -401,6 +405,11 @@ export default function ExamsPage() {
           {saveBanner.text}
         </div>
       ) : null}
+
+      <p className="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 leading-relaxed">
+        تا رسیدن زمان شروع (<code className="text-[10px]">startAt</code>)، آزمون در فهرست دانش‌آموز دیده نمی‌شود — رفتار عمدی
+        فیلتر «فقط آزمون‌های شروع‌شده» است.
+      </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard label="تعداد سوال (جمع کلیدها)" value={stats ? String(stats.estimatedQuestions) : '—'} />
@@ -759,6 +768,7 @@ export default function ExamsPage() {
                   <Badge variant={exam.showAnswerAfterEnd ? 'success' : 'warning'}>
                     {exam.showAnswerAfterEnd ? 'پاسخ‌نامه' : 'بدون پاسخ PDF'}
                   </Badge>
+                  {exam.incomplete ? <Badge variant="warning">ناقص</Badge> : null}
                   <Link href={`/admin/exams/${exam.id}`}>
                     <Button size="sm" variant="outline">جزئیات</Button>
                   </Link>

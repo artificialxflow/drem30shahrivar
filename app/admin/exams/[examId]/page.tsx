@@ -57,7 +57,14 @@ export default function ExamDetailPage() {
         <div className="flex items-center gap-3 flex-wrap">
           <Link href="/admin/exams"><Button variant="outline" size="sm">بازگشت</Button></Link>
           <h1 className="text-2xl font-bold text-slate-900">مدیریت آزمون — {exam.title}</h1>
-          {incomplete && <Badge variant="warning">آزمون ناقص — بسته یا آمار سؤال/زمان را بررسی کنید</Badge>}
+          {incomplete && (
+            <>
+              <Badge variant="warning">آزمون ناقص — بسته یا آمار سؤال/زمان را بررسی کنید</Badge>
+              <Link href="/admin/packs">
+                <Button variant="outline" size="sm">تکمیل در بانک بسته‌ها</Button>
+              </Link>
+            </>
+          )}
         </div>
         <Button
           variant="outline"

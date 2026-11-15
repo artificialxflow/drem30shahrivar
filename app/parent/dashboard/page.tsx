@@ -392,22 +392,24 @@ export default function ParentDashboardPage() {
               <Button size="sm" variant={range === 'quarter' ? 'primary' : 'outline'} onClick={() => setRange('quarter')} icon={<Filter size={14} />}>فصلی</Button>
               <Button size="sm" variant={range === 'year' ? 'primary' : 'outline'} onClick={() => setRange('year')} icon={<Filter size={14} />}>سالانه</Button>
             </div>
-            <div className="w-full h-[220px] sm:h-[300px]">
-              <ResponsiveContainer width="100%" height="100%">
-                {chartData.length > 0 ? (
-                  <LineChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" />
-                    <YAxis />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="score" stroke="#2563eb" strokeWidth={2} />
-                  </LineChart>
-                ) : (
-                  <div className="flex items-center justify-center h-full text-slate-500 text-sm px-2 text-center">
-                    داده‌ای برای نمایش وجود ندارد
-                  </div>
-                )}
-              </ResponsiveContainer>
+            <div className="w-full min-h-[220px] sm:min-h-[300px]">
+              {chartData.length > 0 ? (
+                <div className="h-[220px] sm:h-[300px]">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="name" />
+                      <YAxis />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="score" stroke="#2563eb" strokeWidth={2} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center h-[220px] sm:h-[300px] text-slate-500 text-sm px-2 text-center">
+                  داده‌ای برای نمایش وجود ندارد
+                </div>
+              )}
             </div>
           </Card>
 

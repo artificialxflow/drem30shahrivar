@@ -46,6 +46,7 @@ export function PackPickerTable({
           <thead className="bg-slate-50 sticky top-0">
             <tr className="text-slate-500 text-xs">
               <th className="p-2 w-8" />
+              <th className="p-2 text-right">شناسه</th>
               <th className="p-2 text-right">نام</th>
               <th className="p-2">درس</th>
               <th className="p-2">تعداد</th>
@@ -58,6 +59,7 @@ export function PackPickerTable({
                 <td className="p-2">
                   <input type="checkbox" checked={selectedIds.has(p.id)} onChange={() => onToggle(p.id)} />
                 </td>
+                <td className="p-2 text-[10px] text-slate-400 font-mono" dir="ltr">{p.id.slice(0, 8)}</td>
                 <td className="p-2 font-medium text-slate-800">{p.title}</td>
                 <td className="p-2 text-xs">{p.lesson} {p.grade}</td>
                 <td className="p-2 text-center">{p.questionCount}</td>

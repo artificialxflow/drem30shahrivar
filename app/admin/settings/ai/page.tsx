@@ -101,12 +101,26 @@ export default function AdminAiSettingsPage() {
         ) : (
           <>
             {settings && (
-              <p className="text-sm text-slate-600">
-                Provider فعال: <strong>{settings.activeProvider}</strong> — منبع:{' '}
-                {settings.configSource} — GapGPT:{' '}
-                {settings.hasGapGptKey ? 'کلید تنظیم‌شده' : 'تنظیم نشده'} — Google:{' '}
-                {settings.hasGoogleKey ? 'کلید تنظیم‌شده' : 'تنظیم نشده'}
-              </p>
+              <div className="space-y-2">
+                <p className="text-sm text-slate-600">
+                  Provider فعال: <strong>{settings.activeProvider}</strong> — منبع:{' '}
+                  {settings.configSource} — GapGPT:{' '}
+                  {settings.hasGapGptKey ? 'کلید تنظیم‌شده' : 'تنظیم نشده'} — Google:{' '}
+                  {settings.hasGoogleKey ? 'کلید تنظیم‌شده' : 'تنظیم نشده'}
+                </p>
+                {settings.activeProvider !== settings.defaultProvider ? (
+                  <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    Provider فعال (<strong>{settings.activeProvider}</strong>) با پیش‌فرض ذخیره‌شده (
+                    <strong>{settings.defaultProvider}</strong>) فرق دارد — معمولاً به‌خاطر نبود کلید یا
+                    اولویت env است.
+                  </p>
+                ) : null}
+                {form.defaultProvider === 'google' && !settings.hasGoogleKey ? (
+                  <p className="text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                    پیش‌فرض Google است اما کلید Google تنظیم نشده؛ در عمل از GapGPT یا «بدون AI» استفاده می‌شود.
+                  </p>
+                ) : null}
+              </div>
             )}
             <Card>
               <div className="space-y-4">

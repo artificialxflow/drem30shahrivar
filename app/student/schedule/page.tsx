@@ -6,16 +6,22 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 type Event = { id: string; title: string; classGroup: string | null; startAt: string; endAt: string };
+type ActiveExam = { id: string; title: string; endAt: string; status: 'ongoing' };
 
 export default function StudentSchedulePage() {
   const router = useRouter();
   const [events, setEvents] = useState<Event[]>([]);
+  const [activeExams, setActiveExams] = useState<ActiveExam[]>([]);
 
   useEffect(() => {
     fetch('/api/student/schedule/events')
       .then((r) => r.json())
       .then((d) => setEvents(d.events || []))
       .catch(() => setEvents([]));
+    fetch('/api/student/exams/summary', { credentials: 'include' })
+      .then((r) => r.json())
+      .then((d) => setActiveExams(d.activeExams || []))
+      .catch(() => setActiveExams([]));
   }, []);
 
   return (
@@ -67,6 +73,31 @@ export default function StudentSchedulePage() {
               </div>
             ))}
           </div>
+        )}
+      </Card>
+
+      <Card>
+        <div className="flex items-center gap-2 mb-4">
+          <ClipboardList className="text-primary" size={20} />
+          <h2 className="text-lg font-bold text-slate-900">آزمون‌های فعال (مرکز آزمون)</h2>
+        </div>
+        <p className="text-xs text-slate-500 mb-3">
+          رویدادهای بالا از برنامه مدرسه است؛ آزمون‌های زمان‌بندی‌شده در مرکز آزمون جداگانه نمایش داده می‌شوند.
+        </p>
+        {activeExams.length === 0 ? (
+          <p className="text-slate-500 text-sm">اکنون آزمون فعالی برای شرکت ندارید.</p>
+        ) : (
+          <ul className="space-y-2">
+            {activeExams.map((ex) => (
+              <li key={ex.id} className="flex flex-wrap items-center justify-between gap-2 p-3 border border-slate-100 rounded-lg">
+                <span className="font-medium text-slate-800">{ex.title}</span>
+                <Badge variant="info">در حال برگزاری</Badge>
+                <Button size="sm" variant="primary" onClick={() => router.push(`/student/exams/${ex.id}`)}>
+                  ورود به آزمون
+                </Button>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
 

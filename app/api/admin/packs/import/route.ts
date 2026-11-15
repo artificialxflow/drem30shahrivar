@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { isValidGradeLessonPair } from '@/lib/packs/curriculumLookup';
 import { parsePackImportWorkbook } from '@/lib/packs/excel';
+import { assertValidPackMajor } from '@/lib/packs/major';
 
 export async function POST(request: NextRequest) {
   const user = await getUserFromJWT(request);
@@ -44,13 +45,18 @@ export async function POST(request: NextRequest) {
       });
       continue;
     }
+    const majorParsed = assertValidPackMajor(row.major);
+    if (row.major && !majorParsed) {
+      errors.push({ row: rowNum, message: 'رشته نامعتبر (تجربی، ریاضی، انسانی)' });
+      continue;
+    }
 
     await prisma.questionPack.create({
       data: {
         grade: row.grade,
         lesson: row.lesson,
         title: row.title,
-        major: row.major,
+        major: majorParsed ?? 'تجربی',
         packages: row.packages,
         booklets: row.booklets,
         coefficient: row.coefficient,

@@ -22,6 +22,8 @@ export default function StudentDashboardPage() {
   const [progress, setProgress] = useState<StudentProgress | null>(null);
   const [stats, setStats] = useState<ProgressStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [examsLoading, setExamsLoading] = useState(true);
+  const [examsError, setExamsError] = useState(false);
   const [summary, setSummary] = useState<{ classesToday: number; examsUpcoming: number }>({ classesToday: 0, examsUpcoming: 0 });
 
   useEffect(() => {
@@ -30,31 +32,41 @@ export default function StudentDashboardPage() {
       return;
     }
     const fetchProgress = async () => {
+      setExamsLoading(true);
+      setExamsError(false);
       try {
-        const [progressRes, examsRes] = await Promise.all([
-          fetch('/api/student/progress', { credentials: 'include' }),
-          fetch('/api/student/exams', { credentials: 'include' }),
-        ]);
+        const progressRes = await fetch('/api/student/progress', { credentials: 'include' });
         const data = await progressRes.json();
+        if (progressRes.ok && data.success) {
+          setProgress(data.progress);
+          setStats(data.stats);
+          setSummary((s) => ({
+            ...s,
+            classesToday: data.progress?.subjects?.length || 0,
+          }));
+        }
+      } catch (err) {
+        console.error('Error fetching progress:', err);
+      } finally {
+        setLoading(false);
+      }
+      try {
+        const examsRes = await fetch('/api/student/exams', { credentials: 'include' });
         let examsUpcoming = 0;
         if (examsRes.ok) {
           const examsData = await examsRes.json();
           if (examsData.success && Array.isArray(examsData.exams)) {
             examsUpcoming = countStudentUpcomingExams(examsData.exams);
           }
+        } else {
+          setExamsError(true);
         }
-        if (progressRes.ok && data.success) {
-          setProgress(data.progress);
-          setStats(data.stats);
-          setSummary({
-            classesToday: data.progress?.subjects?.length || 0,
-            examsUpcoming,
-          });
-        }
+        setSummary((s) => ({ ...s, examsUpcoming }));
       } catch (err) {
-        console.error('Error fetching progress:', err);
+        console.error('Error fetching exams:', err);
+        setExamsError(true);
       } finally {
-        setLoading(false);
+        setExamsLoading(false);
       }
     };
     fetchProgress();
@@ -112,7 +124,10 @@ export default function StudentDashboardPage() {
             </div>
             <div>
               <p className="text-sm text-slate-500">آزمون‌های پیش‌رو</p>
-              <p className="text-2xl font-bold text-slate-900">{loading ? '-' : summary.examsUpcoming}</p>
+              <p className="text-2xl font-bold text-slate-900">
+                {examsLoading ? '—' : examsError ? '!' : summary.examsUpcoming}
+              </p>
+              {examsError ? <p className="text-[10px] text-amber-700 mt-1">بارگذاری آزمون ناموفق</p> : null}
             </div>
           </div>
         </Card>
@@ -165,11 +180,26 @@ export default function StudentDashboardPage() {
               </Button>
             </div>
             <ProgressDonutChart stats={stats} size="md" showLegend={true} />
-            <div className="mt-4 pt-4 border-t border-slate-200">
-              <div className="flex items-center justify-between text-sm">
+            <div className="mt-4 pt-4 border-t border-slate-200 space-y-2 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">پیشرفت کلاس:</span>
+                <span className="font-bold text-slate-900">
+                  {progress.classProgressPercent ?? progress.overallProgress}%
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-600">پیشرفت آزمون:</span>
+                <span className="font-bold text-slate-900">{progress.examProgressPercent ?? 0}%</span>
+              </div>
+              <div className="flex items-center justify-between">
                 <span className="text-slate-600">میانگین نمره:</span>
                 <span className="font-bold text-slate-900">{progress.averageScore.toFixed(1)}</span>
               </div>
+              {(progress.classProgressPercent ?? 0) === 0 &&
+              (progress.examProgressPercent ?? 0) > 0 &&
+              (progress.subjects?.length ?? 0) === 0 ? (
+                <p className="text-xs text-slate-500">پیشرفت کلی از آزمون‌های مرکز محاسبه می‌شود.</p>
+              ) : null}
             </div>
           </Card>
           <Card>

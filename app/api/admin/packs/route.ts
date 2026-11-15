@@ -4,6 +4,7 @@ import { getUserFromJWT } from '@/lib/auth';
 import { isValidGradeLessonPair } from '@/lib/packs/curriculumLookup';
 import { ingestQuestionPackPdf } from '@/lib/ai/rag/packIngest';
 import { groupQuestionPacks } from '@/lib/packs/groupPacks';
+import { assertValidPackMajor, normalizePackMajor } from '@/lib/packs/major';
 import { formatPackPdfSize } from '@/lib/packs/pdfSize';
 
 export async function GET(request: NextRequest) {
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ success: true, groups });
   }
   const list = major
-    ? packs.filter((p) => ((p.major || '').trim() || 'تجربی') === major)
+    ? packs.filter((p) => normalizePackMajor(p.major) === major)
     : packs;
   return NextResponse.json({ success: true, packs: list });
 }
@@ -45,17 +46,26 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
+  const majorParsed = assertValidPackMajor(body.major);
+  if (body.major != null && body.major !== '' && !majorParsed) {
+    return NextResponse.json({ error: 'رشته باید تجربی، ریاضی یا انسانی باشد' }, { status: 400 });
+  }
+  const keyJson = body.answerKeyJson != null && typeof body.answerKeyJson === 'object' ? body.answerKeyJson : null;
+  const keyLen = keyJson ? Object.keys(keyJson as Record<string, unknown>).length : 0;
+  const declaredQ = Number(body.questionCount) || 0;
+  const questionCount = Math.max(declaredQ, keyLen);
+
   const pack = await prisma.questionPack.create({
     data: {
       title,
       grade,
       lesson,
-      major: body.major ? String(body.major) : 'تجربی',
+      major: majorParsed ?? 'تجربی',
       packages: Number(body.packages) || 0,
       booklets: Number(body.booklets) || 1,
       coefficient: Number(body.coefficient) || 1,
       missingCount: Number(body.missingCount) || 0,
-      questionCount: Number(body.questionCount) || 0,
+      questionCount: questionCount || 0,
       durationMinutes: Number(body.durationMinutes) || 15,
       fileName: body.fileName ? String(body.fileName) : null,
       originalFileName: body.originalFileName ? String(body.originalFileName) : null,

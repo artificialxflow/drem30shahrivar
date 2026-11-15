@@ -56,7 +56,14 @@ export function StudentMultiSelect({
               onChange={() => onToggle(s.id)}
               className="rounded border-slate-300"
             />
-            <span className="flex-1 text-slate-800">{s.name || s.phone}</span>
+            <span className="flex-1 text-slate-800">
+              {s.name?.trim() ? s.name : '(بدون نام)'}
+              <span className="text-xs text-slate-500 block" dir="ltr">
+                {s.phone.replace(/(\d{4})\d+(\d{3})/, '$1…$2')}
+                {s.major ? ` · ${s.major}` : ''}
+              </span>
+            </span>
+            <span className="text-[10px] text-slate-400 font-mono" dir="ltr">{s.id.slice(0, 6)}</span>
             <span className="text-xs text-slate-500">{s.gradeKey || '—'}</span>
           </label>
         ))}

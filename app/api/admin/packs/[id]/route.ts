@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
+import { assertValidPackMajor } from '@/lib/packs/major';
+import { resolveManagedExamStatus } from '@/lib/managedExam/status';
 
 export async function PATCH(
   request: NextRequest,
@@ -10,6 +12,34 @@ export async function PATCH(
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
   const { id } = await params;
   const body = await request.json();
+
+  if (body.major != null) {
+    const majorParsed = assertValidPackMajor(body.major);
+    if (!majorParsed) {
+      return NextResponse.json({ error: 'رشته باید تجربی، ریاضی یا انسانی باشد' }, { status: 400 });
+    }
+  }
+
+  const nextQ = body.questionCount != null ? Number(body.questionCount) : undefined;
+  const nextDur = body.durationMinutes != null ? Number(body.durationMinutes) : undefined;
+  if (nextQ === 0 || nextDur === 0) {
+    const links = await prisma.managedExamPack.findMany({
+      where: { questionPackId: id },
+      include: { managedExam: true },
+    });
+    const now = new Date();
+    const blocked = links.some((l) => {
+      const st = resolveManagedExamStatus(l.managedExam.status, l.managedExam.startAt, l.managedExam.endAt, now);
+      return st === 'scheduled' || st === 'ongoing';
+    });
+    if (blocked) {
+      return NextResponse.json(
+        { error: 'این بسته به آزمون فعال وصل است؛ تعداد سؤال یا زمان را صفر نکنید' },
+        { status: 400 },
+      );
+    }
+  }
+
   const pack = await prisma.questionPack.update({
     where: { id },
     data: {
@@ -22,7 +52,7 @@ export async function PATCH(
       missingCount: body.missingCount != null ? Number(body.missingCount) : undefined,
       fileName: body.fileName != null ? String(body.fileName) : undefined,
       originalFileName: body.originalFileName != null ? String(body.originalFileName) : undefined,
-      major: body.major != null ? String(body.major) : undefined,
+      major: body.major != null ? assertValidPackMajor(body.major) ?? undefined : undefined,
       questionCount: body.questionCount != null ? Number(body.questionCount) : undefined,
       durationMinutes: body.durationMinutes != null ? Number(body.durationMinutes) : undefined,
       answerPdfName: body.answerPdfName != null ? String(body.answerPdfName) : undefined,

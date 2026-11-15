@@ -7,15 +7,34 @@ import {
   mergePackAnswerKeys,
 } from '@/lib/managedExam/answerKey';
 import { buildExamPdfsFromPacks } from '@/lib/managedExam/buildExamPdfsFromPacks';
+import { validateExamPacksFromRecords } from '@/lib/managedExam/validateExamPacks';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
-  const rows = await prisma.managedExam.findMany({ orderBy: { createdAt: 'desc' } });
-  const exams = rows.map((e) => ({
-    ...e,
-    status: resolveManagedExamStatus(e.status, e.startAt, e.endAt),
-  }));
+  const hideTest = request.nextUrl.searchParams.get('hideTest') === '1';
+  const rows = await prisma.managedExam.findMany({
+    where: hideTest ? { isTest: false } : undefined,
+    orderBy: { createdAt: 'desc' },
+    include: {
+      examPacks: { include: { questionPack: { select: { questionCount: true, durationMinutes: true } } } },
+    },
+  });
+  const exams = rows.map((e) => {
+    const packRows = e.examPacks.map((ep) => ({
+      questionCount: ep.questionPack.questionCount,
+      durationMinutes: ep.questionPack.durationMinutes,
+      durationOverrideMinutes: ep.durationOverrideMinutes,
+    }));
+    const validation = validateExamPacksFromRecords(packRows);
+    const { examPacks: _omit, ...rest } = e;
+    return {
+      ...rest,
+      status: resolveManagedExamStatus(e.status, e.startAt, e.endAt),
+      incomplete: !validation.ok,
+      stats: { totalQuestions: validation.totalQuestions, totalMinutes: validation.totalMinutes },
+    };
+  });
   return NextResponse.json({ success: true, exams });
 }
 
@@ -42,12 +61,22 @@ export async function POST(request: NextRequest) {
   const packRecordsEarly = await prisma.questionPack.findMany({
     where: { id: { in: validPacksEarly.map((r: { packId?: string }) => String(r.packId)) } },
   });
-  const totalQ = packRecordsEarly.reduce((s, p) => s + (p.questionCount || 0), 0);
-  if (totalQ < 1) {
-    return NextResponse.json({ error: 'بسته‌های انتخاب‌شده باید حداقل یک سؤال داشته باشند' }, { status: 400 });
+  const packValidation = validateExamPacksFromRecords(
+    validPacksEarly.map((row: { packId?: string; durationOverrideMinutes?: number }) => {
+      const rec = packRecordsEarly.find((p) => p.id === String(row.packId));
+      return {
+        questionCount: rec?.questionCount,
+        durationMinutes: rec?.durationMinutes,
+        durationOverrideMinutes: row.durationOverrideMinutes,
+      };
+    }),
+  );
+  if (!packValidation.ok) {
+    return NextResponse.json({ error: packValidation.errors[0] || 'بسته‌های آزمون نامعتبرند' }, { status: 400 });
   }
 
   const multiBooklet = Boolean(body.multiBooklet) || validPacksEarly.length > 1;
+  const isTest = Boolean(body.isTest) || /uat|audit[-_]/i.test(title);
 
   const exam = await prisma.managedExam.create({
     data: {
@@ -55,6 +84,7 @@ export async function POST(request: NextRequest) {
       audience,
       startAt,
       endAt,
+      isTest,
       questionPdfName: body.questionPdfName ? String(body.questionPdfName) : null,
       answerPdfName: body.answerPdfName ? String(body.answerPdfName) : null,
       answerKey: body.answerKey ? String(body.answerKey) : null,

@@ -54,16 +54,17 @@ export function JalaliQuickTimeChips({ value, onChange, label = 'ساعت سری
 
   const pick = (hour: number) => {
     if (value.includes('+')) {
-      onChange(isoTehranWithHour(value, hour, parts?.minute ?? 0));
+      onChange(isoTehranWithHour(value, hour, 0));
       return;
     }
     const base = defaultJalaliParts();
-    onChange(jalaliPartsToIsoTehran({ ...base, hour, minute: base.minute || 0 }));
+    onChange(jalaliPartsToIsoTehran({ ...base, hour, minute: 0 }));
   };
 
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2.5 overflow-x-auto">
       <p className="text-xs font-medium text-slate-600">{label}</p>
+      <p className="text-[10px] text-slate-500">با انتخاب ساعت، دقیقه روی :۰۰ تنظیم می‌شود.</p>
       <ChipRow title="صبح" hours={MORNING} activeHour={activeHour} onPick={pick} />
       <ChipRow title="بعدازظهر" hours={AFTERNOON} activeHour={activeHour} onPick={pick} />
       <ChipRow title="شب" hours={EVENING} activeHour={activeHour} onPick={pick} />

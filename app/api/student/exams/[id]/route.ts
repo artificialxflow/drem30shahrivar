@@ -18,6 +18,12 @@ export async function GET(
   const exam = grading?.exam;
   if (!exam) return NextResponse.json({ error: 'آزمون یافت نشد' }, { status: 404 });
   const questionCount = grading?.questionCount ?? 0;
+  if (questionCount < 1) {
+    return NextResponse.json(
+      { error: 'آزمون ناقص است؛ با مدرسه تماس بگیرید' },
+      { status: 409 },
+    );
+  }
 
   const status = resolveManagedExamStatus(exam.status, exam.startAt, exam.endAt);
   const result = await prisma.managedExamResult.findUnique({

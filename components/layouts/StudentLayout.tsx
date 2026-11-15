@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../UIComponents';
 import { useAuth } from '@/contexts/AuthContext';
+import { ProfileAvatar } from '@/components/ui/ProfileAvatar';
 
 interface StudentLayoutProps {
   children: React.ReactNode;
@@ -22,7 +23,7 @@ interface StudentLayoutProps {
 export const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const [accessDenied, setAccessDenied] = useState(false);
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -78,11 +79,7 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
             <div className="flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full text-sm font-medium">
               <span>تراز: ۶,۸۰۰</span>
             </div>
-            <img 
-              src="https://picsum.photos/32/32" 
-              className="w-8 h-8 rounded-full border-2 border-white shadow-sm" 
-              alt="User" 
-            />
+            <ProfileAvatar name={user?.name || user?.phone} size="sm" />
             <button
               onClick={handleLogout}
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors"

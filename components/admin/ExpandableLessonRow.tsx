@@ -27,6 +27,7 @@ export function ExpandableLessonRow({ group, onEditSeries }: Props) {
         <span className="flex items-center gap-1 text-sm font-medium text-slate-800">
           <BookOpen size={16} /> {group.lesson}
         </span>
+        <Badge variant="neutral">{group.major}</Badge>
         <span className="text-sm text-slate-500">{group.seriesCount} بسته</span>
         {group.missingCount > 0 && (
           <Badge variant="warning">{group.missingCount} ناقص</Badge>

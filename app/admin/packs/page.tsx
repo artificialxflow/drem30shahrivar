@@ -24,6 +24,8 @@ type PackRow = {
   originalFileName?: string | null;
   answerPdfName?: string | null;
   answerOriginalFileName?: string | null;
+  questionCount?: number;
+  answerKeyJson?: Record<string, number> | null;
 };
 
 const selectClass =
@@ -257,6 +259,7 @@ export default function QuestionPacksPage() {
   });
 
   const columns: Column<PackRow>[] = [
+    { header: 'رشته', accessor: (row) => <Badge variant="neutral">{packMajor(row)}</Badge> },
     { header: 'پایه', accessor: (row) => row.grade },
     { header: 'درس', accessor: (row) => row.lesson },
     { header: 'عنوان', accessor: (row) => row.title },
@@ -265,12 +268,23 @@ export default function QuestionPacksPage() {
     { header: 'ضریب', accessor: (row) => row.coefficient },
     {
       header: 'وضعیت',
-      accessor: (row) =>
-        row.missingCount > 0 ? (
-          <Badge variant="warning">ناقص {row.missingCount}</Badge>
-        ) : (
-          <Badge variant="success">کامل</Badge>
-        ),
+      accessor: (row) => {
+        const keyLen = row.answerKeyJson ? Object.keys(row.answerKeyJson).length : 0;
+        const q = row.questionCount ?? 0;
+        const countMismatch = keyLen > 0 && q > 0 && keyLen !== q;
+        return (
+          <div className="flex flex-col gap-1 items-start">
+            {row.missingCount > 0 ? (
+              <Badge variant="warning">ناقص {row.missingCount}</Badge>
+            ) : (
+              <Badge variant="success">کامل</Badge>
+            )}
+            {countMismatch ? (
+              <Badge variant="warning">پاسخنامه {keyLen} ≠ {q} سؤال</Badge>
+            ) : null}
+          </div>
+        );
+      },
     },
     {
       header: 'PDF',

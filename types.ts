@@ -59,11 +59,16 @@ export interface SubjectProgress {
   totalTopics: number;
 }
 
+export type ProgressPrimaryMetric = 'class' | 'exam';
+
 export interface StudentProgress {
   studentId: string;
   studentName: string;
   grade: string;
-  overallProgress: number; // 0-100
+  overallProgress: number; // 0-100 — متریک اصلی بر اساس primaryMetric
+  classProgressPercent?: number;
+  examProgressPercent?: number;
+  primaryMetric?: ProgressPrimaryMetric;
   averageScore: number;
   subjects: SubjectProgress[];
   completedTopics: number;

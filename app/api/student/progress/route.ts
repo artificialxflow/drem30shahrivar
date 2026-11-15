@@ -119,9 +119,23 @@ export async function GET(request: NextRequest) {
     }
 
     const totalTopics = enrollments.length;
-    const overallProgress = totalTopics > 0
+    const classProgressPercent = totalTopics > 0
       ? Math.round((totalCompleted / totalTopics) * 100)
       : 0;
+
+    const managedForProgress = managedResults.filter((r) => r.score != null);
+    const examProgressPercent =
+      managedForProgress.length > 0
+        ? Math.min(
+            100,
+            Math.round(
+              managedForProgress.reduce((s, r) => s + (r.score ?? 0), 0) / managedForProgress.length,
+            ),
+          )
+        : 0;
+
+    const primaryMetric: 'class' | 'exam' = totalTopics > 0 ? 'class' : 'exam';
+    const overallProgress = primaryMetric === 'class' ? classProgressPercent : examProgressPercent;
 
     const stats: ProgressStats = {
       completed: totalCompleted,
@@ -141,6 +155,9 @@ export async function GET(request: NextRequest) {
       studentName: student?.name || student?.phone || 'دانش‌آموز',
       grade: '-',
       overallProgress,
+      classProgressPercent,
+      examProgressPercent,
+      primaryMetric,
       averageScore: allScores.length > 0
         ? Number((allScores.reduce((sum, item) => sum + item, 0) / allScores.length).toFixed(2))
         : 0,

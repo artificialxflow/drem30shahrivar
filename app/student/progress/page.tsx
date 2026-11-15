@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import { Card, Badge, Button } from '@/components/UIComponents';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { TrendingUp, BookOpen, Target, Award, Calendar } from 'lucide-react';
+import { TrendingUp, BookOpen, Target, Award, Calendar, ClipboardList } from 'lucide-react';
 import type { StudentProgress, ProgressStats } from '@/types';
 
 const ProgressDonutChart = dynamic(() => import('@/components/charts/ProgressDonutChart').then(mod => ({ default: mod.ProgressDonutChart })), {
@@ -133,8 +133,30 @@ export default function StudentProgressPage() {
               <Target className="text-emerald-600" size={24} />
             </div>
             <div>
-              <p className="text-sm text-slate-500">پیشرفت کلی</p>
+              <p className="text-sm text-slate-500">پیشرفت کلی ({progress.primaryMetric === 'exam' ? 'آزمون' : 'کلاس'})</p>
               <p className="text-2xl font-bold text-slate-900">{progress.overallProgress}%</p>
+            </div>
+          </div>
+        </Card>
+        <Card>
+          <div className="flex items-center gap-3">
+            <div className="bg-sky-100 p-3 rounded-lg">
+              <BookOpen className="text-sky-600" size={24} />
+            </div>
+            <div>
+              <p className="text-sm text-slate-500">پیشرفت کلاس</p>
+              <p className="text-2xl font-bold text-slate-900">{progress.classProgressPercent ?? 0}%</p>
+            </div>
+          </div>
+        </Card>
+        <Card>
+          <div className="flex items-center gap-3">
+            <div className="bg-violet-100 p-3 rounded-lg">
+              <ClipboardList className="text-violet-600" size={24} />
+            </div>
+            <div>
+              <p className="text-sm text-slate-500">پیشرفت آزمون</p>
+              <p className="text-2xl font-bold text-slate-900">{progress.examProgressPercent ?? 0}%</p>
             </div>
           </div>
         </Card>

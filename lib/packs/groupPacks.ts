@@ -1,4 +1,5 @@
 import type { QuestionPack } from '@prisma/client';
+import { normalizePackMajor } from '@/lib/packs/major';
 
 export type PackSeriesRow = {
   id: string;
@@ -28,8 +29,7 @@ export type PackGroupRow = {
 };
 
 function packMajor(p: QuestionPack): string {
-  const m = (p.major || '').trim();
-  return m || 'تجربی';
+  return normalizePackMajor(p.major);
 }
 
 export function groupQuestionPacks(packs: QuestionPack[], majorFilter?: string): PackGroupRow[] {
@@ -44,7 +44,7 @@ export function groupQuestionPacks(packs: QuestionPack[], majorFilter?: string):
     if (!group) {
       group = {
         key,
-        major: p.major,
+        major: packMajor(p),
         grade: p.grade,
         lesson: p.lesson,
         bookletNumber: p.booklets,

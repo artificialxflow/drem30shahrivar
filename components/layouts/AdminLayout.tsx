@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { ProfileAvatar } from '@/components/ui/ProfileAvatar';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
@@ -178,11 +179,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 <p className="text-sm font-medium text-slate-900">مدیر سیستم</p>
                 <p className="text-xs text-slate-500">admin@drem.ir</p>
               </div>
-              <img 
-                src="https://picsum.photos/40/40" 
-                alt="Profile" 
-                className="w-10 h-10 rounded-full border-2 border-white shadow-sm"
-              />
+              <ProfileAvatar name="مدیر" size="md" />
             </div>
           </div>
         </header>
