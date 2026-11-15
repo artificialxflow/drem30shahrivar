@@ -90,6 +90,8 @@ export default function AdminAiSettingsPage() {
     else window.alert(data.error || 'خطا');
   };
 
+  const providerChoiceLocked = settings?.configSource === 'env';
+
   return (
     <div className="max-w-3xl space-y-6">
         <div className="flex items-center gap-2">
@@ -142,19 +144,27 @@ export default function AdminAiSettingsPage() {
                 </label>
                 <div>
                   <p className="text-sm font-medium mb-2">Provider پیش‌فرض</p>
-                  <label className="ml-4 text-sm">
+                  {providerChoiceLocked ? (
+                    <p className="text-xs text-slate-600 mb-2">
+                      منبع پیکربندی فقط <strong>env</strong> است؛ تغییر Provider از UI ذخیره نمی‌شود مگر تنظیمات DB
+                      فعال باشد.
+                    </p>
+                  ) : null}
+                  <label className={`ml-4 text-sm ${providerChoiceLocked ? 'opacity-50' : ''}`}>
                     <input
                       type="radio"
                       name="provider"
+                      disabled={providerChoiceLocked}
                       checked={form.defaultProvider === 'gapgpt'}
                       onChange={() => setForm({ ...form, defaultProvider: 'gapgpt' })}
                     />{' '}
                     GapGPT
                   </label>
-                  <label className="ml-4 text-sm">
+                  <label className={`ml-4 text-sm ${providerChoiceLocked ? 'opacity-50' : ''}`}>
                     <input
                       type="radio"
                       name="provider"
+                      disabled={providerChoiceLocked}
                       checked={form.defaultProvider === 'google'}
                       onChange={() => setForm({ ...form, defaultProvider: 'google' })}
                     />{' '}

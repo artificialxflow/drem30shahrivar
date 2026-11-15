@@ -26,7 +26,7 @@ export default defineConfig({
       name: 'admin',
       use: { ...devices['Desktop Chrome'], storageState: '.auth/admin.json' },
       dependencies: ['login'],
-      testMatch: /(admin|ai-settings|ai-analyze|exam-flow|v6-|v7-uat-|v7-capture-).*\.spec\.ts/,
+      testMatch: /(admin|ai-settings|ai-analyze|exam-flow|v6-|v7-uat-|v7-capture-|v11-).*\.spec\.ts/,
       testIgnore: /v7-(student|parent|guard)-.*\.spec\.ts/,
     },
     {

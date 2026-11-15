@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { assertValidPackMajor } from '@/lib/packs/major';
+import { mergedQuestionCount } from '@/lib/packs/questionCountFromKey';
 import { resolveManagedExamStatus } from '@/lib/managedExam/status';
 
 export async function PATCH(
@@ -40,6 +41,21 @@ export async function PATCH(
     }
   }
 
+  let questionCountPatch: number | undefined;
+  if (body.questionCount != null || body.answerKeyJson !== undefined) {
+    const existing = await prisma.questionPack.findUnique({
+      where: { id },
+      select: { questionCount: true, answerKeyJson: true },
+    });
+    const declared =
+      body.questionCount != null ? Number(body.questionCount) : (existing?.questionCount ?? 0);
+    const keyJson =
+      body.answerKeyJson !== undefined
+        ? (body.answerKeyJson as Record<string, unknown>)
+        : (existing?.answerKeyJson as Record<string, unknown> | null);
+    questionCountPatch = mergedQuestionCount(declared, keyJson);
+  }
+
   const pack = await prisma.questionPack.update({
     where: { id },
     data: {
@@ -53,7 +69,7 @@ export async function PATCH(
       fileName: body.fileName != null ? String(body.fileName) : undefined,
       originalFileName: body.originalFileName != null ? String(body.originalFileName) : undefined,
       major: body.major != null ? assertValidPackMajor(body.major) ?? undefined : undefined,
-      questionCount: body.questionCount != null ? Number(body.questionCount) : undefined,
+      questionCount: questionCountPatch,
       durationMinutes: body.durationMinutes != null ? Number(body.durationMinutes) : undefined,
       answerPdfName: body.answerPdfName != null ? String(body.answerPdfName) : undefined,
       answerOriginalFileName: body.answerOriginalFileName != null ? String(body.answerOriginalFileName) : undefined,

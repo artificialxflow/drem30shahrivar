@@ -5,6 +5,7 @@ import { isValidGradeLessonPair } from '@/lib/packs/curriculumLookup';
 import { ingestQuestionPackPdf } from '@/lib/ai/rag/packIngest';
 import { groupQuestionPacks } from '@/lib/packs/groupPacks';
 import { assertValidPackMajor, normalizePackMajor } from '@/lib/packs/major';
+import { mergedQuestionCount } from '@/lib/packs/questionCountFromKey';
 import { formatPackPdfSize } from '@/lib/packs/pdfSize';
 
 export async function GET(request: NextRequest) {
@@ -51,9 +52,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'رشته باید تجربی، ریاضی یا انسانی باشد' }, { status: 400 });
   }
   const keyJson = body.answerKeyJson != null && typeof body.answerKeyJson === 'object' ? body.answerKeyJson : null;
-  const keyLen = keyJson ? Object.keys(keyJson as Record<string, unknown>).length : 0;
   const declaredQ = Number(body.questionCount) || 0;
-  const questionCount = Math.max(declaredQ, keyLen);
+  const questionCount = mergedQuestionCount(declaredQ, keyJson as Record<string, unknown> | null);
 
   const pack = await prisma.questionPack.create({
     data: {

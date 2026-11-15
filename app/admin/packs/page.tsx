@@ -9,6 +9,8 @@ import { MajorTabs, type MajorTab } from '@/components/admin/MajorTabs';
 import { ExpandableLessonRow } from '@/components/admin/ExpandableLessonRow';
 import type { PackGroupRow } from '@/lib/packs/groupPacks';
 import { AnswerKeyGrid } from '@/components/admin/AnswerKeyGrid';
+import { inferPackMajorFromLabels } from '@/lib/packs/major';
+import { questionCountFromAnswerKeyJson } from '@/lib/packs/questionCountFromKey';
 
 type PackRow = {
   id: string;
@@ -117,6 +119,21 @@ export default function QuestionPacksPage() {
     () => tree.filter((n) => n.type === 'grade'),
     [tree],
   );
+
+  const inferredMajor = useMemo(
+    () => (form.title || form.lesson ? inferPackMajorFromLabels(form.grade, form.lesson, form.title) : null),
+    [form.grade, form.lesson, form.title],
+  );
+  const majorFieldMismatch = Boolean(inferredMajor && inferredMajor !== form.major);
+
+  const showDuplicateReport = async () => {
+    const res = await fetch('/api/admin/packs/duplicates');
+    const data = await res.json();
+    const lines = (data.groups || []).map(
+      (g: { count: number; key: string }) => `${g.count}× — ${g.key}`,
+    );
+    window.alert(lines.length ? lines.join('\n') : 'تکرار یکسان یافت نشد.');
+  };
 
   const subjectsForGrade = useMemo(() => {
     const gradeNode = grades.find((g) => g.title === form.grade);
@@ -240,9 +257,11 @@ export default function QuestionPacksPage() {
     const errLines = (data.errors || [])
       .map((e: { row: number; message: string }) => `سطر ${e.row}: ${e.message}`)
       .join('\n');
-    setImportMessage(
-      errLines ? `${data.message}\n${errLines}` : data.message || 'انجام شد',
-    );
+    const warnLines = (data.warnings || [])
+      .map((e: { row: number; message: string }) => `هشدار سطر ${e.row}: ${e.message}`)
+      .join('\n');
+    const parts = [data.message, errLines, warnLines].filter(Boolean);
+    setImportMessage(parts.join('\n') || 'انجام شد');
     await load();
   };
 
@@ -352,6 +371,9 @@ export default function QuestionPacksPage() {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={showDuplicateReport}>
+            بسته‌های تکراری
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -512,10 +534,22 @@ export default function QuestionPacksPage() {
             <option value="ریاضی">ریاضی</option>
             <option value="انسانی">انسانی</option>
           </select>
+          {majorFieldMismatch ? (
+            <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+              بر اساس عنوان/درس، رشتهٔ پیشنهادی «{inferredMajor}» است؛ شما «{form.major}» انتخاب کرده‌اید.
+            </p>
+          ) : null}
           <AnswerKeyGrid
             questionCount={form.questionCount}
             value={form.answerKey}
-            onChange={(answerKey) => setForm((f) => ({ ...f, answerKey }))}
+            onChange={(answerKey) => {
+              const fromKey = questionCountFromAnswerKeyJson(answerKey);
+              setForm((f) => ({
+                ...f,
+                answerKey,
+                questionCount: Math.max(f.questionCount, fromKey) || f.questionCount,
+              }));
+            }}
           />
           <div className="flex flex-wrap items-center gap-3">
             <label className="text-sm text-slate-700 flex items-center gap-2 cursor-pointer border border-dashed border-slate-300 rounded-lg px-3 py-2 max-w-full">

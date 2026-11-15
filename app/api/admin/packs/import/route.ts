@@ -28,6 +28,7 @@ export async function POST(request: NextRequest) {
   }
 
   const errors: { row: number; message: string }[] = [];
+  const warnings: { row: number; message: string }[] = [];
   let created = 0;
 
   for (let i = 0; i < rows.length; i++) {
@@ -51,6 +52,23 @@ export async function POST(request: NextRequest) {
       continue;
     }
 
+    const duplicate = await prisma.questionPack.findFirst({
+      where: {
+        grade: row.grade,
+        lesson: row.lesson,
+        title: row.title,
+        questionCount: row.questionCount,
+        durationMinutes: row.durationMinutes,
+      },
+      select: { id: true },
+    });
+    if (duplicate) {
+      warnings.push({
+        row: rowNum,
+        message: `بسته مشابه از قبل وجود دارد (${duplicate.id.slice(0, 8)}…)؛ ردیف جدید باز هم ثبت شد`,
+      });
+    }
+
     await prisma.questionPack.create({
       data: {
         grade: row.grade,
@@ -72,6 +90,7 @@ export async function POST(request: NextRequest) {
     success: true,
     created,
     errors,
+    warnings,
     message: created > 0 ? `${created} بسته ثبت شد` : 'ثبت انجام نشد',
   });
 }

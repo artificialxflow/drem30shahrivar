@@ -18,4 +18,16 @@ test.describe('Student dashboard', () => {
     await page.goto('/student/progress');
     await expect(page.getByText(/نمودار کلی|تحلیل دروس|نقشه راه/)).toBeVisible({ timeout: 10000 });
   });
+
+  test('v11 progress labels class vs exam', async ({ page }) => {
+    await page.goto('/student/progress', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('پیشرفت کلاس')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('پیشرفت آزمون')).toBeVisible({ timeout: 10000 });
+  });
+
+  test('v11 dashboard dual progress hints', async ({ page }) => {
+    await page.goto('/student/dashboard', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByText('پیشرفت کلاس')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('پیشرفت آزمون')).toBeVisible({ timeout: 10000 });
+  });
 });
