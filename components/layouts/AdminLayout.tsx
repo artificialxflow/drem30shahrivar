@@ -1,18 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ProfileAvatar } from '@/components/ui/ProfileAvatar';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { 
-  LayoutDashboard, 
-  BookOpen, 
-  Users, 
-  Calendar, 
-  LogOut, 
-  Menu, 
-  X, 
-  Bell, 
+import {
+  LayoutDashboard,
+  BookOpen,
+  Users,
+  Calendar,
+  LogOut,
+  Menu,
+  X,
+  Bell,
   Search,
   GraduationCap,
   ChevronRight,
@@ -27,10 +27,9 @@ import {
   Sparkles,
   HelpCircle,
 } from 'lucide-react';
-import { Button } from '../UIComponents';
 import { useAuth } from '@/contexts/AuthContext';
-import { AdminTopNav } from '@/components/admin/AdminTopNav';
 import { AdminBreadcrumb } from '@/components/admin/AdminBreadcrumb';
+import { ADMIN_NAV_GROUP_META } from '@/lib/admin/adminNavGroups';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -49,43 +48,50 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     router.push('/');
   };
 
-  const allNavItems = [
-    { label: 'داشبورد', icon: <LayoutDashboard size={20} />, path: '/admin/dashboard' },
-    { label: 'مدیریت دروس', icon: <BookOpen size={20} />, path: '/admin/curriculum' },
-    { label: 'کاربران', icon: <Users size={20} />, path: '/admin/users' },
-    { label: 'برنامه‌ریزی دانش‌آموزان', icon: <Calendar size={20} />, path: '/admin/schedules' },
-    { label: 'تقویم مدرسه', icon: <Calendar size={20} />, path: '/admin/schedule' },
-    { label: 'کتابخانه و منابع', icon: <BookOpen size={20} />, path: '/admin/books' },
-    { label: 'بانک سؤال و بسته‌ها', icon: <Package size={20} />, path: '/admin/packs' },
-    { label: 'آزمون‌ها', icon: <ClipboardList size={20} />, path: '/admin/exams' },
-    { label: 'کلاس‌های آنلاین', icon: <Video size={20} />, path: '/admin/classes' },
-    { label: 'گزارش پیشرفت', icon: <BarChart size={20} />, path: '/admin/progress' },
-    { label: 'دستیار آموزشی', icon: <Sparkles size={20} />, path: '/admin/ai' },
-    { label: 'تنظیمات AI', icon: <Sparkles size={20} />, path: '/admin/settings/ai' },
-    { label: 'FAQ هوش مصنوعی', icon: <HelpCircle size={20} />, path: '/admin/faq' },
-    { label: 'مانیتورینگ', icon: <Activity size={20} />, path: '/admin/monitoring' },
-    { label: 'لیدربورد', icon: <Trophy size={20} />, path: '/admin/leaderboard' },
-    { label: 'پیام‌های آماده', icon: <MessageCircle size={20} />, path: '/admin/messages' },
-    { label: 'حضور و غیاب', icon: <ClipboardCheck size={20} />, path: '/admin/attendance' },
-    { label: 'حسابداری', icon: <BarChart size={20} />, path: '/admin/accounting' },
-  ];
+  const allNavItems = useMemo(
+    () => [
+      { label: 'داشبورد', icon: <LayoutDashboard size={20} />, path: '/admin/dashboard' },
+      { label: 'مدیریت دروس', icon: <BookOpen size={20} />, path: '/admin/curriculum' },
+      { label: 'کلاس‌های آنلاین', icon: <Video size={20} />, path: '/admin/classes' },
+      { label: 'کتابخانه و منابع', icon: <BookOpen size={20} />, path: '/admin/books' },
+      { label: 'بانک سؤال و بسته‌ها', icon: <Package size={20} />, path: '/admin/packs' },
+      { label: 'آزمون‌ها', icon: <ClipboardList size={20} />, path: '/admin/exams' },
+      { label: 'FAQ هوش مصنوعی', icon: <HelpCircle size={20} />, path: '/admin/faq' },
+      { label: 'کاربران', icon: <Users size={20} />, path: '/admin/users' },
+      { label: 'برنامه‌ریزی دانش‌آموزان', icon: <Calendar size={20} />, path: '/admin/schedules' },
+      { label: 'رویدادهای مدرسه', icon: <Calendar size={20} />, path: '/admin/schedule' },
+      { label: 'گزارش پیشرفت', icon: <BarChart size={20} />, path: '/admin/progress' },
+      { label: 'مانیتورینگ', icon: <Activity size={20} />, path: '/admin/monitoring' },
+      { label: 'لیدربورد', icon: <Trophy size={20} />, path: '/admin/leaderboard' },
+      { label: 'پیام‌های آماده', icon: <MessageCircle size={20} />, path: '/admin/messages' },
+      { label: 'حضور و غیاب', icon: <ClipboardCheck size={20} />, path: '/admin/attendance' },
+      { label: 'حسابداری', icon: <BarChart size={20} />, path: '/admin/accounting' },
+      { label: 'دستیار آموزشی', icon: <Sparkles size={20} />, path: '/admin/ai' },
+      { label: 'تنظیمات AI', icon: <Sparkles size={20} />, path: '/admin/settings/ai' },
+    ],
+    [],
+  );
 
-  const navItems = isGuard
-    ? allNavItems.filter((item) => item.path === '/admin/attendance')
-    : allNavItems;
+  const navGroups = useMemo(() => {
+    const itemByPath = new Map(allNavItems.map((i) => [i.path, i]));
+    return ADMIN_NAV_GROUP_META.map((g) => ({
+      ...g,
+      items: g.paths.map((p) => itemByPath.get(p)).filter(Boolean) as typeof allNavItems,
+    })).filter((g) => g.items.length > 0);
+  }, [allNavItems]);
+
+  const guardItems = allNavItems.filter((item) => item.path === '/admin/attendance');
+
+  const currentPageTitle =
+    allNavItems.find((i) => pathname === i.path || pathname?.startsWith(`${i.path}/`))?.label ?? 'پنل مدیر';
 
   return (
     <div className="min-h-screen bg-slate-50 flex" dir="rtl">
-      {/* Mobile Overlay */}
       {isMobileMenuOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-          onClick={() => setIsMobileMenuOpen(false)}
-        />
+        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setIsMobileMenuOpen(false)} />
       )}
 
-      {/* Sidebar */}
-      <aside 
+      <aside
         className={`
           fixed lg:static inset-y-0 right-0 z-50 bg-white border-l border-slate-200 transition-all duration-300 ease-in-out flex flex-col
           ${isSidebarOpen ? 'w-64' : 'w-20 hidden lg:flex'}
@@ -97,50 +103,48 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             <div className="bg-primary/10 p-2 rounded-lg text-primary">
               <GraduationCap size={24} />
             </div>
-            {isSidebarOpen && <span className="font-bold text-xl text-slate-800">drem.ir - دکتر امامی</span>}
+            {isSidebarOpen && <span className="font-bold text-xl text-slate-800">drem.ir</span>}
           </div>
-          <button 
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
+          <button
+            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             className="p-1 hover:bg-slate-100 rounded-md text-slate-500 hidden lg:block"
           >
             {isSidebarOpen ? <ChevronRight size={20} /> : <Menu size={20} />}
           </button>
-          <button 
-            onClick={() => setIsMobileMenuOpen(false)} 
-            className="p-1 hover:bg-slate-100 rounded-md text-slate-500 lg:hidden"
-          >
+          <button onClick={() => setIsMobileMenuOpen(false)} className="p-1 hover:bg-slate-100 rounded-md text-slate-500 lg:hidden">
             <X size={20} />
           </button>
         </div>
 
-        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const isActive = pathname === item.path || pathname?.startsWith(item.path + '/');
-            return (
-              <Link
-                key={item.path}
-                href={item.path}
-                className={`
-                  flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors group
-                  ${isActive 
-                    ? 'bg-primary/10 text-primary font-medium' 
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}
-                `}
-              >
-                <span className={isSidebarOpen ? '' : 'mx-auto'}>{item.icon}</span>
-                {isSidebarOpen && <span>{item.label}</span>}
-              </Link>
-            );
-          })}
+        <nav className="flex-1 p-4 overflow-y-auto space-y-4">
+          {isGuard
+            ? guardItems.map((item) => (
+                <NavLink key={item.path} item={item} pathname={pathname} isSidebarOpen={isSidebarOpen} onNavigate={() => setIsMobileMenuOpen(false)} />
+              ))
+            : navGroups.map((group) => (
+                <div key={group.id}>
+                  {isSidebarOpen ? (
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 px-3 mb-1">{group.label}</p>
+                  ) : null}
+                  <motionless className="space-y-1">
+                    {group.items.map((item) => (
+                      <NavLink
+                        key={item.path}
+                        item={item}
+                        pathname={pathname}
+                        isSidebarOpen={isSidebarOpen}
+                        onNavigate={() => setIsMobileMenuOpen(false)}
+                      />
+                    ))}
+                  </motionless>
+                </div>
+              ))}
         </nav>
 
         <div className="p-4 border-t border-slate-100">
-          <button 
+          <button
             onClick={handleLogout}
-            className={`
-              flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-error hover:bg-red-50 transition-colors
-              ${!isSidebarOpen && 'justify-center'}
-            `}
+            className={`flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-error hover:bg-red-50 transition-colors ${!isSidebarOpen && 'justify-center'}`}
           >
             <LogOut size={20} />
             {isSidebarOpen && <span>خروج</span>}
@@ -148,44 +152,41 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         </div>
       </aside>
 
-      {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-8">
-          <button 
-            onClick={() => setIsMobileMenuOpen(true)}
-            className="p-2 -mr-2 text-slate-500 lg:hidden"
-          >
+        <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 lg:px-8 gap-2">
+          <button onClick={() => setIsMobileMenuOpen(true)} className="p-2 -mr-2 text-slate-500 lg:hidden" aria-label="منو">
             <Menu size={24} />
           </button>
+          <p className="text-sm font-medium text-slate-700 lg:hidden truncate flex-1">{currentPageTitle}</p>
 
           <div className="flex-1 max-w-xl px-4 hidden sm:block">
             <div className="relative">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-              <input 
-                type="text" 
-                placeholder="جستجو در پنل..." 
+              <input
+                type="text"
+                placeholder="جستجو در پنل…"
                 className="w-full bg-slate-100 border-none rounded-lg py-2 pr-10 pl-4 text-sm focus:ring-2 focus:ring-primary/20"
+                disabled
+                title="جستجوی سراسری در v12-4"
               />
             </div>
           </div>
 
           <div className="flex items-center gap-4">
-            <button className="relative p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-colors">
+            <button className="relative p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-colors" type="button">
               <Bell size={20} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full ring-2 ring-white"></span>
             </button>
             <div className="flex items-center gap-3 pr-4 border-r border-slate-200">
-              <div className="hidden md:block text-left">
+              <motionless className="hidden md:block text-left">
                 <p className="text-sm font-medium text-slate-900">مدیر سیستم</p>
-                <p className="text-xs text-slate-500">admin@drem.ir</p>
-              </div>
+                <p className="text-xs text-slate-500">پنل مدیریت</p>
+              </motionless>
               <ProfileAvatar name="مدیر" size="md" />
             </div>
           </div>
         </header>
 
-        {!isGuard && pathname === '/admin/dashboard' && <AdminTopNav />}
-        <main className="flex-1 p-4 lg:p-8 overflow-y-auto text-slate-900 font-[family-name:var(--font-vazirmatn,Vazirmatn,system-ui)]">
+        <main className="flex-1 p-4 lg:p-8 overflow-y-auto overflow-x-hidden text-slate-900 font-[family-name:var(--font-vazirmatn,Vazirmatn,system-ui)]">
           {!isGuard && <AdminBreadcrumb />}
           <div className="max-w-[1600px] mx-auto w-full space-y-6">{children}</div>
         </main>
@@ -194,3 +195,33 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
   );
 };
 
+function NavLink({
+  item,
+  pathname,
+  isSidebarOpen,
+  onNavigate,
+}: {
+  item: { label: string; icon: React.ReactNode; path: string };
+  pathname: string | null;
+  isSidebarOpen: boolean;
+  onNavigate: () => void;
+}) {
+  const isActive = pathname === item.path || pathname?.startsWith(`${item.path}/`);
+  return (
+    <Link
+      href={item.path}
+      onClick={onNavigate}
+      className={`
+        flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors min-h-11
+        ${isActive ? 'bg-primary/10 text-primary font-medium' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}
+      `}
+    >
+      <span className={isSidebarOpen ? '' : 'mx-auto'}>{item.icon}</span>
+      {isSidebarOpen && <span className="text-sm">{item.label}</span>}
+    </Link>
+  );
+}
+
+function motionless({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={className}>{children}</div>;
+}

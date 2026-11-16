@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, Button, Badge, Input } from '@/components/UIComponents';
-import { Plus, Search, Video, Trash2, Eye } from 'lucide-react';
+import { Card, Button, Badge, Input, Modal } from '@/components/UIComponents';
+import { Plus, Search, Video, Trash2, Eye, MoreHorizontal } from 'lucide-react';
 
 type ClassStatus = 'scheduled' | 'ongoing' | 'finished';
 
@@ -40,6 +40,8 @@ export default function ClassesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<ClassStatus | 'all'>('all');
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
+  const [deleteTarget, setDeleteTarget] = useState<ClassData | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     loadClasses();
@@ -79,24 +81,22 @@ export default function ClassesPage() {
     return () => clearTimeout(timeoutId);
   }, [searchQuery]);
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('آیا مطمئن هستید که می‌خواهید این کلاس را حذف کنید؟')) {
-      return;
-    }
-
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      const response = await fetch(`/api/admin/classes/${id}`, {
-        method: 'DELETE',
-      });
-
+      const response = await fetch(`/api/admin/classes/${deleteTarget.id}`, { method: 'DELETE' });
       if (response.ok) {
+        setDeleteTarget(null);
         loadClasses();
       } else {
-        alert('خطا در حذف کلاس');
+        window.alert('خطا در حذف کلاس');
       }
     } catch (error) {
       console.error('Error deleting class:', error);
-      alert('خطا در حذف کلاس');
+      window.alert('خطا در حذف کلاس');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -252,15 +252,21 @@ export default function ClassesPage() {
                   <div className="flex items-center gap-3 flex-1">
                     <Button
                       size="sm"
-                      variant={classItem.status === 'ongoing' ? 'primary' : 'outline'}
+                      variant={classItem.status === 'ongoing' ? 'primary' : classItem.status === 'finished' ? 'outline' : 'outline'}
                       icon={<Video size={14} />}
                       onClick={() => router.push(`/admin/classes/${classItem.id}`)}
                     >
-                      {classItem.status === 'ongoing' ? 'ورود' : 'شروع'}
+                      {classItem.status === 'ongoing' ? 'ادامه' : classItem.status === 'finished' ? 'مشاهده' : 'شروع'}
                     </Button>
-                    <div className="flex-1">
-                      <p className="font-bold text-slate-800 text-sm md:text-base">{classItem.name}</p>
-                      <p className="text-xs text-slate-500 mt-1">{classItem.subject}</p>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-slate-800 text-sm md:text-base truncate">{classItem.name}</p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {classItem.subject}
+                        {classItem.teacher?.name ? ` · مدرس: ${classItem.teacher.name}` : ''}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        {classItem.date} — {classItem.time}
+                      </p>
                     </div>
                   </div>
 
@@ -268,8 +274,10 @@ export default function ClassesPage() {
                   <div className="flex items-center gap-3 flex-wrap">
                     <div className="flex items-center gap-2 text-xs text-slate-600">
                       <div className="bg-white/60 border border-white/70 rounded-lg px-3 py-2 shadow-sm">
-                        <span className="text-slate-500">کل</span> •{' '}
-                        <span className="font-bold">{timeInfo.total}</span>
+                        <span className="text-slate-500">
+                          {classItem.status === 'ongoing' ? 'سپری‌شده' : 'مدت برنامه'}
+                        </span>{' '}
+                        • <span className="font-bold">{classItem.status === 'ongoing' ? timeInfo.elapsed ?? timeInfo.total : timeInfo.total}</span>
                       </div>
                       {timeInfo.remaining && (
                         <div className="bg-white/60 border border-white/70 rounded-lg px-3 py-2 shadow-sm">
@@ -291,12 +299,11 @@ export default function ClassesPage() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        icon={<Trash2 size={14} />}
-                        onClick={() => handleDelete(classItem.id)}
-                        className="text-red-600 hover:text-red-700"
-                      >
-                        <span className="hidden md:inline">حذف</span>
-                      </Button>
+                        icon={<MoreHorizontal size={14} />}
+                        onClick={() => setDeleteTarget(classItem)}
+                        aria-label="حذف کلاس"
+                        className="text-slate-500"
+                      />
                     </div>
                   </div>
                 </div>
@@ -305,6 +312,24 @@ export default function ClassesPage() {
           </div>
         )}
       </Card>
+
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => !deleting && setDeleteTarget(null)}
+        title="حذف کلاس"
+      >
+        <p className="text-sm text-slate-600 mb-4">
+          کلاس «{deleteTarget?.name}» ({deleteTarget?.date} {deleteTarget?.time}) حذف شود؟ این عمل قابل بازگشت نیست.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deleting}>
+            انصراف
+          </Button>
+          <Button variant="danger" onClick={confirmDelete} disabled={deleting}>
+            {deleting ? 'در حال حذف…' : 'تأیید حذف'}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

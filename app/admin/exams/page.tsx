@@ -19,13 +19,15 @@ import {
 } from '@/lib/datetime/tehran';
 import { parseStoredDatetime } from '@/lib/datetime/iran';
 import { LiveExamMonitor } from '@/components/admin/LiveExamMonitor';
+import { ExamReadinessBanner } from '@/components/admin/ExamReadinessBanner';
+import { ExamCreateWizard } from '@/components/admin/ExamCreateWizard';
 
 const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
   ssr: false,
   loading: () => <div className="text-xs text-slate-500 p-4">در حال بارگذاری PDF...</div>,
 });
 
-type ExamStatus = 'scheduled' | 'ongoing' | 'finished';
+type ExamStatus = 'draft' | 'scheduled' | 'ongoing' | 'finished';
 
 interface ExamItem {
   id: string;
@@ -108,6 +110,8 @@ export default function ExamsPage() {
   const [savePastEndAck, setSavePastEndAck] = useState(false);
   const [savingExam, setSavingExam] = useState(false);
   const [saveBanner, setSaveBanner] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
+  const [wizardStep, setWizardStep] = useState(0);
+  const [readiness, setReadiness] = useState<{ studentCount: number; packCount: number; readyToCreate: boolean } | null>(null);
 
   useEffect(() => {
     setDatesReady(true);
@@ -136,7 +140,15 @@ export default function ExamsPage() {
     audience: e.audience,
     startAt: e.startAt,
     endAt: e.endAt,
-    status: (e.status === 'finished' ? 'finished' : e.status === 'ongoing' ? 'ongoing' : 'scheduled') as ExamStatus,
+    status: (
+      e.status === 'draft'
+        ? 'draft'
+        : e.status === 'finished'
+          ? 'finished'
+          : e.status === 'ongoing'
+            ? 'ongoing'
+            : 'scheduled'
+    ) as ExamStatus,
     showAnswerAfterEnd: e.showAnswerAfterEnd ?? Boolean(e.answerPdfName),
     questionPdfName: e.questionPdfName,
     incomplete: Boolean((e as { incomplete?: boolean }).incomplete),
@@ -161,6 +173,19 @@ export default function ExamsPage() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    fetch('/api/admin/exams/readiness')
+      .then((r) => r.json())
+      .then((d) =>
+        setReadiness({
+          studentCount: d.studentCount ?? 0,
+          packCount: d.packCount ?? 0,
+          readyToCreate: Boolean(d.readyToCreate),
+        }),
+      )
+      .catch(() => setReadiness(null));
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -215,6 +240,36 @@ export default function ExamsPage() {
     setSavePastEndAck(!isDatetimeLocalEndInPast(form.endAt));
     setSaveModalSummary(buildSaveSummaryText());
     setSaveModalOpen(true);
+  };
+
+  const saveDraftExam = async () => {
+    if (!form.title.trim()) {
+      setSaveBanner({ kind: 'error', text: 'برای پیش‌نویس حداقل عنوان را وارد کنید' });
+      return;
+    }
+    setSavingExam(true);
+    try {
+      const res = await fetch('/api/admin/exams', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status: 'draft',
+          title: form.title.trim(),
+          audience: form.audience.trim() || '—',
+          startAt: form.startAt,
+          endAt: form.endAt,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSaveBanner({ kind: 'error', text: data.error || 'خطا در پیش‌نویس' });
+        return;
+      }
+      setSaveBanner({ kind: 'success', text: 'پیش‌نویس ذخیره شد' });
+      await loadAll();
+    } finally {
+      setSavingExam(false);
+    }
   };
 
   const confirmSaveExam = async () => {
@@ -406,9 +461,17 @@ export default function ExamsPage() {
         </div>
       ) : null}
 
+      {readiness ? (
+        <ExamReadinessBanner
+          studentCount={readiness.studentCount}
+          packCount={readiness.packCount}
+          ready={readiness.readyToCreate}
+        />
+      ) : null}
+
       <p className="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 leading-relaxed">
-        تا رسیدن زمان شروع (<code className="text-[10px]">startAt</code>)، آزمون در فهرست دانش‌آموز دیده نمی‌شود — رفتار عمدی
-        فیلتر «فقط آزمون‌های شروع‌شده» است.
+        تا زمان شروع برنامه‌ریزی‌شده، آزمون در فهرست دانش‌آموز نمایش داده نمی‌شود؛ پس از شروع، در بخش آزمون‌های فعال دانش‌آموز
+        دیده می‌شود.
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -422,8 +485,17 @@ export default function ExamsPage() {
       </div>
 
       <Card>
+        <ExamCreateWizard
+          step={wizardStep}
+          onStepChange={setWizardStep}
+          onSaveDraft={saveDraftExam}
+          onPublish={openSaveExamModal}
+          saving={savingExam}
+          canPublish={selectedPackIds.size > 0 && form.title.trim().length > 0}
+        >
         <div className="flex items-start justify-between gap-4 flex-col lg:flex-row">
           <div className="flex-1 space-y-3">
+            {(wizardStep === 0 || wizardStep === 3) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <Input
                 label="عنوان آزمون"
@@ -436,14 +508,18 @@ export default function ExamsPage() {
                 onChange={(audience) => setForm((p) => ({ ...p, audience }))}
               />
             </div>
+            )}
 
+            {(wizardStep === 2 || wizardStep === 3) && (
             <ExamScheduleBlock
               startAt={form.startAt}
               endAt={form.endAt}
               onStartChange={(startAt) => setForm((p) => ({ ...p, startAt }))}
               onEndChange={(endAt) => setForm((p) => ({ ...p, endAt }))}
             />
+            )}
 
+            {(wizardStep === 2 || wizardStep === 3) && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input
                 type="number"
@@ -462,8 +538,9 @@ export default function ExamsPage() {
                 onChange={(e) => setForm((p) => ({ ...p, extraTimeSeconds: Number(e.target.value) || 0 }))}
               />
             </div>
+            )}
 
-            {selectedPackIds.size > 0 ? (
+            {(wizardStep === 2 || wizardStep === 3) && selectedPackIds.size > 0 ? (
               <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-4 space-y-2">
                 <p className="text-sm font-medium text-slate-800">PDF از بسته‌های انتخاب‌شده</p>
                 <p className="text-xs text-slate-600">
@@ -491,6 +568,7 @@ export default function ExamsPage() {
               </div>
             ) : null}
 
+            {(wizardStep === 2 || wizardStep === 3) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="border border-dashed border-slate-300 rounded-lg p-3">
                 <p className="text-sm font-medium text-slate-800 flex items-center gap-2">
@@ -626,30 +704,16 @@ export default function ExamsPage() {
                 <p className="text-xs text-slate-500">پس از آپلود PDF سوالات، پیش‌نمایش اینجا نمایش داده می‌شود.</p>
               )}
             </div>
+            )}
 
-            <div className="sticky bottom-0 z-10 pt-4 pb-2 bg-white/95 backdrop-blur border-t border-slate-200 -mx-6 px-6 mt-4 lg:hidden">
-              <Button
-                icon={<Plus size={18} />}
-                className="w-full"
-                onClick={openSaveExamModal}
-                disabled={savingExam}
-              >
-                {savingExam ? 'در حال ذخیره…' : 'ذخیره و زمان‌بندی'}
-              </Button>
-            </div>
-
-            <div className="hidden lg:block pt-2">
-              <Button
-                icon={<Plus size={18} />}
-                className="w-full max-w-md"
-                onClick={openSaveExamModal}
-                disabled={savingExam}
-              >
-                {savingExam ? 'در حال ذخیره…' : 'ذخیره و زمان‌بندی'}
-              </Button>
-            </div>
+            {wizardStep === 1 ? (
+              <p className="text-sm text-slate-600 bg-slate-50 border border-slate-100 rounded-lg p-3">
+                دانش‌آموز و بسته سؤال را در بخش‌های «انتخاب دانش‌آموزان» و «انتخاب بسته سوال» پایین صفحه انتخاب کنید.
+              </p>
+            ) : null}
           </div>
 
+          {(wizardStep === 3 || wizardStep === 0) && (
           <div className="w-full lg:w-72 shrink-0 space-y-3">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
               <p className="font-medium text-slate-800 mb-1">خلاصه قبل از ذخیره</p>
@@ -681,7 +745,9 @@ export default function ExamsPage() {
               </div>
             </div>
           </div>
+          )}
         </div>
+        </ExamCreateWizard>
       </Card>
 
       <Modal
@@ -714,7 +780,7 @@ export default function ExamsPage() {
         </div>
       </Modal>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 ${wizardStep === 1 || wizardStep === 3 ? '' : 'opacity-60 pointer-events-none'}`}>
         <Card>
           <h3 className="font-bold text-slate-800 mb-3">انتخاب دانش‌آموزان</h3>
           <StudentMultiSelect
@@ -762,8 +828,14 @@ export default function ExamsPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
-                  <Badge variant={exam.status === 'ongoing' ? 'info' : exam.status === 'scheduled' ? 'neutral' : 'success'}>
-                    {exam.status === 'ongoing' ? 'در حال برگزاری' : exam.status === 'scheduled' ? 'زمان‌بندی شده' : 'پایان یافته'}
+                  <Badge variant={exam.status === 'ongoing' ? 'info' : exam.status === 'scheduled' ? 'neutral' : exam.status === 'draft' ? 'warning' : 'success'}>
+                    {exam.status === 'ongoing'
+                      ? 'در حال برگزاری'
+                      : exam.status === 'scheduled'
+                        ? 'زمان‌بندی شده'
+                        : exam.status === 'draft'
+                          ? 'پیش‌نویس'
+                          : 'پایان یافته'}
                   </Badge>
                   <Badge variant={exam.showAnswerAfterEnd ? 'success' : 'warning'}>
                     {exam.showAnswerAfterEnd ? 'پاسخ‌نامه' : 'بدون پاسخ PDF'}

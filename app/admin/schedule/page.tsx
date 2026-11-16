@@ -87,10 +87,10 @@ export default function SchedulePage() {
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold text-slate-900">رویداد عمومی</h1>
-        <p className="text-slate-500 text-sm">رویدادهای ذخیره‌شده در پایگاه داده</p>
+        <h1 className="text-2xl font-bold text-slate-900">رویدادهای مدرسه</h1>
+        <p className="text-slate-500 text-sm">فهرست رویدادهای عمومی و گروه‌های تحصیلی</p>
         <Link href="/admin/schedules" className="text-sm text-primary font-medium">
-          برنامه فردی هر دانش‌آموز → /admin/schedules
+          برنامه مطالعهٔ فردی هر دانش‌آموز
         </Link>
       </div>
 
@@ -175,11 +175,6 @@ export default function SchedulePage() {
         </div>
       </Card>
 
-      <Card className="bg-slate-50 border-dashed">
-        <p className="text-sm text-slate-600">
-          <strong>فاز بعد:</strong> تقویم شمسی، Drag & Drop، نقشه راه OVUI و برنامه per دانش‌آموز.
-        </p>
-      </Card>
     </div>
   );
 }

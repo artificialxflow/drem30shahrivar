@@ -3,7 +3,8 @@ export function resolveManagedExamStatus(
   startAt: Date,
   endAt: Date,
   now = new Date(),
-): 'scheduled' | 'ongoing' | 'finished' {
+): 'draft' | 'scheduled' | 'ongoing' | 'finished' {
+  if (stored === 'draft') return 'draft';
   if (stored === 'cancelled') return 'finished';
   if (now < startAt) return 'scheduled';
   if (now > endAt) return 'finished';

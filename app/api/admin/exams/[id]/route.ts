@@ -71,6 +71,38 @@ export async function GET(
   });
 }
 
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const user = await getUserFromJWT(request);
+  if (!user || user.role !== 'admin') {
+    return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
+  }
+  const { id } = await params;
+  const exam = await prisma.managedExam.findUnique({ where: { id } });
+  if (!exam) return NextResponse.json({ error: 'یافت نشد' }, { status: 404 });
+
+  const body = await request.json();
+  const data: Record<string, unknown> = {};
+  if (body.title != null) data.title = String(body.title).trim();
+  if (body.audience != null) data.audience = String(body.audience).trim();
+  if (body.startAt) data.startAt = new Date(body.startAt);
+  if (body.endAt) data.endAt = new Date(body.endAt);
+  if (body.status === 'draft') data.status = 'draft';
+  if (body.status === 'scheduled') data.status = 'scheduled';
+
+  const updated = await prisma.managedExam.update({ where: { id }, data });
+  await writeAdminAuditLog({
+    actorId: user.id,
+    action: 'managed_exam.patch',
+    entityType: 'managed_exam',
+    entityId: id,
+    payload: { fields: Object.keys(data) },
+  });
+  return NextResponse.json({ success: true, exam: updated });
+}
+
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },

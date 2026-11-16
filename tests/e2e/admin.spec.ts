@@ -11,6 +11,13 @@ test.describe('Admin dashboard', () => {
     await expect(page.getByText(/کلاس‌های آنلاین|افزودن کلاس/)).toBeVisible({ timeout: 10000 });
   });
 
+  test('sidebar groups without duplicate top nav', async ({ page }) => {
+    await page.goto('/admin/dashboard');
+    await expect(page.getByText('آموزش', { exact: true }).first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('link', { name: 'کاربران' }).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'حضور و غیاب' })).toHaveCount(1);
+  });
+
   test('Add User button opens modal', async ({ page }) => {
     await page.goto('/admin/users');
     await expect(page.getByRole('button', { name: /افزودن کاربر جدید/ })).toBeVisible({ timeout: 10000 });

@@ -47,12 +47,22 @@ export async function GET(request: NextRequest) {
           },
         },
       },
-      orderBy: { createdAt: 'desc' },
+    });
+
+    const statusRank: Record<string, number> = { ongoing: 0, scheduled: 1, finished: 2 };
+    const sorted = classes.slice().sort((a, b) => {
+      const ra = statusRank[a.status] ?? 9;
+      const rb = statusRank[b.status] ?? 9;
+      if (ra !== rb) return ra - rb;
+      const da = `${a.date} ${a.time}`;
+      const db = `${b.date} ${b.time}`;
+      if (da !== db) return da.localeCompare(db);
+      return b.createdAt.getTime() - a.createdAt.getTime();
     });
 
     return NextResponse.json({
       success: true,
-      classes: classes.map((c) => ({
+      classes: sorted.map((c) => ({
         id: c.id,
         name: c.name,
         subject: c.subject,

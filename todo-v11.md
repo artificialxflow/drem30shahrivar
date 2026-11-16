@@ -1,6 +1,6 @@
 # TODO v11 — پس از online-audit-2026-11-15
 
-ادامه [`todo-v10.md`](todo-v10.md)
+ادامه [`todo-v10.md`](todo-v10.md) · بعدی: [`todo-v12.md`](todo-v12.md) (UX Audit 2026-11-16)
 
 **منابع:** [`updates/online-audit-2026-11-15/REPORT.md`](updates/online-audit-2026-11-15/REPORT.md) · [`updates/04/03/REPORT.md`](updates/04/03/REPORT.md) · بازممیزی [`updates/online-audit-v11/CHECKLIST.md`](updates/online-audit-v11/CHECKLIST.md)
 

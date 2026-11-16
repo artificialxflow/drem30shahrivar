@@ -13,8 +13,15 @@ export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
   const hideTest = request.nextUrl.searchParams.get('hideTest') === '1';
+  const statusFilter = request.nextUrl.searchParams.get('status');
+  const includeDraft = request.nextUrl.searchParams.get('includeDraft') === '1';
+  const where: { isTest?: boolean; status?: string | { not: string } } = {};
+  if (hideTest) where.isTest = false;
+  if (statusFilter) where.status = statusFilter;
+  else if (!includeDraft) where.status = { not: 'draft' };
+
   const rows = await prisma.managedExam.findMany({
-    where: hideTest ? { isTest: false } : undefined,
+    where: Object.keys(where).length ? where : undefined,
     orderBy: { createdAt: 'desc' },
     include: {
       examPacks: { include: { questionPack: { select: { questionCount: true, durationMinutes: true } } } },
@@ -42,37 +49,45 @@ export async function POST(request: NextRequest) {
   const user = await getUserFromJWT(request);
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
   const body = await request.json();
+  const isDraft = body.status === 'draft';
   const title = String(body.title || '').trim();
-  const audience = String(body.audience || '').trim();
-  const startAt = body.startAt ? new Date(body.startAt) : null;
-  const endAt = body.endAt ? new Date(body.endAt) : null;
-  if (!title || !audience || !startAt || !endAt || Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime())) {
+  const audience = String(body.audience || '').trim() || '—';
+  const now = new Date();
+  const startAt = body.startAt ? new Date(body.startAt) : now;
+  const endAt = body.endAt ? new Date(body.endAt) : new Date(now.getTime() + 2 * 3600000);
+  if (!title || Number.isNaN(startAt.getTime()) || Number.isNaN(endAt.getTime())) {
     return NextResponse.json({ error: 'ورودی نامعتبر است' }, { status: 400 });
   }
-  if (startAt.getTime() >= endAt.getTime()) {
+  if (!isDraft && (!audience || audience === '—')) {
+    return NextResponse.json({ error: 'مخاطب الزامی است' }, { status: 400 });
+  }
+  if (!isDraft && (startAt.getTime() >= endAt.getTime())) {
     return NextResponse.json({ error: 'زمان پایان باید بعد از شروع باشد' }, { status: 400 });
   }
   const packRows = Array.isArray(body.packs) ? body.packs : [];
   const validPacksEarly = packRows.filter((row: { packId?: string }) => row?.packId && String(row.packId).length > 0);
-  if (validPacksEarly.length === 0) {
+  if (!isDraft && validPacksEarly.length === 0) {
     return NextResponse.json({ error: 'حداقل یک بسته سؤال انتخاب کنید' }, { status: 400 });
   }
 
-  const packRecordsEarly = await prisma.questionPack.findMany({
-    where: { id: { in: validPacksEarly.map((r: { packId?: string }) => String(r.packId)) } },
-  });
-  const packValidation = validateExamPacksFromRecords(
-    validPacksEarly.map((row: { packId?: string; durationOverrideMinutes?: number }) => {
-      const rec = packRecordsEarly.find((p) => p.id === String(row.packId));
-      return {
-        questionCount: rec?.questionCount,
-        durationMinutes: rec?.durationMinutes,
-        durationOverrideMinutes: row.durationOverrideMinutes,
-      };
-    }),
-  );
-  if (!packValidation.ok) {
-    return NextResponse.json({ error: packValidation.errors[0] || 'بسته‌های آزمون نامعتبرند' }, { status: 400 });
+  let packRecordsEarly: { id: string; answerKeyJson: unknown; questionCount: number | null; durationMinutes: number | null }[] = [];
+  if (validPacksEarly.length > 0) {
+    packRecordsEarly = await prisma.questionPack.findMany({
+      where: { id: { in: validPacksEarly.map((r: { packId?: string }) => String(r.packId)) } },
+    });
+    const packValidation = validateExamPacksFromRecords(
+      validPacksEarly.map((row: { packId?: string; durationOverrideMinutes?: number }) => {
+        const rec = packRecordsEarly.find((p) => p.id === String(row.packId));
+        return {
+          questionCount: rec?.questionCount,
+          durationMinutes: rec?.durationMinutes,
+          durationOverrideMinutes: row.durationOverrideMinutes,
+        };
+      }),
+    );
+    if (!isDraft && !packValidation.ok) {
+      return NextResponse.json({ error: packValidation.errors[0] || 'بسته‌های آزمون نامعتبرند' }, { status: 400 });
+    }
   }
 
   const multiBooklet = Boolean(body.multiBooklet) || validPacksEarly.length > 1;
@@ -95,9 +110,14 @@ export async function POST(request: NextRequest) {
       multiBooklet,
       entranceDeadlineMinutes: Number(body.entranceDeadlineMinutes) || 15,
       extraTimeSeconds: Number(body.extraTimeSeconds) || 0,
+      status: isDraft ? 'draft' : 'scheduled',
       createdById: user.id,
     },
   });
+
+  if (isDraft) {
+    return NextResponse.json({ success: true, exam }, { status: 201 });
+  }
 
   const validPacks = validPacksEarly;
   if (validPacks.length > 0) {

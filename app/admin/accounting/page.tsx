@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Card, Button, Input, Table } from '@/components/UIComponents';
+import { Card, Button, Input, Table, Modal } from '@/components/UIComponents';
 
 type Service = { id: string; code: string; title: string; defaultPrice: number; unit: string };
 type InstallmentPlan = {
@@ -39,6 +39,8 @@ export default function AccountingPage() {
   const [instPhone, setInstPhone] = useState('');
   const [instTotal, setInstTotal] = useState(0);
   const [instDue, setInstDue] = useState('');
+  const [chargeConfirmOpen, setChargeConfirmOpen] = useState(false);
+  const [chargeSubmitting, setChargeSubmitting] = useState(false);
 
   const loadServices = useCallback(async () => {
     const d = await fetch('/api/admin/accounting/services').then((r) => r.json()).catch(() => ({ services: [] }));
@@ -89,26 +91,40 @@ export default function AccountingPage() {
     setLookupBalance(b.balance ?? 0);
   };
 
-  const addCharge = async () => {
-    const res = await fetch('/api/admin/accounting/charges', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        phone: chargePhone,
-        serviceId: chargeServiceId || null,
-        amount: chargeAmount,
-        note: chargeNote || null,
-      }),
-    });
-    if (!res.ok) {
-      const e = await res.json().catch(() => ({}));
-      window.alert(e.error || 'خطا');
+  const submitCharge = async () => {
+    setChargeSubmitting(true);
+    try {
+      const res = await fetch('/api/admin/accounting/charges', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: chargePhone,
+          serviceId: chargeServiceId || null,
+          amount: chargeAmount,
+          note: chargeNote || null,
+        }),
+      });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        window.alert(e.error || 'خطا');
+        return;
+      }
+      setChargeConfirmOpen(false);
+      setChargePhone('');
+      setChargeAmount(0);
+      setChargeNote('');
+      await loadCharges();
+    } finally {
+      setChargeSubmitting(false);
+    }
+  };
+
+  const addCharge = () => {
+    if (chargePhone.trim().length !== 11 || !Number.isFinite(chargeAmount) || chargeAmount === 0) {
+      window.alert('شماره ۱۱ رقمی و مبلغ معتبر وارد کنید');
       return;
     }
-    setChargePhone('');
-    setChargeAmount(0);
-    setChargeNote('');
-    await loadCharges();
+    setChargeConfirmOpen(true);
   };
 
   const serviceColumns = [
@@ -191,7 +207,9 @@ export default function AccountingPage() {
             </select>
             <Input type="number" placeholder="مبلغ (ریال)" value={chargeAmount} onChange={(e) => setChargeAmount(Number(e.target.value))} />
             <Input placeholder="توضیح" value={chargeNote} onChange={(e) => setChargeNote(e.target.value)} />
-            <Button onClick={addCharge}>ثبت</Button>
+            <Button onClick={addCharge} disabled={chargeSubmitting}>
+              ثبت
+            </Button>
           </Card>
           <Card className="grid md:grid-cols-3 gap-3 items-end mb-4">
             <Input placeholder="موبایل برای مانده" value={lookupPhone} onChange={(e) => setLookupPhone(e.target.value)} />
@@ -268,6 +286,27 @@ export default function AccountingPage() {
           </Card>
         </>
       )}
+
+      <Modal
+        isOpen={chargeConfirmOpen}
+        onClose={() => !chargeSubmitting && setChargeConfirmOpen(false)}
+        title="تأیید ثبت بدهکار"
+      >
+        <ul className="text-sm text-slate-700 space-y-2 mb-4">
+          <li>کاربر (موبایل): {chargePhone}</li>
+          <li>مبلغ: {chargeAmount.toLocaleString('fa-IR')} ریال</li>
+          <li>خدمت: {services.find((s) => s.id === chargeServiceId)?.title ?? '—'}</li>
+          {chargeNote ? <li>توضیح: {chargeNote}</li> : null}
+        </ul>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={() => setChargeConfirmOpen(false)} disabled={chargeSubmitting}>
+            انصراف
+          </Button>
+          <Button onClick={submitCharge} disabled={chargeSubmitting}>
+            {chargeSubmitting ? 'در حال ثبت…' : 'تأیید و ثبت'}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

@@ -5,17 +5,26 @@ import { usePathname } from 'next/navigation';
 
 const LABELS: Record<string, string> = {
   admin: 'ادمین',
-  schedules: 'برنامه‌ها',
-  scheduling: 'زمان‌بندی',
-  planning: 'برنامه‌ریزی',
+  dashboard: 'داشبورد',
+  curriculum: 'مدیریت دروس',
+  users: 'کاربران',
+  schedules: 'برنامه‌ریزی دانش‌آموزان',
+  schedule: 'رویدادهای مدرسه',
+  books: 'کتابخانه و منابع',
+  packs: 'بانک سؤال و بسته‌ها',
   exams: 'آزمون‌ها',
-  packs: 'بسته سوال',
-  books: 'کتاب‌ها',
-  attendance: 'حضور',
+  classes: 'کلاس‌های آنلاین',
+  progress: 'گزارش پیشرفت',
+  ai: 'دستیار آموزشی',
+  faq: 'سؤالات متداول AI',
   monitoring: 'مانیتورینگ',
   leaderboard: 'لیدربورد',
+  messages: 'پیام‌های آماده',
+  attendance: 'حضور و غیاب',
   accounting: 'حسابداری',
-  schedule: 'رویداد عمومی',
+  settings: 'تنظیمات',
+  new: 'جدید',
+  recordings: 'رکوردها',
 };
 
 export function AdminBreadcrumb() {
@@ -35,7 +44,7 @@ export function AdminBreadcrumb() {
       i += 1;
       continue;
     }
-    const label = LABELS[seg] || (seg.length > 12 ? `${seg.slice(0, 8)}…` : seg);
+    const label = LABELS[seg] ?? (seg.length > 20 ? 'جزئیات' : 'صفحه');
     crumbs.push({ href: acc, label });
   }
 

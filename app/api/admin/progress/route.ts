@@ -9,10 +9,18 @@ export async function GET(request: NextRequest) {
   }
 
   const search = request.nextUrl.searchParams.get('q')?.trim().toLowerCase();
+  const gradeKey = request.nextUrl.searchParams.get('gradeKey')?.trim();
+  const major = request.nextUrl.searchParams.get('major')?.trim();
+  const minProgress = request.nextUrl.searchParams.get('minProgress');
+  const sort = request.nextUrl.searchParams.get('sort') || 'name';
+
+  const studentWhere: { role: string; gradeKey?: string; major?: string } = { role: 'student' };
+  if (gradeKey) studentWhere.gradeKey = gradeKey;
+  if (major) studentWhere.major = major;
 
   const students = await prisma.user.findMany({
-    where: { role: 'student' },
-    select: { id: true, name: true, phone: true },
+    where: studentWhere,
+    select: { id: true, name: true, phone: true, gradeKey: true, major: true },
     orderBy: { createdAt: 'desc' },
   });
 
@@ -32,7 +40,6 @@ export async function GET(request: NextRequest) {
       for (const e of completedRecordings) {
         if (e.class.recordings.length > 0) withRecording += 1;
       }
-      const totalTopics = enrollmentCount || 1;
       const overallProgress = enrollmentCount > 0 ? Math.round((withRecording / enrollmentCount) * 100) : 0;
       const scores = examResults.map((r) => r.score);
       const averageScore =
@@ -42,7 +49,8 @@ export async function GET(request: NextRequest) {
         id: student.id,
         studentId: student.id,
         studentName: student.name || student.phone,
-        grade: '-',
+        grade: student.gradeKey || '-',
+        major: student.major || '-',
         overallProgress,
         averageScore,
         completedTopics: topicDone,
@@ -54,11 +62,21 @@ export async function GET(request: NextRequest) {
 
   let filtered = summaries;
   if (search) {
-    filtered = summaries.filter(
+    filtered = filtered.filter(
       (s) =>
         s.studentName.toLowerCase().includes(search) || s.studentId.toLowerCase().includes(search),
     );
   }
+  if (minProgress != null && minProgress !== '') {
+    const min = Number(minProgress);
+    if (Number.isFinite(min)) filtered = filtered.filter((s) => s.overallProgress >= min);
+  }
+
+  filtered.sort((a, b) => {
+    if (sort === 'progress') return b.overallProgress - a.overallProgress;
+    if (sort === 'score') return b.averageScore - a.averageScore;
+    return a.studentName.localeCompare(b.studentName, 'fa');
+  });
 
   return NextResponse.json({ success: true, students: filtered });
 }

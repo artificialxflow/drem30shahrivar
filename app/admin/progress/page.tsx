@@ -31,6 +31,10 @@ type SummaryRow = {
 
 export default function AdminProgressPage() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [gradeFilter, setGradeFilter] = useState('');
+  const [majorFilter, setMajorFilter] = useState('');
+  const [minProgress, setMinProgress] = useState('');
+  const [sort, setSort] = useState<'name' | 'progress' | 'score'>('name');
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [summaries, setSummaries] = useState<SummaryRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,8 +51,14 @@ export default function AdminProgressPage() {
 
   const loadSummaries = useCallback(async () => {
     setLoading(true);
-    const q = searchQuery.trim() ? `?q=${encodeURIComponent(searchQuery.trim())}` : '';
-    const d = await fetch(`/api/admin/progress${q}`).then((r) => r.json()).catch(() => ({ students: [] }));
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set('q', searchQuery.trim());
+    if (gradeFilter) params.set('gradeKey', gradeFilter);
+    if (majorFilter) params.set('major', majorFilter);
+    if (minProgress) params.set('minProgress', minProgress);
+    if (sort) params.set('sort', sort);
+    const qs = params.toString() ? `?${params}` : '';
+    const d = await fetch(`/api/admin/progress${qs}`).then((r) => r.json()).catch(() => ({ students: [] }));
     const raw = (d.students || []) as Omit<SummaryRow, 'id'>[];
     setSummaries(
       raw.map((s) => ({
@@ -58,7 +68,7 @@ export default function AdminProgressPage() {
       })),
     );
     setLoading(false);
-  }, [searchQuery]);
+  }, [searchQuery, gradeFilter, majorFilter, minProgress, sort]);
 
   useEffect(() => {
     loadSummaries();
@@ -185,14 +195,39 @@ export default function AdminProgressPage() {
       </div>
 
       <Card>
-        <div className="relative">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="relative lg:col-span-2">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            <Input
+              placeholder="جستجو در دانش‌آموزان..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pr-10"
+            />
+          </div>
+          <Input placeholder="پایه (gradeKey)" value={gradeFilter} onChange={(e) => setGradeFilter(e.target.value)} />
+          <Input placeholder="رشته (major)" value={majorFilter} onChange={(e) => setMajorFilter(e.target.value)} />
+          <select
+            className="h-10 rounded-lg border border-slate-300 px-3 text-sm"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as 'name' | 'progress' | 'score')}
+          >
+            <option value="name">مرتب‌سازی: نام</option>
+            <option value="progress">بیشترین پیشرفت</option>
+            <option value="score">بیشترین نمره</option>
+          </select>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-3 items-center">
           <Input
-            placeholder="جستجو در دانش‌آموزان..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pr-10"
+            type="number"
+            placeholder="حداقل پیشرفت ٪"
+            value={minProgress}
+            onChange={(e) => setMinProgress(e.target.value)}
+            className="max-w-[160px]"
           />
+          <Button variant="outline" size="sm" icon={<Filter size={14} />} onClick={() => loadSummaries()}>
+            اعمال فیلتر
+          </Button>
         </div>
       </Card>
 

@@ -245,7 +245,7 @@ model ManagedExam {
   multiBooklet        Boolean  @default(false)
   entranceDeadlineMinutes Int  @default(15)
   extraTimeSeconds      Int    @default(0)
-  status              String   @default("scheduled") @db.VarChar(20)
+  status              String   @default("scheduled") @db.VarChar(20) // draft | scheduled | ongoing | finished | cancelled
   isTest              Boolean  @default(false)
   createdById         String
   createdAt       DateTime @default(now())

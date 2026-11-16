@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Card, Badge, Button } from '@/components/UIComponents';
-import { Users, BookOpen, GraduationCap, TrendingUp, Eye } from 'lucide-react';
+import { Users, BookOpen, GraduationCap, TrendingUp, Eye, CalendarDays, AlertTriangle } from 'lucide-react';
 import {
   Line,
   XAxis,
@@ -15,12 +15,13 @@ import {
   AreaChart,
   Area,
 } from 'recharts';
+import { AdminDataState } from '@/components/admin/AdminDataState';
+import type { KpiTrend } from '@/lib/admin/dashboardStats';
 
 interface AdminStats {
   studentCount: number;
   classCount: number;
   recordingCount: number;
-  userCount: number;
   passRate: number;
 }
 
@@ -30,203 +31,358 @@ interface ChartPoint {
   avg: number;
 }
 
-interface ActiveExam {
-  id: number;
+interface LiveExam {
+  id: string;
   title: string;
   class: string;
   participants: string;
   progress: number;
+  status: string;
 }
+
+interface LiveClass {
+  id: string;
+  title: string;
+  subject: string;
+  date: string;
+  time: string;
+  status: string;
+}
+
+interface AttentionItem {
+  id: string;
+  type: string;
+  title: string;
+  reason: string;
+  href: string;
+}
+
+type StatsPayload = {
+  success: boolean;
+  error?: string;
+  meta?: { updatedAt: string; rangeLabel: string; range: string; todayPersian: string };
+  stats: AdminStats;
+  trends: {
+    studentCount: KpiTrend;
+    classCount: KpiTrend;
+    recordingCount: KpiTrend;
+    passRate: KpiTrend;
+  };
+  chartData: ChartPoint[];
+  liveExams: LiveExam[];
+  liveClasses: LiveClass[];
+  attention: AttentionItem[];
+};
 
 export default function AdminDashboardPage() {
   const router = useRouter();
-  const [stats, setStats] = useState<AdminStats | null>(null);
-  const [chartData, setChartData] = useState<ChartPoint[]>([]);
-  const [activeExams, setActiveExams] = useState<ActiveExam[]>([]);
+  const [data, setData] = useState<StatsPayload | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [chartRange, setChartRange] = useState<'6m' | '1y'>('6m');
+
+  const fetchStats = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/stats?range=${chartRange}`, { credentials: 'include' });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setError(json.error || 'خطا در دریافت آمار');
+        setData(null);
+        return;
+      }
+      setData(json);
+    } catch {
+      setError('اتصال برقرار نشد');
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [chartRange]);
 
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const res = await fetch('/api/admin/stats', { credentials: 'include' });
-        const data = await res.json();
-        if (res.ok && data.success) {
-          setStats(data.stats);
-          setChartData(data.chartData || []);
-          setActiveExams(data.activeExams || []);
-        }
-      } catch (err) {
-        console.error('Error fetching admin stats:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchStats();
-  }, []);
+  }, [fetchStats]);
 
-  const formatNumber = (n: number) => {
-    if (n >= 1000) return n.toLocaleString('fa-IR');
-    return String(n);
+  const formatNumber = (n: number) => (n >= 1000 ? n.toLocaleString('fa-IR') : String(n));
+
+  const formatTrend = (t: KpiTrend | undefined, suffix = '٪') => {
+    if (!t?.trendAvailable || t.percent == null) return null;
+    const positive = t.percent >= 0;
+    return {
+      text: `${positive ? '+' : ''}${t.percent}${suffix}`,
+      positive,
+      label: t.periodLabel,
+    };
   };
 
+  const updatedLabel = data?.meta?.updatedAt
+    ? new Date(data.meta.updatedAt).toLocaleString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+    : null;
+
+  const attention = data?.attention ?? [];
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
+          <p className="text-xs text-primary font-medium mb-1">
+            امروز، {data?.meta?.todayPersian ?? '…'}
+          </p>
           <h1 className="text-2xl font-bold text-slate-900">داشبورد مدیریت</h1>
-          <p className="text-slate-500 mt-1">خلاصه وضعیت آموزشی مدرسه در یک نگاه</p>
+          <p className="text-slate-500 mt-1 text-sm">وضعیت امروز و کارهایی که نیاز به اقدام دارند</p>
+          {updatedLabel ? (
+            <p className="text-[11px] text-slate-400 mt-1">آخرین به‌روزرسانی: {updatedLabel}</p>
+          ) : null}
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => router.push('/admin/progress')}>
-            دریافت گزارش
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => fetchStats()} disabled={loading}>
+            به‌روزرسانی
           </Button>
-          <Button icon={<BookOpen size={18} />} onClick={() => router.push('/admin/exams')}>
+          <Button variant="outline" onClick={() => router.push('/admin/progress')}>
+            گزارش پیشرفت دانش‌آموزان
+          </Button>
+          <Button variant="outline" icon={<CalendarDays size={18} />} onClick={() => router.push('/admin/classes?status=scheduled')}>
+            کلاس‌های امروز
+          </Button>
+          <Button variant="secondary" icon={<BookOpen size={18} />} onClick={() => router.push('/admin/exams')}>
             آزمون جدید
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard
-          title="دانش‌آموزان فعال"
-          value={loading ? '-' : formatNumber(stats?.studentCount ?? 0)}
-          change="+۱۲٪"
-          isPositive={true}
-          icon={<Users className="text-blue-600" size={24} />}
-          bg="bg-blue-50"
-        />
-        <StatCard
-          title="کلاس‌ها"
-          value={loading ? '-' : formatNumber(stats?.classCount ?? 0)}
-          change="+۵.۲٪"
-          isPositive={true}
-          icon={<TrendingUp className="text-emerald-600" size={24} />}
-          bg="bg-emerald-50"
-        />
-        <StatCard
-          title="رکوردها"
-          value={loading ? '-' : formatNumber(stats?.recordingCount ?? 0)}
-          change="-۲٪"
-          isPositive={false}
-          icon={<BookOpen className="text-amber-600" size={24} />}
-          bg="bg-amber-50"
-        />
-        <StatCard
-          title="نرخ قبولی"
-          value={loading ? '-' : `${stats?.passRate ?? 0}٪`}
-          change="+۱٪"
-          isPositive={true}
-          icon={<GraduationCap className="text-purple-600" size={24} />}
-          bg="bg-purple-50"
-        />
-      </div>
+      <Card className="p-4">
+        <motionless className="flex items-center gap-2 mb-3">
+          <AlertTriangle size={18} className="text-amber-600" />
+          <h2 className="font-bold text-slate-800 text-sm">نیازمند توجه</h2>
+        </motionless>
+        <AdminDataState loading={loading && !data} error={error} onRetry={fetchStats}>
+          {attention.length === 0 ? (
+            <p className="text-sm text-slate-500 py-2">موردی برای رسیدگی فوری نیست.</p>
+          ) : (
+            <ul className="space-y-2">
+              {attention.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={item.href}
+                    className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-amber-50 border border-amber-100 hover:border-amber-200 transition-colors"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-slate-800">{item.title}</p>
+                      <p className="text-xs text-slate-500">{item.reason}</p>
+                    </div>
+                    <Badge variant="warning">اقدام</Badge>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </AdminDataState>
+      </Card>
 
-      <div className="grid lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
-          <Card className="h-full">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="font-bold text-lg text-slate-800">روند پیشرفت تحصیلی</h3>
-              <select className="bg-slate-50 border border-slate-200 rounded-lg text-sm p-2 outline-none">
-                <option>۶ ماه اخیر</option>
-                <option>یک سال اخیر</option>
-              </select>
-            </div>
-            <div className="h-[300px] w-full min-w-0" dir="ltr">
-              <ResponsiveContainer width="100%" height={300}>
-                <AreaChart data={chartData.length > 0 ? chartData : [{ name: '-', score: 0, avg: 0 }]}>
-                  <defs>
-                    <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#2563eb" stopOpacity={0.1} />
-                      <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} dy={10} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12 }} />
-                  <Tooltip
-                    contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                    labelStyle={{ color: '#64748b', marginBottom: '4px' }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="score"
-                    stroke="#2563eb"
-                    strokeWidth={3}
-                    fillOpacity={1}
-                    fill="url(#colorScore)"
-                    name="میانگین مدرسه"
-                  />
-                  <Line type="monotone" dataKey="avg" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" dot={false} name="میانگین استان" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </Card>
+      <AdminDataState loading={loading && !data} error={error} onRetry={fetchStats}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <StatCard
+            title="دانش‌آموزان"
+            value={formatNumber(data?.stats.studentCount ?? 0)}
+            trend={formatTrend(data?.trends.studentCount)}
+            icon={<Users className="text-blue-600" size={24} />}
+            bg="bg-blue-50"
+            onClick={() => router.push('/admin/users?role=student')}
+          />
+          <StatCard
+            title="کلاس‌ها"
+            value={formatNumber(data?.stats.classCount ?? 0)}
+            trend={formatTrend(data?.trends.classCount)}
+            icon={<TrendingUp className="text-emerald-600" size={24} />}
+            bg="bg-emerald-50"
+            onClick={() => router.push('/admin/classes')}
+          />
+          <StatCard
+            title="رکوردها"
+            value={formatNumber(data?.stats.recordingCount ?? 0)}
+            trend={formatTrend(data?.trends.recordingCount)}
+            icon={<BookOpen className="text-amber-600" size={24} />}
+            bg="bg-amber-50"
+            onClick={() => router.push('/admin/classes?status=finished')}
+          />
+          <StatCard
+            title="نرخ قبولی"
+            value={`${data?.stats.passRate ?? 0}٪`}
+            trend={formatTrend(data?.trends.passRate)}
+            icon={<GraduationCap className="text-purple-600" size={24} />}
+            bg="bg-purple-50"
+            onClick={() => router.push('/admin/progress')}
+          />
         </div>
+      </AdminDataState>
 
-        <div>
-          <Card className="h-full">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-2">
-                <span className="relative flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
-                </span>
-                <h3 className="font-bold text-lg text-slate-800">کلاس‌های در حال اجرا</h3>
-              </div>
-            </div>
-            <div className="space-y-4">
-              {activeExams.length > 0 ? (
-                activeExams.map((exam) => (
-                  <div key={exam.id} className="p-4 rounded-xl bg-slate-50 border border-slate-100 transition-colors hover:border-blue-200">
-                    <div className="flex justify-between items-start mb-2">
-                      <div>
-                        <h4 className="font-bold text-slate-800 text-sm">{exam.title}</h4>
-                        <p className="text-xs text-slate-500 mt-1">{exam.class}</p>
-                      </div>
-                      <Badge variant="info">{exam.participants}</Badge>
-                    </div>
-                    <div className="mt-3">
-                      <div className="flex justify-between text-xs text-slate-500 mb-1">
-                        <span>پیشرفت زمانی</span>
-                        <span>{exam.progress}٪</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-1000 ${exam.progress === 100 ? 'bg-emerald-500' : 'bg-blue-500'}`}
-                          style={{ width: `${exam.progress}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                    <div className="mt-4 flex justify-end">
-                      <Link href="/admin/classes" className="text-xs text-primary font-medium hover:underline flex items-center gap-1">
-                        مشاهده کلاس‌ها <Eye size={12} />
-                      </Link>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="text-slate-500 text-sm py-4">کلاس فعالی وجود ندارد</p>
-              )}
-            </div>
-          </Card>
+      <ul className="grid lg:grid-cols-2 gap-4 motionlessHidden">
+        <LiveList
+          title="کلاس‌های جاری"
+          empty="کلاس فعالی وجود ندارد"
+          loading={loading}
+          items={(data?.liveClasses ?? []).map((c) => ({
+            key: c.id,
+            title: c.title,
+            sub: `${c.subject} · ${c.date} ${c.time}`,
+            href: `/admin/classes/${c.id}`,
+          }))}
+        />
+        <LiveList
+          title="آزمون‌های در حال اجرا"
+          empty="آزمون فعالی نیست"
+          loading={loading}
+          items={(data?.liveExams ?? []).map((exam) => ({
+            key: exam.id,
+            title: exam.title,
+            sub: `${exam.class} · پیشرفت ${exam.progress}٪`,
+            href: '/admin/exams',
+          }))}
+        />
+      </ul>
+
+      <Card>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <h3 className="font-bold text-lg text-slate-800">روند نمرات</h3>
+          <select
+            className="bg-slate-50 border border-slate-200 rounded-lg text-sm p-2 outline-none w-full sm:w-auto"
+            value={chartRange}
+            onChange={(e) => setChartRange(e.target.value as '6m' | '1y')}
+            disabled={loading}
+          >
+            <option value="6m">۶ ماه اخیر</option>
+            <option value="1y">یک سال اخیر</option>
+          </select>
         </div>
-      </div>
+        <AdminDataState
+          loading={loading && !data}
+          error={error}
+          onRetry={fetchStats}
+          empty={!loading && !!data && (data.chartData?.length ?? 0) === 0}
+          emptyMessage="هنوز داده کافی برای نمودار ثبت نشده است."
+        >
+          <motionless className="h-[240px] sm:h-[280px] w-full min-w-0" dir="ltr">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data?.chartData?.length ? data.chartData : [{ name: '-', score: 0, avg: 0 }]}>
+                <defs>
+                  <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.1} />
+                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} dy={10} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} />
+                <Tooltip
+                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                />
+                <Area type="monotone" dataKey="score" stroke="#2563eb" strokeWidth={2} fillOpacity={1} fill="url(#colorScore)" name="میانگین مدرسه" />
+                <Line type="monotone" dataKey="avg" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" dot={false} name="میانگین کل" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </motionless>
+        </AdminDataState>
+      </Card>
+
+      <Card className="bg-slate-50">
+        <h3 className="font-bold text-slate-800 text-sm mb-3">دسترسی سریع</h3>
+        <motionless className="flex flex-wrap gap-2">
+          <Link href="/admin/packs" className="text-xs px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-primary/30">
+            بسته‌های سؤال
+          </Link>
+          <Link href="/admin/schedule" className="text-xs px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-primary/30">
+            رویدادهای مدرسه
+          </Link>
+          <Link href="/admin/attendance" className="text-xs px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-primary/30">
+            حضور و غیاب
+          </Link>
+        </motionless>
+      </Card>
     </div>
   );
 }
 
-const StatCard = ({ title, value, change, isPositive, icon, bg }: { title: string; value: string; change: string; isPositive: boolean; icon: React.ReactNode; bg: string }) => (
-  <Card className="flex items-start justify-between p-6 hover:shadow-md transition-shadow">
-    <div>
-      <p className="text-sm font-medium text-slate-500 mb-1">{title}</p>
-      <h3 className="text-2xl font-bold text-slate-900">{value}</h3>
-      <div className={`flex items-center mt-2 text-xs font-medium ${isPositive ? 'text-emerald-600' : 'text-rose-600'}`}>
-        <span className="ms-1">{change}</span>
-        <span className="mx-1 text-slate-400">نسبت به ماه قبل</span>
+function LiveList({
+  title,
+  empty,
+  items,
+  loading,
+}: {
+  title: string;
+  empty: string;
+  items: { key: string; title: string; sub: string; href: string }[];
+  loading: boolean;
+}) {
+  return (
+    <Card>
+      <h3 className="font-bold text-slate-800 mb-3">{title}</h3>
+      {loading ? (
+        <p className="text-sm text-slate-500">…</p>
+      ) : items.length === 0 ? (
+        <p className="text-sm text-slate-500">{empty}</p>
+      ) : (
+        <div className="space-y-2">
+          {items.map((item) => (
+            <div key={item.key} className="p-3 rounded-lg bg-slate-50 border border-slate-100">
+              <div className="flex justify-between gap-2">
+                <div>
+                  <h4 className="text-sm font-bold text-slate-800">{item.title}</h4>
+                  <p className="text-xs text-slate-500 mt-0.5">{item.sub}</p>
+                </div>
+                <Link href={item.href} className="text-xs text-primary flex items-center gap-1 shrink-0">
+                  جزئیات <Eye size={12} />
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function StatCard({
+  title,
+  value,
+  trend,
+  icon,
+  bg,
+  onClick,
+}: {
+  title: string;
+  value: string;
+  trend: { text: string; positive: boolean; label: string } | null;
+  icon: React.ReactNode;
+  bg: string;
+  onClick?: () => void;
+}) {
+  return (
+    <div className="cursor-pointer" role="button" tabIndex={0} onClick={onClick} onKeyDown={(e) => e.key === 'Enter' && onClick?.()}>
+    <Card className="flex items-start justify-between !p-4 sm:!p-6 hover:shadow-md transition-shadow">
+      <div>
+        <p className="text-sm font-medium text-slate-500 mb-1">{title}</p>
+        <h3 className="text-xl sm:text-2xl font-bold text-slate-900">{value}</h3>
+        {trend ? (
+          <motionless className={`flex items-center mt-2 text-xs font-medium ${trend.positive ? 'text-emerald-600' : 'text-rose-600'}`}>
+            <span>{trend.text}</span>
+            <span className="mx-1 text-slate-400">{trend.label}</span>
+          </motionless>
+        ) : (
+          <p className="text-xs text-slate-400 mt-2">بدون داده مقایسه‌ای</p>
+        )}
       </div>
+      <div className={`p-3 rounded-xl ${bg}`}>{icon}</div>
+    </Card>
     </div>
-    <div className={`p-3 rounded-xl ${bg}`}>
-      {icon}
-    </div>
-  </Card>
-);
+  );
+}
+
+function motionless({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={className}>{children}</div>;
+}
+
+function motionlessHidden({ children }: { children: React.ReactNode }) {
+  return <div className="contents">{children}</div>;
+}
