@@ -32,7 +32,8 @@
     "e2e:install-browsers": "npx playwright install chromium",
     "staging:v6": "node scripts/operator-staging-v6.mjs",
     "staging:v7": "node scripts/operator-staging-v7.mjs",
-    "test:e2e:v7-roles": "npx playwright test --config=tests/e2e/playwright.config.ts v7-student-exams.spec.ts v7-parent-dashboard.spec.ts v7-guard-attendance.spec.ts --project=student --project=parent --project=guard-uat"
+    "test:e2e:v7-roles": "npx playwright test --config=tests/e2e/playwright.config.ts v7-student-exams.spec.ts v7-parent-dashboard.spec.ts v7-guard-attendance.spec.ts --project=student --project=parent --project=guard-uat",
+    "test:e2e:v12-v13": "npx playwright test --config=tests/e2e/playwright.config.ts --project=admin v12-api.spec.ts v12-dashboard.spec.ts v12-exam-wizard.spec.ts v12-mobile.spec.ts v12-nav-attention.spec.ts v12-roles-smoke.spec.ts v13-classes.spec.ts v13-exam-publish.spec.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

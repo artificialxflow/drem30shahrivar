@@ -39,10 +39,19 @@
 npm run check:runflare-deps
 ```
 
-## بعد از deploy موفق (v7)
+## بعد از deploy موفق
 
 ```bash
 BASE_URL=https://drem.ir npm run smoke:health
+```
+
+داخل **pod**: migrate، smoke سبک، و اینکه seed/Playwright کجا اجرا شود — [`RUNFLARE_POD_OPS.md`](RUNFLARE_POD_OPS.md).
+
+E2E v12/v13 (فقط dev/CI):
+
+```bash
+npm run seed:uat
+npm run test:e2e:v12-v13
 ```
 
 راهنمای env و migrate: [`BACKEND-OPERATOR-GUIDE.md`](BACKEND-OPERATOR-GUIDE.md).

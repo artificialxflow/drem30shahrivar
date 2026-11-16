@@ -24,7 +24,7 @@
 | v13-6 | حضور و غیاب + حسابداری | P2 | ۲–۴ روز | ⏳ |
 | v13-7 | محتوا، تنظیمات، a11y | P2 | ۱٫۵–۳ روز | ⏳ |
 | v13-8 | Regression چند viewport | P1 | ۲–۳ روز | ✅ (E2E؛ PNG دستی باز) |
-| **v13-14** | اپراتور production | P0 OPS | ۱–۳ روز | ⏳ |
+| **v13-14** | اپراتور production | P0 OPS | ۱–۳ روز | ⏳ (migrate/deploy ✓؛ UAT/backfill باز) |
 
 **گیت:** قبل از v13-1، v13-0 باید تکمیل شود (commit، E2E v12 سبز، baseline ثبت).
 
@@ -168,10 +168,11 @@
 
 ## v13-14 — اپراتور production (شما)
 
-ادامه [`todo-v11.md`](todo-v11.md) § v11-14 + deploy v13:
+ادامه [`todo-v11.md`](todo-v11.md) § v11-14 + deploy v13 · راهنما: [`docs/RUNFLARE_POD_OPS.md`](docs/RUNFLARE_POD_OPS.md)
 
-- [ ] `npx prisma migrate deploy`
-- [ ] deploy اپ + smoke health
+- [x] `npx prisma migrate deploy` (pod: no pending)
+- [x] deploy اپ (build TS رفع شد) + [`docs/RUNFLARE_DEPLOY.md`](docs/RUNFLARE_DEPLOY.md)
+- [ ] smoke: `BASE_URL=https://drem.ir npm run smoke:health` از لوکال
 - [ ] backfill major / isTest (`scripts/backfill-*-v11.ts`)
 - [ ] cleanup آزمون UAT / ناقص prod
 - [ ] بازممیزی follow-up (فقط خواندنی روی prod مگر سیاست seed)
@@ -222,7 +223,8 @@
 | آزمون API + audit | `app/api/admin/exams/[id]/route.ts`, `lib/admin/writeAuditLog.ts` |
 | رویداد | `components/admin/ScheduleEventCalendar.tsx`, `app/admin/schedule/page.tsx` |
 | seed UAT | `scripts/seed-uat.ts`, `npm run seed:uat` |
-| E2E v12/v13 | `tests/e2e/v12-*.spec.ts`, `tests/e2e/v13-*.spec.ts` |
+| E2E v12/v13 | `npm run test:e2e:v12-v13` |
+| OPS pod | `docs/RUNFLARE_POD_OPS.md` |
 | baseline | `updates/ux-audit-v12-followup-2026-11-16/BASELINE-v13.md` |
 | ممیزی | `updates/ux-audit-v12-followup-2026-11-16/UX-AUDIT-FOLLOWUP.md` |
 

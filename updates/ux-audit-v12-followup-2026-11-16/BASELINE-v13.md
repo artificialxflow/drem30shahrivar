@@ -14,7 +14,8 @@
 | `git rev-parse HEAD` | `4e3bbb4c046a94a328724ba9f5bf7aa1395ce9cc` (پیش از commit v13) |
 | branch | main |
 | revision استقراج production (در صورت شناخته) | N/A |
-| با prod هم‌خوان؟ | [ ] بله / [x] نیاز به deploy v13 / [ ] ناشناخته |
+| با prod هم‌خوان؟ | [x] deploy v13 انجام شد / migrate pod بدون pending |
+| OPS pod | [`docs/RUNFLARE_POD_OPS.md`](../../docs/RUNFLARE_POD_OPS.md) |
 
 ---
 
