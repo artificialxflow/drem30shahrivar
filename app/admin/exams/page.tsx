@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Card, Button, Tabs, Badge, Input, Table, Column, Modal } from '@/components/UIComponents';
-import { Plus, FileText, PieChart, Upload } from 'lucide-react';
+import { Plus, FileText, PieChart, Upload, Trash2 } from 'lucide-react';
 import { trackAction } from '@/lib/actionEvents';
 import { ExamScheduleBlock } from '@/components/forms/ExamScheduleBlock';
 import { MajorAudienceSelect } from '@/components/admin/MajorAudienceSelect';
@@ -74,7 +75,16 @@ type ResultRow = {
   questionCount: number;
 };
 
+const LIST_TAB_IDS = ['ongoing', 'drafts', 'archive', 'analysis'] as const;
+
 export default function ExamsPage() {
+  const searchParams = useSearchParams();
+  const highlightFromUrl = searchParams.get('highlight') || '';
+  const tabFromUrl = searchParams.get('tab') || '';
+  const listTabInitial = LIST_TAB_IDS.includes(tabFromUrl as (typeof LIST_TAB_IDS)[number])
+    ? tabFromUrl
+    : 'ongoing';
+
   const [questionLocalBlob, setQuestionLocalBlob] = useState<string | null>(null);
   const [form, setForm] = useState({
     title: '',
@@ -112,6 +122,10 @@ export default function ExamsPage() {
   const [saveBanner, setSaveBanner] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [wizardStep, setWizardStep] = useState(0);
   const [readiness, setReadiness] = useState<{ studentCount: number; packCount: number; readyToCreate: boolean } | null>(null);
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ExamItem | null>(null);
+  const [deletingExam, setDeletingExam] = useState(false);
+  const examRowRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   useEffect(() => {
     setDatesReady(true);
@@ -140,15 +154,13 @@ export default function ExamsPage() {
     audience: e.audience,
     startAt: e.startAt,
     endAt: e.endAt,
-    status: (
-      e.status === 'draft'
-        ? 'draft'
-        : e.status === 'finished'
-          ? 'finished'
-          : e.status === 'ongoing'
-            ? 'ongoing'
-            : 'scheduled'
-    ) as ExamStatus,
+    status: (() => {
+      const raw = (e as { storedStatus?: string }).storedStatus ?? e.status;
+      if (raw === 'draft') return 'draft';
+      if (e.status === 'finished') return 'finished';
+      if (e.status === 'ongoing') return 'ongoing';
+      return 'scheduled';
+    })() as ExamStatus,
     showAnswerAfterEnd: e.showAnswerAfterEnd ?? Boolean(e.answerPdfName),
     questionPdfName: e.questionPdfName,
     incomplete: Boolean((e as { incomplete?: boolean }).incomplete),
@@ -157,7 +169,7 @@ export default function ExamsPage() {
 
   const loadAll = useCallback(async () => {
     const [examRes, summaryRes, usersRes, packsRes, resultsRes] = await Promise.all([
-      fetch('/api/admin/exams?hideTest=1').then((r) => r.json()).catch(() => ({ exams: [] })),
+      fetch('/api/admin/exams?hideTest=1&includeDraft=1').then((r) => r.json()).catch(() => ({ exams: [] })),
       fetch('/api/admin/exams/summary').then((r) => r.json()).catch(() => ({})),
       fetch('/api/admin/users?role=student&limit=200').then((r) => r.json()).catch(() => ({ users: [] })),
       fetch('/api/admin/packs').then((r) => r.json()).catch(() => ({ packs: [] })),
@@ -173,6 +185,14 @@ export default function ExamsPage() {
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (!highlightFromUrl || exams.length === 0) return;
+    const el = examRowRefs.current[highlightFromUrl];
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [highlightFromUrl, exams]);
 
   useEffect(() => {
     fetch('/api/admin/exams/readiness')
@@ -242,6 +262,20 @@ export default function ExamsPage() {
     setSaveModalOpen(true);
   };
 
+  const draftPayload = () => ({
+    status: 'draft' as const,
+    title: form.title.trim(),
+    audience: form.audience.trim() || '—',
+    startAt: form.startAt,
+    endAt: form.endAt,
+    studentIds: Array.from(selectedStudentIds),
+    packs: Array.from(selectedPackIds).map((packId, idx) => ({
+      packId,
+      bookletIndex: idx + 1,
+      durationOverrideMinutes: packDurationOverrides[packId],
+    })),
+  });
+
   const saveDraftExam = async () => {
     if (!form.title.trim()) {
       setSaveBanner({ kind: 'error', text: 'برای پیش‌نویس حداقل عنوان را وارد کنید' });
@@ -249,26 +283,107 @@ export default function ExamsPage() {
     }
     setSavingExam(true);
     try {
-      const res = await fetch('/api/admin/exams', {
-        method: 'POST',
+      const url = editingDraftId ? `/api/admin/exams/${editingDraftId}` : '/api/admin/exams';
+      const method = editingDraftId ? 'PATCH' : 'POST';
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          status: 'draft',
-          title: form.title.trim(),
-          audience: form.audience.trim() || '—',
-          startAt: form.startAt,
-          endAt: form.endAt,
-        }),
+        body: JSON.stringify(editingDraftId ? { ...draftPayload(), status: 'draft' } : draftPayload()),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setSaveBanner({ kind: 'error', text: data.error || 'خطا در پیش‌نویس' });
         return;
       }
+      if (!editingDraftId && data.exam?.id) setEditingDraftId(String(data.exam.id));
       setSaveBanner({ kind: 'success', text: 'پیش‌نویس ذخیره شد' });
       await loadAll();
     } finally {
       setSavingExam(false);
+    }
+  };
+
+  const loadDraftForEdit = async (examId: string) => {
+    const res = await fetch(`/api/admin/exams/${examId}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.exam) {
+      setSaveBanner({ kind: 'error', text: data.error || 'بارگذاری پیش‌نویس ناموفق بود' });
+      return;
+    }
+    const ex = data.exam as {
+      id: string;
+      title: string;
+      audience: string;
+      startAt: string;
+      endAt: string;
+      showAnswerAfterEnd?: boolean;
+      preventRetake?: boolean;
+      includeInAverage?: boolean;
+      countAbsence?: boolean;
+      multiBooklet?: boolean;
+      entranceDeadlineMinutes?: number;
+      extraTimeSeconds?: number;
+      questionPdfName?: string | null;
+      answerPdfName?: string | null;
+      enrollments?: { studentId: string }[];
+      packs?: { packId: string; durationMinutes?: number; bookletIndex?: number }[];
+    };
+    const toLocalInput = (iso: string) => {
+      try {
+        const d = parseStoredDatetime(iso);
+        const pad = (n: number) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      } catch {
+        return '';
+      }
+    };
+    setEditingDraftId(ex.id);
+    setForm((p) => ({
+      ...p,
+      title: ex.title,
+      audience: ex.audience,
+      startAt: toLocalInput(ex.startAt) || p.startAt || defaultDatetimeLocalNow(),
+      endAt: toLocalInput(ex.endAt) || p.endAt || defaultDatetimeLocalPlusHours(2),
+      showAnswerAfterEnd: ex.showAnswerAfterEnd ?? true,
+      preventRetake: Boolean(ex.preventRetake),
+      includeInAverage: ex.includeInAverage !== false,
+      countAbsence: Boolean(ex.countAbsence),
+      multiBooklet: Boolean(ex.multiBooklet),
+      entranceDeadlineMinutes: ex.entranceDeadlineMinutes ?? 15,
+      extraTimeSeconds: ex.extraTimeSeconds ?? 0,
+      questionPdfName: ex.questionPdfName || '',
+      answerPdfName: ex.answerPdfName || '',
+    }));
+    const studentIds = (ex.enrollments || []).map((e) => e.studentId);
+    setSelectedStudentIds(new Set(studentIds));
+    const packIds = (ex.packs || []).map((p) => p.packId);
+    setSelectedPackIds(new Set(packIds));
+    const overrides: Record<string, number> = {};
+    (ex.packs || []).forEach((p) => {
+      if (p.durationMinutes != null) overrides[p.packId] = p.durationMinutes;
+    });
+    setPackDurationOverrides(overrides);
+    setWizardStep(1);
+    setSaveBanner({ kind: 'success', text: 'پیش‌نویس برای ویرایش بارگذاری شد' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const confirmDeleteExam = async () => {
+    if (!deleteTarget) return;
+    setDeletingExam(true);
+    try {
+      const res = await fetch(`/api/admin/exams/${deleteTarget.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSaveBanner({ kind: 'error', text: data.error || 'حذف ناموفق بود' });
+        return;
+      }
+      if (editingDraftId === deleteTarget.id) setEditingDraftId(null);
+      setDeleteTarget(null);
+      setSaveBanner({ kind: 'success', text: 'آزمون حذف شد' });
+      await loadAll();
+    } finally {
+      setDeletingExam(false);
     }
   };
 
@@ -299,10 +414,13 @@ export default function ExamsPage() {
         })),
       };
     try {
-      const res = await fetch('/api/admin/exams', {
-        method: 'POST',
+      const url = editingDraftId ? `/api/admin/exams/${editingDraftId}` : '/api/admin/exams';
+      const method = editingDraftId ? 'PATCH' : 'POST';
+      const body = editingDraftId ? { ...payload, status: 'scheduled' } : payload;
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -347,6 +465,7 @@ export default function ExamsPage() {
       });
       setSelectedPackIds(new Set());
       setSelectedStudentIds(new Set());
+      setEditingDraftId(null);
       await loadAll();
     } catch {
       setSaveBanner({ kind: 'error', text: 'خطا در اتصال به سرور' });
@@ -416,6 +535,8 @@ export default function ExamsPage() {
 
   const ongoingExam = exams.find((e) => e.status === 'ongoing');
   const finishedExams = exams.filter((e) => e.status === 'finished');
+  const draftExams = exams.filter((e) => e.status === 'draft');
+  const scheduledExams = exams.filter((e) => e.status === 'scheduled' || e.status === 'ongoing');
 
   const resultColumns: Column<ResultRow>[] = [
     { header: 'آزمون', accessor: (r) => r.examTitle },
@@ -441,6 +562,40 @@ export default function ExamsPage() {
       return next;
     });
   };
+
+  const audiencePackPickers = (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <Card>
+        <h3 className="font-bold text-slate-800 mb-3">انتخاب دانش‌آموزان</h3>
+        <StudentMultiSelect
+          students={students}
+          majorFilter={examAudienceMajor}
+          selected={selectedStudentIds}
+          onToggle={toggleStudent}
+          search={studentSearch}
+          onSearchChange={setStudentSearch}
+        />
+      </Card>
+      <Card>
+        <h3 className="font-bold text-slate-800 mb-3">انتخاب بسته سوال</h3>
+        {packs.length === 0 ? (
+          <p className="text-slate-500 text-center py-4 text-sm">بسته‌ای ثبت نشده — از منوی بسته‌های سوال</p>
+        ) : (
+          <PackPickerTable
+            packs={packPickRows}
+            selectedIds={selectedPackIds}
+            durationOverrides={packDurationOverrides}
+            onToggle={togglePack}
+            onDurationChange={(id, minutes) =>
+              setPackDurationOverrides((prev) => ({ ...prev, [id]: minutes }))
+            }
+            search={packSearch}
+            onSearchChange={setPackSearch}
+          />
+        )}
+      </Card>
+    </div>
+  );
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -479,7 +634,11 @@ export default function ExamsPage() {
         <StatCard label="شرکت در آزمون‌های مرکز" value={stats ? String(stats.submissionCount) : '—'} />
         <StatCard
           label="محاسبه غیبت"
-          value={stats?.absentTrackingEnabled ? 'فعال' : 'غیرفعال — فاز بعد'}
+          value={
+            stats?.absentTrackingEnabled
+              ? 'فعال'
+              : 'خاموش — با گزینه «محاسبه غیبت» در ویزارد فقط برای همان آزمون'
+          }
           warning={!stats?.absentTrackingEnabled}
         />
       </div>
@@ -708,11 +867,7 @@ export default function ExamsPage() {
             </>
             )}
 
-            {wizardStep === 1 ? (
-              <p className="text-sm text-slate-600 bg-slate-50 border border-slate-100 rounded-lg p-3">
-                دانش‌آموز و بسته سؤال را در بخش‌های «انتخاب دانش‌آموزان» و «انتخاب بسته سوال» پایین صفحه انتخاب کنید.
-              </p>
-            ) : null}
+            {wizardStep === 1 ? audiencePackPickers : null}
           </div>
 
           {(wizardStep === 3 || wizardStep === 0) && (
@@ -782,46 +937,26 @@ export default function ExamsPage() {
         </div>
       </Modal>
 
-      <div className={`grid grid-cols-1 lg:grid-cols-2 gap-4 ${wizardStep === 1 || wizardStep === 3 ? '' : 'opacity-60 pointer-events-none'}`}>
-        <Card>
-          <h3 className="font-bold text-slate-800 mb-3">انتخاب دانش‌آموزان</h3>
-          <StudentMultiSelect
-            students={students}
-            selected={selectedStudentIds}
-            onToggle={toggleStudent}
-            search={studentSearch}
-            onSearchChange={setStudentSearch}
-            majorFilter={examAudienceMajor}
-          />
-        </Card>
-        <Card>
-          <h3 className="font-bold text-slate-800 mb-3">انتخاب بسته سوال</h3>
-          {packs.length === 0 ? (
-            <p className="text-slate-500 text-center py-4 text-sm">بسته‌ای ثبت نشده — از منوی بسته‌های سوال</p>
-          ) : (
-            <PackPickerTable
-              packs={packPickRows}
-              selectedIds={selectedPackIds}
-              durationOverrides={packDurationOverrides}
-              onToggle={togglePack}
-              onDurationChange={(id, minutes) =>
-                setPackDurationOverrides((prev) => ({ ...prev, [id]: minutes }))
-              }
-              search={packSearch}
-              onSearchChange={setPackSearch}
-            />
-          )}
-        </Card>
-      </div>
+      {wizardStep === 3 ? audiencePackPickers : null}
 
       <Card>
         <h3 className="font-bold text-slate-800 mb-4">آزمون‌های زمان‌بندی شده</h3>
-        {exams.length === 0 ? (
-          <p className="text-slate-500 text-sm text-center py-6">هنوز آزمونی ثبت نشده</p>
+        {scheduledExams.length === 0 ? (
+          <p className="text-slate-500 text-sm text-center py-6">هنوز آزمون زمان‌بندی‌شده‌ای نیست</p>
         ) : (
           <div className="space-y-3">
-            {exams.map((exam) => (
-              <div key={exam.id} className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 p-4 border border-slate-100 rounded-lg">
+            {scheduledExams.map((exam) => (
+              <div
+                key={exam.id}
+                ref={(el) => {
+                  examRowRefs.current[exam.id] = el;
+                }}
+                className={`flex flex-col md:flex-row md:items-center md:justify-between gap-3 p-4 border rounded-lg ${
+                  highlightFromUrl === exam.id
+                    ? 'border-amber-400 bg-amber-50/40 ring-2 ring-amber-200'
+                    : 'border-slate-100'
+                }`}
+              >
                 <div className="space-y-1">
                   <p className="font-bold text-slate-800">{exam.title}</p>
                   <p className="text-xs text-slate-500">گروه: {exam.audience}</p>
@@ -846,6 +981,16 @@ export default function ExamsPage() {
                   <Link href={`/admin/exams/${exam.id}`}>
                     <Button size="sm" variant="outline">جزئیات</Button>
                   </Link>
+                  {exam.incomplete || exam.status === 'draft' ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={<Trash2 size={14} />}
+                      onClick={() => setDeleteTarget(exam)}
+                    >
+                      حذف
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -853,7 +998,26 @@ export default function ExamsPage() {
         )}
       </Card>
 
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => !deletingExam && setDeleteTarget(null)}
+        title="حذف آزمون"
+      >
+        <p className="text-sm text-slate-600 mb-4">
+          آیا از حذف «{deleteTarget?.title}» مطمئن هستید؟ این کار در گزارش ممیزی ثبت می‌شود.
+        </p>
+        <div className="flex gap-2 justify-end">
+          <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={deletingExam}>
+            انصراف
+          </Button>
+          <Button variant="danger" onClick={confirmDeleteExam} disabled={deletingExam}>
+            {deletingExam ? 'در حال حذف…' : 'حذف'}
+          </Button>
+        </div>
+      </Modal>
+
       <Tabs
+        initialTabId={listTabInitial}
         tabs={[
           {
             id: 'ongoing',
@@ -874,6 +1038,41 @@ export default function ExamsPage() {
                   </Card>
                 )}
                 <LiveExamMonitor autoRefreshMs={8000} compact showViolations />
+              </div>
+            ),
+          },
+          {
+            id: 'drafts',
+            label: `پیش‌نویس‌ها (${draftExams.length})`,
+            content: (
+              <div className="space-y-3">
+                {draftExams.length === 0 ? (
+                  <Card>
+                    <p className="text-slate-500 text-sm">پیش‌نویسی ثبت نشده — از ویزارد «ذخیره پیش‌نویس» استفاده کنید.</p>
+                  </Card>
+                ) : (
+                  draftExams.map((exam) => (
+                    <Card key={exam.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <p className="font-bold text-slate-800">{exam.title}</p>
+                        <p className="text-xs text-slate-500">مخاطب: {exam.audience}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="outline" onClick={() => loadDraftForEdit(exam.id)}>
+                          ادامه ویرایش
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          icon={<Trash2 size={14} />}
+                          onClick={() => setDeleteTarget(exam)}
+                        >
+                          حذف
+                        </Button>
+                      </div>
+                    </Card>
+                  ))
+                )}
               </div>
             ),
           },

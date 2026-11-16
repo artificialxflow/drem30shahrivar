@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { Card, Badge, Input, Table, Column, Button, Modal } from '@/components/UIComponents';
 import { Search, Eye, Filter, Sparkles } from 'lucide-react';
@@ -30,6 +31,8 @@ type SummaryRow = {
 };
 
 export default function AdminProgressPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState('');
   const [gradeFilter, setGradeFilter] = useState('');
   const [majorFilter, setMajorFilter] = useState('');
@@ -49,6 +52,19 @@ export default function AdminProgressPage() {
   const [aiHealth, setAiHealth] = useState<{ activeProvider?: string } | null>(null);
   const [analysisCitations, setAnalysisCitations] = useState<RagCitationItem[]>([]);
 
+  useEffect(() => {
+    const q = searchParams.get('q');
+    const gradeKey = searchParams.get('gradeKey');
+    const major = searchParams.get('major');
+    const min = searchParams.get('minProgress');
+    const sortParam = searchParams.get('sort');
+    if (q != null) setSearchQuery(q);
+    if (gradeKey != null) setGradeFilter(gradeKey);
+    if (major != null) setMajorFilter(major);
+    if (min != null) setMinProgress(min);
+    if (sortParam === 'name' || sortParam === 'progress' || sortParam === 'score') setSort(sortParam);
+  }, [searchParams]);
+
   const loadSummaries = useCallback(async () => {
     setLoading(true);
     const params = new URLSearchParams();
@@ -57,8 +73,9 @@ export default function AdminProgressPage() {
     if (majorFilter) params.set('major', majorFilter);
     if (minProgress) params.set('minProgress', minProgress);
     if (sort) params.set('sort', sort);
-    const qs = params.toString() ? `?${params}` : '';
-    const d = await fetch(`/api/admin/progress${qs}`).then((r) => r.json()).catch(() => ({ students: [] }));
+    const qs = params.toString();
+    router.replace(qs ? `/admin/progress?${qs}` : '/admin/progress', { scroll: false });
+    const d = await fetch(`/api/admin/progress${qs ? `?${qs}` : ''}`).then((r) => r.json()).catch(() => ({ students: [] }));
     const raw = (d.students || []) as Omit<SummaryRow, 'id'>[];
     setSummaries(
       raw.map((s) => ({
@@ -68,7 +85,7 @@ export default function AdminProgressPage() {
       })),
     );
     setLoading(false);
-  }, [searchQuery, gradeFilter, majorFilter, minProgress, sort]);
+  }, [searchQuery, gradeFilter, majorFilter, minProgress, sort, router]);
 
   useEffect(() => {
     loadSummaries();
@@ -275,7 +292,35 @@ export default function AdminProgressPage() {
               <p>دانش‌آموزی یافت نشد</p>
             </div>
           ) : (
-            <Table columns={columns} data={filteredProgress} />
+            <>
+              <div className="md:hidden divide-y divide-slate-100">
+                {filteredProgress.map((item) => (
+                  <button
+                    key={item.studentId}
+                    type="button"
+                    onClick={() => setSelectedStudentId(item.studentId)}
+                    className="w-full text-right p-4 hover:bg-slate-50 space-y-2"
+                  >
+                    <div className="flex justify-between gap-2 items-start">
+                      <div>
+                        <p className="font-medium text-slate-900">{item.studentName}</p>
+                        <p className="text-xs text-slate-500">{item.grade}</p>
+                      </div>
+                      <span className="text-lg font-bold text-slate-900">{item.overallProgress}٪</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2 text-xs text-slate-600">
+                      <span>میانگین {item.averageScore.toFixed(1)}</span>
+                      <span>
+                        موضوعات {item.completedTopics}/{item.totalTopics}
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+              <div className="hidden md:block">
+                <Table columns={columns} data={filteredProgress} />
+              </div>
+            </>
           )}
         </Card>
       )}

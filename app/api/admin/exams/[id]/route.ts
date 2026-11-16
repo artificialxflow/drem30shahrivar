@@ -3,6 +3,11 @@ import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { resolveManagedExamStatus } from '@/lib/managedExam/status';
 import { writeAdminAuditLog } from '@/lib/admin/writeAuditLog';
+import {
+  answerKeyJsonToLegacyString,
+  mergePackAnswerKeys,
+} from '@/lib/managedExam/answerKey';
+import { buildExamPdfsFromPacks } from '@/lib/managedExam/buildExamPdfsFromPacks';
 
 export async function GET(
   request: NextRequest,
@@ -91,8 +96,84 @@ export async function PATCH(
   if (body.endAt) data.endAt = new Date(body.endAt);
   if (body.status === 'draft') data.status = 'draft';
   if (body.status === 'scheduled') data.status = 'scheduled';
+  if (body.questionPdfName !== undefined) {
+    data.questionPdfName = body.questionPdfName ? String(body.questionPdfName) : null;
+  }
+  if (body.answerPdfName !== undefined) {
+    data.answerPdfName = body.answerPdfName ? String(body.answerPdfName) : null;
+  }
+  if (body.answerKey !== undefined) data.answerKey = body.answerKey ? String(body.answerKey) : null;
+  if (body.showAnswerAfterEnd != null) data.showAnswerAfterEnd = Boolean(body.showAnswerAfterEnd);
+  if (body.preventRetake != null) data.preventRetake = Boolean(body.preventRetake);
+  if (body.includeInAverage != null) data.includeInAverage = Boolean(body.includeInAverage);
+  if (body.countAbsence != null) data.countAbsence = Boolean(body.countAbsence);
+  if (body.multiBooklet != null) data.multiBooklet = Boolean(body.multiBooklet);
+  if (body.entranceDeadlineMinutes != null) {
+    data.entranceDeadlineMinutes = Number(body.entranceDeadlineMinutes) || 15;
+  }
+  if (body.extraTimeSeconds != null) data.extraTimeSeconds = Number(body.extraTimeSeconds) || 0;
 
-  const updated = await prisma.managedExam.update({ where: { id }, data });
+  const updated = await prisma.managedExam.update({ where: { id }, data: data as never });
+
+  if (Array.isArray(body.studentIds)) {
+    await prisma.managedExamEnrollment.deleteMany({ where: { managedExamId: id } });
+    const studentIds = (body.studentIds as unknown[]).map((s) => String(s)).filter(Boolean);
+    if (studentIds.length > 0) {
+      await prisma.managedExamEnrollment.createMany({
+        data: studentIds.map((studentId) => ({ managedExamId: id, studentId })),
+        skipDuplicates: true,
+      });
+    }
+  }
+
+  if (Array.isArray(body.packs)) {
+    const packRows = body.packs as { packId?: string; durationOverrideMinutes?: number; bookletIndex?: number }[];
+    await prisma.managedExamPack.deleteMany({ where: { managedExamId: id } });
+    const valid = packRows.filter((r) => r.packId);
+    if (valid.length > 0) {
+      await prisma.managedExamPack.createMany({
+        data: valid.map((row, idx) => ({
+          managedExamId: id,
+          questionPackId: String(row.packId),
+          sortOrder: idx,
+          bookletIndex: Number(row.bookletIndex) || idx + 1,
+          durationOverrideMinutes:
+            row.durationOverrideMinutes != null ? Number(row.durationOverrideMinutes) : null,
+        })),
+      });
+    }
+  }
+  let pdfBuildWarnings: string[] = [];
+  if (body.status === 'scheduled') {
+    const packRows = await prisma.managedExamPack.findMany({
+      where: { managedExamId: id },
+      include: { questionPack: true },
+      orderBy: { sortOrder: 'asc' },
+    });
+    const ordered = packRows.map((ep) => ep.questionPack);
+    if (ordered.length > 0) {
+      const merged = mergePackAnswerKeys(
+        ordered.map((p) => ({ answerKeyJson: p.answerKeyJson, questionCount: p.questionCount })),
+      );
+      if (Object.keys(merged).length > 0) {
+        const derived = answerKeyJsonToLegacyString(merged);
+        await prisma.managedExam.update({ where: { id }, data: { answerKey: derived } });
+      }
+      const hasQuestionOverride = Boolean(updated.questionPdfName);
+      const hasAnswerOverride = Boolean(updated.answerPdfName);
+      if (!hasQuestionOverride || !hasAnswerOverride) {
+        const built = await buildExamPdfsFromPacks(id, ordered);
+        const patch: { questionPdfName?: string | null; answerPdfName?: string | null } = {};
+        if (!hasQuestionOverride && built.questionPdfName) patch.questionPdfName = built.questionPdfName;
+        if (!hasAnswerOverride && built.answerPdfName) patch.answerPdfName = built.answerPdfName;
+        if (Object.keys(patch).length > 0) {
+          await prisma.managedExam.update({ where: { id }, data: patch });
+        }
+        pdfBuildWarnings = built.warnings;
+      }
+    }
+  }
+
   await writeAdminAuditLog({
     actorId: user.id,
     action: 'managed_exam.patch',
@@ -100,7 +181,7 @@ export async function PATCH(
     entityId: id,
     payload: { fields: Object.keys(data) },
   });
-  return NextResponse.json({ success: true, exam: updated });
+  return NextResponse.json({ success: true, exam: updated, pdfBuildWarnings });
 }
 
 export async function DELETE(

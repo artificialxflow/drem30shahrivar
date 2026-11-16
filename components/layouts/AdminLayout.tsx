@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ProfileAvatar } from '@/components/ui/ProfileAvatar';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -13,9 +13,9 @@ import {
   Menu,
   X,
   Bell,
-  Search,
   GraduationCap,
   ChevronRight,
+  ChevronDown,
   ClipboardList,
   Package,
   Trophy,
@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AdminBreadcrumb } from '@/components/admin/AdminBreadcrumb';
+import { AdminGlobalSearch } from '@/components/admin/AdminGlobalSearch';
 import { ADMIN_NAV_GROUP_META } from '@/lib/admin/adminNavGroups';
 
 interface AdminLayoutProps {
@@ -72,6 +73,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     [],
   );
 
+  const guardItems = allNavItems.filter((item) => item.path === '/admin/attendance');
+
   const navGroups = useMemo(() => {
     const itemByPath = new Map(allNavItems.map((i) => [i.path, i]));
     return ADMIN_NAV_GROUP_META.map((g) => ({
@@ -80,7 +83,22 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
     })).filter((g) => g.items.length > 0);
   }, [allNavItems]);
 
-  const guardItems = allNavItems.filter((item) => item.path === '/admin/attendance');
+  const activeGroupId = useMemo(() => {
+    const hit = navGroups.find((g) =>
+      g.items.some((i) => pathname === i.path || pathname?.startsWith(`${i.path}/`)),
+    );
+    return hit?.id ?? navGroups[0]?.id ?? null;
+  }, [navGroups, pathname]);
+
+  const [openGroupId, setOpenGroupId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeGroupId) setOpenGroupId(activeGroupId);
+  }, [activeGroupId]);
+
+  const toggleGroup = (groupId: string) => {
+    setOpenGroupId((prev) => (prev === groupId ? null : groupId));
+  };
 
   const currentPageTitle =
     allNavItems.find((i) => pathname === i.path || pathname?.startsWith(`${i.path}/`))?.label ?? 'پنل مدیر';
@@ -121,24 +139,45 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             ? guardItems.map((item) => (
                 <NavLink key={item.path} item={item} pathname={pathname} isSidebarOpen={isSidebarOpen} onNavigate={() => setIsMobileMenuOpen(false)} />
               ))
-            : navGroups.map((group) => (
-                <div key={group.id}>
-                  {isSidebarOpen ? (
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 px-3 mb-1">{group.label}</p>
-                  ) : null}
-                  <div className="space-y-1">
-                    {group.items.map((item) => (
-                      <NavLink
-                        key={item.path}
-                        item={item}
-                        pathname={pathname}
-                        isSidebarOpen={isSidebarOpen}
-                        onNavigate={() => setIsMobileMenuOpen(false)}
-                      />
-                    ))}
+            : navGroups.map((group) => {
+                const isOpen = openGroupId === group.id;
+                const groupHasActive = group.items.some(
+                  (i) => pathname === i.path || pathname?.startsWith(`${i.path}/`),
+                );
+                return (
+                  <div key={group.id} className="rounded-lg border border-transparent">
+                    {isSidebarOpen ? (
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(group.id)}
+                        className={`flex w-full items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-colors min-h-11 ${
+                          groupHasActive ? 'text-slate-800' : 'text-slate-600 hover:bg-slate-50'
+                        }`}
+                        aria-expanded={isOpen}
+                      >
+                        <span>{group.label}</span>
+                        <ChevronDown
+                          size={16}
+                          className={`shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                    ) : null}
+                    {(!isSidebarOpen || isOpen) && (
+                      <div className={`space-y-0.5 ${isSidebarOpen ? 'pr-1 pb-1' : ''}`}>
+                        {group.items.map((item) => (
+                          <NavLink
+                            key={item.path}
+                            item={item}
+                            pathname={pathname}
+                            isSidebarOpen={isSidebarOpen}
+                            onNavigate={() => setIsMobileMenuOpen(false)}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
         </nav>
 
         <div className="p-4 border-t border-slate-100">
@@ -159,17 +198,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
           </button>
           <p className="text-sm font-medium text-slate-700 lg:hidden truncate flex-1">{currentPageTitle}</p>
 
-          <div className="flex-1 max-w-xl px-4 hidden sm:block">
-            <div className="relative">
-              <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-              <input
-                type="text"
-                placeholder="جستجو در پنل…"
-                className="w-full bg-slate-100 border-none rounded-lg py-2 pr-10 pl-4 text-sm focus:ring-2 focus:ring-primary/20"
-                disabled
-                title="جستجوی سراسری در v12-4"
-              />
-            </div>
+          <div className="flex-1 max-w-xl px-2 sm:px-4 min-w-0">
+            <AdminGlobalSearch className="max-w-xl mx-auto" />
           </div>
 
           <div className="flex items-center gap-4">

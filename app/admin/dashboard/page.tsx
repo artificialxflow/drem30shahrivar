@@ -4,7 +4,13 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Card, Badge, Button } from '@/components/UIComponents';
-import { Users, BookOpen, GraduationCap, TrendingUp, Eye, CalendarDays, AlertTriangle } from 'lucide-react';
+import { Users, BookOpen, GraduationCap, TrendingUp, Eye, CalendarDays, AlertTriangle, X } from 'lucide-react';
+import {
+  clearDismissedAttention,
+  dismissAttentionId,
+  filterUndismissed,
+  readDismissedAttentionIds,
+} from '@/lib/admin/attentionDismiss';
 import {
   Line,
   XAxis,
@@ -80,6 +86,11 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [chartRange, setChartRange] = useState<'6m' | '1y'>('6m');
+  const [dismissedAttention, setDismissedAttention] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    setDismissedAttention(readDismissedAttentionIds());
+  }, []);
 
   const fetchStats = useCallback(async () => {
     setLoading(true);
@@ -121,7 +132,18 @@ export default function AdminDashboardPage() {
     ? new Date(data.meta.updatedAt).toLocaleString('fa-IR', { hour: '2-digit', minute: '2-digit' })
     : null;
 
-  const attention = data?.attention ?? [];
+  const attention = filterUndismissed(data?.attention ?? [], dismissedAttention);
+
+  const handleDismissAttention = (id: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDismissedAttention(dismissAttentionId(id));
+  };
+
+  const handleClearDismissed = () => {
+    clearDismissedAttention();
+    setDismissedAttention(new Set());
+  };
 
   return (
     <div className="space-y-6">
@@ -143,7 +165,11 @@ export default function AdminDashboardPage() {
           <Button variant="outline" onClick={() => router.push('/admin/progress')}>
             گزارش پیشرفت دانش‌آموزان
           </Button>
-          <Button variant="outline" icon={<CalendarDays size={18} />} onClick={() => router.push('/admin/classes?status=scheduled')}>
+          <Button
+            variant="outline"
+            icon={<CalendarDays size={18} />}
+            onClick={() => router.push('/admin/classes?status=scheduled&date=today')}
+          >
             کلاس‌های امروز
           </Button>
           <Button variant="secondary" icon={<BookOpen size={18} />} onClick={() => router.push('/admin/exams')}>
@@ -153,9 +179,16 @@ export default function AdminDashboardPage() {
       </div>
 
       <Card className="p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <AlertTriangle size={18} className="text-amber-600" />
-          <h2 className="font-bold text-slate-800 text-sm">نیازمند توجه</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle size={18} className="text-amber-600" />
+            <h2 className="font-bold text-slate-800 text-sm">نیازمند توجه</h2>
+          </div>
+          {dismissedAttention.size > 0 ? (
+            <Button type="button" variant="ghost" size="sm" onClick={handleClearDismissed}>
+              نمایش همه ({dismissedAttention.size} پنهان)
+            </Button>
+          ) : null}
         </div>
         <AdminDataState loading={loading && !data} error={error} onRetry={fetchStats}>
           {attention.length === 0 ? (
@@ -164,16 +197,27 @@ export default function AdminDashboardPage() {
             <ul className="space-y-2">
               {attention.map((item) => (
                 <li key={item.id}>
-                  <Link
-                    href={item.href}
-                    className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-amber-50 border border-amber-100 hover:border-amber-200 transition-colors"
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-slate-800">{item.title}</p>
-                      <p className="text-xs text-slate-500">{item.reason}</p>
-                    </div>
-                    <Badge variant="warning">اقدام</Badge>
-                  </Link>
+                  <div className="flex flex-wrap items-stretch gap-2 p-3 rounded-lg bg-amber-50 border border-amber-100">
+                    <Link
+                      href={item.href}
+                      className="flex flex-1 min-w-[200px] items-center justify-between gap-2 hover:opacity-90 transition-opacity"
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-slate-800">{item.title}</p>
+                        <p className="text-xs text-slate-500">{item.reason}</p>
+                      </div>
+                      <Badge variant="warning">اقدام</Badge>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDismissAttention(item.id, e)}
+                      className="shrink-0 p-2 rounded-lg text-slate-500 hover:bg-amber-100 hover:text-slate-800 min-h-11 min-w-11 flex items-center justify-center"
+                      aria-label={`حذف «${item.title}» از لیست توجه`}
+                      title="حذف از لیست (بعداً در به‌روزرسانی دوباره می‌آید اگر هنوز باز باشد)"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -238,7 +282,7 @@ export default function AdminDashboardPage() {
             key: exam.id,
             title: exam.title,
             sub: `${exam.class} · پیشرفت ${exam.progress}٪`,
-            href: '/admin/exams',
+            href: '/admin/exams?tab=ongoing',
           }))}
         />
       </div>

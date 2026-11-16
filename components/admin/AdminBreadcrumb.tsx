@@ -30,7 +30,7 @@ const LABELS: Record<string, string> = {
 export function AdminBreadcrumb() {
   const pathname = usePathname() || '';
   const segments = pathname.split('/').filter(Boolean);
-  if (segments.length <= 1) return null;
+  if (pathname === '/admin/dashboard' || segments.length <= 1) return null;
 
   const crumbs: { href: string; label: string }[] = [];
   let acc = '';

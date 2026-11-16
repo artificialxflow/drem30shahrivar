@@ -37,7 +37,9 @@ export async function GET(request: NextRequest) {
     const { examPacks: _omit, ...rest } = e;
     return {
       ...rest,
-      status: resolveManagedExamStatus(e.status, e.startAt, e.endAt),
+      storedStatus: e.status,
+      status:
+        e.status === 'draft' ? 'draft' : resolveManagedExamStatus(e.status, e.startAt, e.endAt),
       incomplete: !validation.ok,
       stats: { totalQuestions: validation.totalQuestions, totalMinutes: validation.totalMinutes },
     };
@@ -115,10 +117,6 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  if (isDraft) {
-    return NextResponse.json({ success: true, exam }, { status: 201 });
-  }
-
   const validPacks = validPacksEarly;
   if (validPacks.length > 0) {
     await prisma.managedExamPack.createMany({
@@ -147,6 +145,10 @@ export async function POST(request: NextRequest) {
       })),
       skipDuplicates: true,
     });
+  }
+
+  if (isDraft) {
+    return NextResponse.json({ success: true, exam }, { status: 201 });
   }
 
   if (validPacks.length > 0) {

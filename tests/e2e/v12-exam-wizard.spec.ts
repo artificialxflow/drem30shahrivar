@@ -8,4 +8,10 @@ test.describe('v12 exam wizard UI', () => {
     await expect(page.getByRole('button', { name: /محتوا و عنوان/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /ذخیره پیش‌نویس/ })).toBeVisible();
   });
+
+  test('drafts tab and ?tab=ongoing from URL', async ({ page }) => {
+    await page.goto('/admin/exams?tab=ongoing');
+    await expect(page.getByRole('button', { name: /در حال برگزاری/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /پیش‌نویس‌ها/ })).toBeVisible();
+  });
 });

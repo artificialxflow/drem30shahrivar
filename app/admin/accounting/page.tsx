@@ -41,6 +41,13 @@ export default function AccountingPage() {
   const [instDue, setInstDue] = useState('');
   const [chargeConfirmOpen, setChargeConfirmOpen] = useState(false);
   const [chargeSubmitting, setChargeSubmitting] = useState(false);
+  const [paymentConfirm, setPaymentConfirm] = useState<{
+    paymentId: string;
+    amount: number;
+    dueAt: string;
+    userName: string;
+  } | null>(null);
+  const [paymentSubmitting, setPaymentSubmitting] = useState(false);
 
   const loadServices = useCallback(async () => {
     const d = await fetch('/api/admin/accounting/services').then((r) => r.json()).catch(() => ({ services: [] }));
@@ -89,6 +96,27 @@ export default function AccountingPage() {
     }
     const b = await fetch(`/api/admin/accounting/users/${user.id}/balance`).then((r) => r.json());
     setLookupBalance(b.balance ?? 0);
+  };
+
+  const submitPayment = async () => {
+    if (!paymentConfirm) return;
+    setPaymentSubmitting(true);
+    try {
+      const res = await fetch('/api/admin/accounting/payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentId: paymentConfirm.paymentId }),
+      });
+      if (!res.ok) {
+        const e = await res.json().catch(() => ({}));
+        window.alert(e.error || 'خطا در ثبت پرداخت');
+        return;
+      }
+      setPaymentConfirm(null);
+      await loadPlans();
+    } finally {
+      setPaymentSubmitting(false);
+    }
   };
 
   const submitCharge = async () => {
@@ -266,14 +294,15 @@ export default function AccountingPage() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={async () => {
-                          await fetch('/api/admin/accounting/payments', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ paymentId: pay.id }),
-                          });
-                          await loadPlans();
-                        }}
+                        disabled={paymentSubmitting}
+                        onClick={() =>
+                          setPaymentConfirm({
+                            paymentId: pay.id,
+                            amount: pay.amount,
+                            dueAt: pay.dueAt,
+                            userName: p.user.name || p.user.phone,
+                          })
+                        }
                       >
                         ثبت پرداخت
                       </Button>
@@ -286,6 +315,30 @@ export default function AccountingPage() {
           </Card>
         </>
       )}
+
+      <Modal
+        isOpen={Boolean(paymentConfirm)}
+        onClose={() => !paymentSubmitting && setPaymentConfirm(null)}
+        title="تأیید ثبت پرداخت قسط"
+      >
+        {paymentConfirm ? (
+          <>
+            <ul className="text-sm text-slate-700 space-y-2 mb-4">
+              <li>کاربر: {paymentConfirm.userName}</li>
+              <li>مبلغ: {paymentConfirm.amount.toLocaleString('fa-IR')} ریال</li>
+              <li>سررسید: {new Date(paymentConfirm.dueAt).toLocaleDateString('fa-IR')}</li>
+            </ul>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setPaymentConfirm(null)} disabled={paymentSubmitting}>
+                انصراف
+              </Button>
+              <Button onClick={submitPayment} disabled={paymentSubmitting}>
+                {paymentSubmitting ? 'در حال ثبت…' : 'تأیید و ثبت'}
+              </Button>
+            </div>
+          </>
+        ) : null}
+      </Modal>
 
       <Modal
         isOpen={chargeConfirmOpen}

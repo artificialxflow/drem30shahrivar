@@ -128,10 +128,17 @@ interface Tab {
 
 interface TabsProps {
   tabs: Tab[];
+  initialTabId?: string;
 }
 
-export const Tabs: React.FC<TabsProps> = ({ tabs }) => {
-  const [activeTab, setActiveTab] = useState(tabs[0].id);
+export const Tabs: React.FC<TabsProps> = ({ tabs, initialTabId }) => {
+  const [activeTab, setActiveTab] = useState(initialTabId ?? tabs[0]?.id ?? '');
+
+  React.useEffect(() => {
+    if (initialTabId && tabs.some((t) => t.id === initialTabId)) {
+      setActiveTab(initialTabId);
+    }
+  }, [initialTabId, tabs]);
 
   return (
     <div>

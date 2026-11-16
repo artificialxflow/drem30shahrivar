@@ -49,6 +49,7 @@ async function passRateInRange(from: Date, to: Date): Promise<number | null> {
 }
 
 export async function GET(request: NextRequest) {
+  const startedAt = Date.now();
   try {
     const user = await getUserFromJWT(request);
     if (!user || user.role !== 'admin') {
@@ -216,6 +217,7 @@ export async function GET(request: NextRequest) {
       success: true,
       meta: {
         updatedAt: new Date().toISOString(),
+        latencyMs: Date.now() - startedAt,
         rangeLabel: range.label,
         range: range.key,
         todayPersian,

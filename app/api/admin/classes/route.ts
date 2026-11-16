@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { classCreateSchema } from '@/lib/api/validators';
 import { fail } from '@/lib/api/response';
+import { persianTodaySlash } from '@/lib/admin/dashboardAttention';
 
 export async function GET(request: NextRequest) {
   try {
@@ -18,6 +19,7 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const status = searchParams.get('status');
     const search = searchParams.get('search');
+    const dateFilter = searchParams.get('date');
 
     const where: any = {};
     if (status) {
@@ -50,7 +52,7 @@ export async function GET(request: NextRequest) {
     });
 
     const statusRank: Record<string, number> = { ongoing: 0, scheduled: 1, finished: 2 };
-    const sorted = classes.slice().sort((a, b) => {
+    let sorted = classes.slice().sort((a, b) => {
       const ra = statusRank[a.status] ?? 9;
       const rb = statusRank[b.status] ?? 9;
       if (ra !== rb) return ra - rb;
@@ -60,8 +62,14 @@ export async function GET(request: NextRequest) {
       return b.createdAt.getTime() - a.createdAt.getTime();
     });
 
+    if (dateFilter === 'today') {
+      const today = persianTodaySlash();
+      sorted = sorted.filter((c) => c.date === today);
+    }
+
     return NextResponse.json({
       success: true,
+      meta: dateFilter === 'today' ? { dateFilter: 'today', todayPersian: persianTodaySlash() } : undefined,
       classes: sorted.map((c) => ({
         id: c.id,
         name: c.name,

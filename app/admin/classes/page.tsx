@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Button, Badge, Input, Modal } from '@/components/UIComponents';
 import { Plus, Search, Video, Trash2, Eye, MoreHorizontal } from 'lucide-react';
 
@@ -35,17 +35,28 @@ interface ClassData {
 
 export default function ClassesPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [classes, setClasses] = useState<ClassData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<ClassStatus | 'all'>('all');
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today'>('all');
   const [deleteTarget, setDeleteTarget] = useState<ClassData | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    const status = searchParams.get('status');
+    if (status === 'scheduled' || status === 'ongoing' || status === 'finished') {
+      setStatusFilter(status);
+    }
+    const date = searchParams.get('date');
+    if (date === 'today') setDateFilter('today');
+  }, [searchParams]);
+
+  useEffect(() => {
     loadClasses();
-  }, [statusFilter]);
+  }, [statusFilter, dateFilter]);
 
   const loadClasses = async () => {
     try {
@@ -53,6 +64,9 @@ export default function ClassesPage() {
       const params = new URLSearchParams();
       if (statusFilter !== 'all') {
         params.append('status', statusFilter);
+      }
+      if (dateFilter === 'today') {
+        params.append('date', 'today');
       }
       if (searchQuery) {
         params.append('search', searchQuery);
@@ -172,6 +186,11 @@ export default function ClassesPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">کلاس‌های آنلاین</h1>
           <p className="text-slate-500 text-sm mt-1">مدیریت کلاس‌های ویدئویی آنلاین</p>
+          {dateFilter === 'today' ? (
+            <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2 mt-2">
+              فیلتر فعال: فقط کلاس‌های امروز (تقویم شمسی)
+            </p>
+          ) : null}
         </div>
         <Button icon={<Plus size={18} />} onClick={() => router.push('/admin/classes/new')}>
           ایجاد کلاس جدید

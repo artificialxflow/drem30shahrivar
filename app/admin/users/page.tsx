@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Card, Button, Table, Badge, Input, Column, Modal } from '@/components/UIComponents';
 import { Search, UserPlus, Filter } from 'lucide-react';
 
@@ -15,6 +16,7 @@ type User = {
 };
 
 export default function UsersPage() {
+  const searchParams = useSearchParams();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -24,6 +26,11 @@ export default function UsersPage() {
   const [addForm, setAddForm] = useState<{ phone: string; name: string; role: 'admin' | 'student' | 'parent' }>({ phone: '', name: '', role: 'student' });
   const [addError, setAddError] = useState('');
   const [adding, setAdding] = useState(false);
+
+  useEffect(() => {
+    const s = searchParams.get('search');
+    if (s) setSearchTerm(s);
+  }, [searchParams]);
 
   useEffect(() => {
     fetchUsers();
