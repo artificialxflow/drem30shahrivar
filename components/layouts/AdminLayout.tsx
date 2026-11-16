@@ -126,7 +126,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                   {isSidebarOpen ? (
                     <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400 px-3 mb-1">{group.label}</p>
                   ) : null}
-                  <motionless className="space-y-1">
+                  <div className="space-y-1">
                     {group.items.map((item) => (
                       <NavLink
                         key={item.path}
@@ -136,7 +136,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                         onNavigate={() => setIsMobileMenuOpen(false)}
                       />
                     ))}
-                  </motionless>
+                  </div>
                 </div>
               ))}
         </nav>
@@ -177,10 +177,10 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
               <Bell size={20} />
             </button>
             <div className="flex items-center gap-3 pr-4 border-r border-slate-200">
-              <motionless className="hidden md:block text-left">
+              <div className="hidden md:block text-left">
                 <p className="text-sm font-medium text-slate-900">مدیر سیستم</p>
                 <p className="text-xs text-slate-500">پنل مدیریت</p>
-              </motionless>
+              </div>
               <ProfileAvatar name="مدیر" size="md" />
             </div>
           </div>
@@ -220,8 +220,4 @@ function NavLink({
       {isSidebarOpen && <span className="text-sm">{item.label}</span>}
     </Link>
   );
-}
-
-function motionless({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={className}>{children}</div>;
 }

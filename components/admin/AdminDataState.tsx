@@ -47,11 +47,7 @@ export function AdminDataState({
     );
   }
   if (empty) {
-    return <motionlessDiv className={`py-8 text-center text-sm text-slate-500 ${className}`}>{emptyMessage}</motionlessDiv>;
+    return <div className={`py-8 text-center text-sm text-slate-500 ${className}`}>{emptyMessage}</div>;
   }
   return <>{children}</>;
-}
-
-function motionlessDiv({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={className}>{children}</div>;
 }

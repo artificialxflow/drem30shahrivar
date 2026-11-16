@@ -569,6 +569,7 @@ export default function ExamsPage() {
             ) : null}
 
             {(wizardStep === 2 || wizardStep === 3) && (
+            <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="border border-dashed border-slate-300 rounded-lg p-3">
                 <p className="text-sm font-medium text-slate-800 flex items-center gap-2">
@@ -704,6 +705,7 @@ export default function ExamsPage() {
                 <p className="text-xs text-slate-500">پس از آپلود PDF سوالات، پیش‌نمایش اینجا نمایش داده می‌شود.</p>
               )}
             </div>
+            </>
             )}
 
             {wizardStep === 1 ? (

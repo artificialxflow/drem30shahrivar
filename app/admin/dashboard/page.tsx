@@ -153,10 +153,10 @@ export default function AdminDashboardPage() {
       </div>
 
       <Card className="p-4">
-        <motionless className="flex items-center gap-2 mb-3">
+        <div className="flex items-center gap-2 mb-3">
           <AlertTriangle size={18} className="text-amber-600" />
           <h2 className="font-bold text-slate-800 text-sm">نیازمند توجه</h2>
-        </motionless>
+        </div>
         <AdminDataState loading={loading && !data} error={error} onRetry={fetchStats}>
           {attention.length === 0 ? (
             <p className="text-sm text-slate-500 py-2">موردی برای رسیدگی فوری نیست.</p>
@@ -218,7 +218,7 @@ export default function AdminDashboardPage() {
         </div>
       </AdminDataState>
 
-      <ul className="grid lg:grid-cols-2 gap-4 motionlessHidden">
+      <div className="grid lg:grid-cols-2 gap-4">
         <LiveList
           title="کلاس‌های جاری"
           empty="کلاس فعالی وجود ندارد"
@@ -241,7 +241,7 @@ export default function AdminDashboardPage() {
             href: '/admin/exams',
           }))}
         />
-      </ul>
+      </div>
 
       <Card>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -263,7 +263,7 @@ export default function AdminDashboardPage() {
           empty={!loading && !!data && (data.chartData?.length ?? 0) === 0}
           emptyMessage="هنوز داده کافی برای نمودار ثبت نشده است."
         >
-          <motionless className="h-[240px] sm:h-[280px] w-full min-w-0" dir="ltr">
+          <div className="h-[240px] sm:h-[280px] w-full min-w-0" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data?.chartData?.length ? data.chartData : [{ name: '-', score: 0, avg: 0 }]}>
                 <defs>
@@ -282,13 +282,13 @@ export default function AdminDashboardPage() {
                 <Line type="monotone" dataKey="avg" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" dot={false} name="میانگین کل" />
               </AreaChart>
             </ResponsiveContainer>
-          </motionless>
+          </div>
         </AdminDataState>
       </Card>
 
       <Card className="bg-slate-50">
         <h3 className="font-bold text-slate-800 text-sm mb-3">دسترسی سریع</h3>
-        <motionless className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href="/admin/packs" className="text-xs px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-primary/30">
             بسته‌های سؤال
           </Link>
@@ -298,7 +298,7 @@ export default function AdminDashboardPage() {
           <Link href="/admin/attendance" className="text-xs px-3 py-2 rounded-lg bg-white border border-slate-200 hover:border-primary/30">
             حضور و غیاب
           </Link>
-        </motionless>
+        </div>
       </Card>
     </div>
   );
@@ -365,10 +365,10 @@ function StatCard({
         <p className="text-sm font-medium text-slate-500 mb-1">{title}</p>
         <h3 className="text-xl sm:text-2xl font-bold text-slate-900">{value}</h3>
         {trend ? (
-          <motionless className={`flex items-center mt-2 text-xs font-medium ${trend.positive ? 'text-emerald-600' : 'text-rose-600'}`}>
+          <div className={`flex items-center mt-2 text-xs font-medium ${trend.positive ? 'text-emerald-600' : 'text-rose-600'}`}>
             <span>{trend.text}</span>
             <span className="mx-1 text-slate-400">{trend.label}</span>
-          </motionless>
+          </div>
         ) : (
           <p className="text-xs text-slate-400 mt-2">بدون داده مقایسه‌ای</p>
         )}
@@ -377,12 +377,4 @@ function StatCard({
     </Card>
     </div>
   );
-}
-
-function motionless({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={className}>{children}</div>;
-}
-
-function motionlessHidden({ children }: { children: React.ReactNode }) {
-  return <div className="contents">{children}</div>;
 }
