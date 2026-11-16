@@ -202,6 +202,7 @@ export default function AdminProgressPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">پیشرفت دانش‌آموزان</h1>
         <p className="text-slate-500 text-sm mt-1">
+          «پیشرفت» درصد تکمیل موضوعات curriculum است؛ «میانگین نمره» از نتایج آزمون و کلاس — دادهٔ محاسباتی و غیرقابل ویرایش مستقیم.
           داده از پایگاه داده (ثبت‌نام، آزمون، topic_progress)
           {aiHealth?.activeProvider ? (
             <span className="mr-2 text-slate-400">
@@ -245,6 +246,24 @@ export default function AdminProgressPage() {
           <Button variant="outline" size="sm" icon={<Filter size={14} />} onClick={() => loadSummaries()}>
             اعمال فیلتر
           </Button>
+          {(searchQuery || gradeFilter || majorFilter || minProgress) ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSearchQuery('');
+                setGradeFilter('');
+                setMajorFilter('');
+                setMinProgress('');
+                router.replace('/admin/progress');
+              }}
+            >
+              پاک کردن فیلترها
+            </Button>
+          ) : null}
+          {!loading ? (
+            <span className="text-xs text-slate-500">{summaries.length} نتیجه</span>
+          ) : null}
         </div>
       </Card>
 
@@ -252,7 +271,11 @@ export default function AdminProgressPage() {
         <div className="space-y-6">
           <button
             type="button"
-            onClick={() => setSelectedStudentId(null)}
+            onClick={() => {
+              setSelectedStudentId(null);
+              const qs = searchParams.toString();
+              router.replace(qs ? `/admin/progress?${qs}` : '/admin/progress', { scroll: false });
+            }}
             className="flex items-center gap-2 text-slate-600 hover:text-slate-900 text-sm"
           >
             <Filter size={16} />

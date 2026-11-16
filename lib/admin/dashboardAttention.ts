@@ -51,7 +51,7 @@ export function buildAttentionItems(exams: ExamRow[], classes: ClassRow[], today
         type: 'exam_ongoing',
         title: e.title,
         reason: 'آزمون در حال برگزاری',
-        href: '/admin/exams?tab=ongoing',
+        href: `/admin/exams?tab=ongoing&highlight=${e.id}`,
       });
     }
     const startDay = new Date(e.startAt);
@@ -65,7 +65,7 @@ export function buildAttentionItems(exams: ExamRow[], classes: ClassRow[], today
           type: 'exam_today',
           title: e.title,
           reason: 'شروع امروز',
-          href: '/admin/exams',
+          href: `/admin/exams?highlight=${e.id}`,
         });
       }
     }

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Button, Badge, Input, Modal } from '@/components/UIComponents';
 import { Plus, Search, Video, Trash2, Eye, MoreHorizontal } from 'lucide-react';
 
-type ClassStatus = 'scheduled' | 'ongoing' | 'finished';
+type ClassStatus = 'scheduled' | 'ongoing' | 'finished' | 'cancelled';
 
 interface ClassData {
   id: string;
@@ -47,7 +47,7 @@ export default function ClassesPage() {
 
   useEffect(() => {
     const status = searchParams.get('status');
-    if (status === 'scheduled' || status === 'ongoing' || status === 'finished') {
+    if (status === 'scheduled' || status === 'ongoing' || status === 'finished' || status === 'cancelled') {
       setStatusFilter(status);
     }
     const date = searchParams.get('date');
@@ -100,11 +100,25 @@ export default function ClassesPage() {
     setDeleting(true);
     try {
       const response = await fetch(`/api/admin/classes/${deleteTarget.id}`, { method: 'DELETE' });
+      const data = await response.json().catch(() => ({}));
       if (response.ok) {
         setDeleteTarget(null);
         loadClasses();
+      } else if (response.status === 409) {
+        const cancel = window.confirm(
+          (data.error as string) || 'حذف ممکن نیست. کلاس لغو شود؟',
+        );
+        if (cancel) {
+          await fetch(`/api/admin/classes/${deleteTarget.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'cancelled' }),
+          });
+          setDeleteTarget(null);
+          loadClasses();
+        }
       } else {
-        window.alert('خطا در حذف کلاس');
+        window.alert(data.error || 'خطا در حذف کلاس');
       }
     } catch (error) {
       console.error('Error deleting class:', error);
@@ -119,8 +133,9 @@ export default function ClassesPage() {
       scheduled: { variant: 'info' as const, label: 'برنامه‌ریزی شده' },
       ongoing: { variant: 'success' as const, label: 'در حال برگزاری' },
       finished: { variant: 'neutral' as const, label: 'پایان یافته' },
+      cancelled: { variant: 'warning' as const, label: 'لغوشده' },
     };
-    const config = variants[status];
+    const config = variants[status] ?? { variant: 'neutral' as const, label: status };
     return <Badge variant={config.variant}>{config.label}</Badge>;
   };
 
@@ -218,7 +233,8 @@ export default function ClassesPage() {
               <option value="all">همه وضعیت‌ها</option>
               <option value="scheduled">برنامه‌ریزی شده</option>
               <option value="ongoing">در حال برگزاری</option>
-              <option value="finished">پایان یافته</option>
+              <option value="finished">پایان یافته (آرشیو)</option>
+              <option value="cancelled">لغوشده</option>
             </select>
           </div>
           <div>
@@ -285,6 +301,8 @@ export default function ClassesPage() {
                       </p>
                       <p className="text-[11px] text-slate-400 mt-0.5">
                         {classItem.date} — {classItem.time}
+                        <span className="mx-1">·</span>
+                        <span className="font-mono">{classItem.id.slice(-8)}</span>
                       </p>
                     </div>
                   </div>
@@ -320,7 +338,7 @@ export default function ClassesPage() {
                         size="sm"
                         icon={<MoreHorizontal size={14} />}
                         onClick={() => setDeleteTarget(classItem)}
-                        aria-label="حذف کلاس"
+                        aria-label={`گزینه‌های بیشتر برای کلاس ${classItem.name}`}
                         className="text-slate-500"
                       />
                     </div>

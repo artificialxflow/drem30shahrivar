@@ -90,7 +90,27 @@ export default function UsersPage() {
     }
   };
 
-  const updateUserRole = async (userId: string, newRole: string) => {
+  const roleLabels = {
+    admin: 'مدیر',
+    student: 'دانش‌آموز',
+    parent: 'والد',
+  };
+
+  const roleEffectHint: Record<string, string> = {
+    admin: 'دسترسی کامل پنل مدیر',
+    student: 'فقط پنل دانش‌آموز و آزمون‌ها',
+    parent: 'فقط پنل والد و گزارش فرزند',
+  };
+
+  const updateUserRole = async (userId: string, newRole: string, prevRole: string) => {
+    if (newRole === prevRole) return;
+    const ok = window.confirm(
+      `نقش به «${roleLabels[newRole as keyof typeof roleLabels]}» تغییر کند؟\n${roleEffectHint[newRole] ?? ''}`,
+    );
+    if (!ok) {
+      fetchUsers();
+      return;
+    }
     try {
       setUpdatingRole(userId);
       const res = await fetch(`/api/admin/users/${userId}/role`, {
@@ -113,12 +133,6 @@ export default function UsersPage() {
     }
   };
 
-  const roleLabels = {
-    admin: 'مدیر',
-    student: 'دانش‌آموز',
-    parent: 'والد',
-  };
-
   const roleColors = {
     admin: 'error',
     student: 'info',
@@ -136,7 +150,7 @@ export default function UsersPage() {
       accessor: (u) => (
         <select
           value={u.role}
-          onChange={(e) => updateUserRole(u.id, e.target.value)}
+          onChange={(e) => updateUserRole(u.id, e.target.value, u.role)}
           disabled={updatingRole === u.id}
           className="px-2 py-1 border border-slate-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
         >

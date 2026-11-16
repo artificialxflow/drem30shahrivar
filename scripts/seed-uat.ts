@@ -255,6 +255,22 @@ async function main() {
     update: {},
   });
 
+  const v13WizardTitle = 'UAT-V13 ویزارد بسته';
+  let v13Pack = await prisma.questionPack.findFirst({ where: { title: v13WizardTitle } });
+  if (!v13Pack) {
+    v13Pack = await prisma.questionPack.create({
+      data: {
+        title: v13WizardTitle,
+        grade: 'دهم',
+        lesson: 'فیزیک',
+        major: 'تجربی',
+        questionCount: 5,
+        durationMinutes: 20,
+        answerKeyJson: { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5 },
+      },
+    });
+  }
+
   console.log('seed-uat OK');
   console.log({
     adminPhone,
@@ -266,6 +282,8 @@ async function main() {
     v6PackIds: [pack1.id, pack2.id],
     v6AnswerKey: derivedAnswerKey,
     v6QuestionCount: 4,
+    v13WizardPackId: v13Pack.id,
+    v13WizardPackTitle: v13WizardTitle,
   });
 }
 

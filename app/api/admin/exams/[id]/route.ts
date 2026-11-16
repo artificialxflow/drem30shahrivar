@@ -89,6 +89,16 @@ export async function PATCH(
   if (!exam) return NextResponse.json({ error: 'یافت نشد' }, { status: 404 });
 
   const body = await request.json();
+  const resolved = resolveManagedExamStatus(exam.status, exam.startAt, exam.endAt);
+  if (resolved === 'ongoing' || resolved === 'finished') {
+    const lockedFields = ['studentIds', 'packs', 'title', 'audience', 'startAt', 'endAt'];
+    if (lockedFields.some((f) => body[f] !== undefined)) {
+      return NextResponse.json(
+        { error: 'پس از شروع آزمون، محتوا و مخاطب قابل تغییر نیست.' },
+        { status: 409 },
+      );
+    }
+  }
   const data: Record<string, unknown> = {};
   if (body.title != null) data.title = String(body.title).trim();
   if (body.audience != null) data.audience = String(body.audience).trim();
@@ -96,6 +106,7 @@ export async function PATCH(
   if (body.endAt) data.endAt = new Date(body.endAt);
   if (body.status === 'draft') data.status = 'draft';
   if (body.status === 'scheduled') data.status = 'scheduled';
+  if (body.status === 'cancelled') data.status = 'cancelled';
   if (body.questionPdfName !== undefined) {
     data.questionPdfName = body.questionPdfName ? String(body.questionPdfName) : null;
   }

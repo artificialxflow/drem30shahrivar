@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const PAGES = ['/admin/dashboard', '/admin/progress', '/admin/schedule', '/admin/classes'];
+const PAGES = ['/admin/dashboard', '/admin/progress', '/admin/schedule', '/admin/classes', '/admin/exams'];
 
 test.describe('v12 mobile 390px (D8)', () => {
   for (const path of PAGES) {

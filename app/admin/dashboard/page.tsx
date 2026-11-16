@@ -86,7 +86,14 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [chartRange, setChartRange] = useState<'6m' | '1y'>('6m');
+  const [chartReady, setChartReady] = useState(false);
   const [dismissedAttention, setDismissedAttention] = useState<Set<string>>(() => new Set());
+
+  useEffect(() => {
+    setChartReady(false);
+    const id = requestAnimationFrame(() => setChartReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [chartRange, data?.chartData]);
 
   useEffect(() => {
     setDismissedAttention(readDismissedAttentionIds());
@@ -121,10 +128,17 @@ export default function AdminDashboardPage() {
   const formatTrend = (t: KpiTrend | undefined, suffix = '٪') => {
     if (!t?.trendAvailable || t.percent == null) return null;
     const positive = t.percent >= 0;
+    const detail =
+      t.currentPeriod != null && t.previousPeriod != null
+        ? `۳۰ روز اخیر: ${t.currentPeriod} · قبل: ${t.previousPeriod}${
+            t.absoluteDelta != null ? ` (${t.absoluteDelta >= 0 ? '+' : ''}${t.absoluteDelta})` : ''
+          }`
+        : t.periodLabel;
     return {
       text: `${positive ? '+' : ''}${t.percent}${suffix}`,
       positive,
       label: t.periodLabel,
+      detail,
     };
   };
 
@@ -184,6 +198,9 @@ export default function AdminDashboardPage() {
             <AlertTriangle size={18} className="text-amber-600" />
             <h2 className="font-bold text-slate-800 text-sm">نیازمند توجه</h2>
           </div>
+          <p className="text-[11px] text-slate-500 w-full mb-1">
+            پنهان‌کردن فقط از نمای شما حذف می‌کند؛ برای رفع هشدار، مورد را اصلاح کنید.
+          </p>
           {dismissedAttention.size > 0 ? (
             <Button type="button" variant="ghost" size="sm" onClick={handleClearDismissed}>
               نمایش همه ({dismissedAttention.size} پنهان)
@@ -282,14 +299,19 @@ export default function AdminDashboardPage() {
             key: exam.id,
             title: exam.title,
             sub: `${exam.class} · پیشرفت ${exam.progress}٪`,
-            href: '/admin/exams?tab=ongoing',
+            href: `/admin/exams?tab=ongoing&highlight=${exam.id}`,
           }))}
         />
       </div>
 
       <Card>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <h3 className="font-bold text-lg text-slate-800">روند نمرات</h3>
+          <div>
+            <h3 className="font-bold text-lg text-slate-800">روند نمرات</h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              میانگین ماهانه نمرات · مقیاس ۰–۲۰ (کلاسیک) و ۰–۱۰۰ (آزمون مرکز)
+            </p>
+          </div>
           <select
             className="bg-slate-50 border border-slate-200 rounded-lg text-sm p-2 outline-none w-full sm:w-auto"
             value={chartRange}
@@ -307,9 +329,18 @@ export default function AdminDashboardPage() {
           empty={!loading && !!data && (data.chartData?.length ?? 0) === 0}
           emptyMessage="هنوز داده کافی برای نمودار ثبت نشده است."
         >
+          <div className="flex flex-wrap gap-4 text-xs text-slate-600 mb-2">
+            <span className="flex items-center gap-1">
+              <span className="w-3 h-0.5 bg-blue-600 inline-block" /> میانگین مدرسه
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="w-3 h-0.5 bg-emerald-500 border-dashed border border-emerald-500 inline-block" /> میانگین کل
+            </span>
+          </div>
           <div className="h-[240px] sm:h-[280px] w-full min-w-0" dir="ltr">
+            {chartReady ? (
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data?.chartData?.length ? data.chartData : [{ name: '-', score: 0, avg: 0 }]}>
+              <AreaChart data={data?.chartData ?? []}>
                 <defs>
                   <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#2563eb" stopOpacity={0.1} />
@@ -326,6 +357,9 @@ export default function AdminDashboardPage() {
                 <Line type="monotone" dataKey="avg" stroke="#10b981" strokeWidth={2} strokeDasharray="5 5" dot={false} name="میانگین کل" />
               </AreaChart>
             </ResponsiveContainer>
+            ) : (
+              <div className="h-full flex items-center justify-center text-sm text-slate-400">…</div>
+            )}
           </div>
         </AdminDataState>
       </Card>
@@ -397,7 +431,7 @@ function StatCard({
 }: {
   title: string;
   value: string;
-  trend: { text: string; positive: boolean; label: string } | null;
+  trend: { text: string; positive: boolean; label: string; detail?: string } | null;
   icon: React.ReactNode;
   bg: string;
   onClick?: () => void;
@@ -409,9 +443,15 @@ function StatCard({
         <p className="text-sm font-medium text-slate-500 mb-1">{title}</p>
         <h3 className="text-xl sm:text-2xl font-bold text-slate-900">{value}</h3>
         {trend ? (
-          <div className={`flex items-center mt-2 text-xs font-medium ${trend.positive ? 'text-emerald-600' : 'text-rose-600'}`}>
-            <span>{trend.text}</span>
-            <span className="mx-1 text-slate-400">{trend.label}</span>
+          <div
+            className={`flex flex-col mt-2 text-xs font-medium ${trend.positive ? 'text-emerald-600' : 'text-rose-600'}`}
+            title={trend.detail ?? trend.label}
+          >
+            <div className="flex items-center gap-1">
+              <span>{trend.text}</span>
+              <span className="text-slate-400">{trend.label}</span>
+            </div>
+            {trend.detail ? <span className="text-[10px] text-slate-500 font-normal mt-0.5">{trend.detail}</span> : null}
           </div>
         ) : (
           <p className="text-xs text-slate-400 mt-2">بدون داده مقایسه‌ای</p>

@@ -31,4 +31,9 @@ test.describe('v12 admin nav and attention', () => {
       await showAll.click();
     }
   });
+
+  test('attention section explains dismiss is UI-only', async ({ page }) => {
+    await page.goto('/admin/dashboard');
+    await expect(page.getByText(/پنهان‌کردن فقط از نمای شما/)).toBeVisible({ timeout: 15000 });
+  });
 });

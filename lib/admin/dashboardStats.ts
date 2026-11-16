@@ -2,6 +2,12 @@ export type KpiTrend = {
   percent: number | null;
   trendAvailable: boolean;
   periodLabel: string;
+  /** تعداد/مقدار دوره جاری (۳۰ روز اخیر) */
+  currentPeriod?: number;
+  /** تعداد/مقدار دوره قبلی */
+  previousPeriod?: number;
+  /** تغییر مطلق بین دو دوره */
+  absoluteDelta?: number;
 };
 
 /** درصد تغییر نسبت به دوره قبلی؛ اگر قبلی صفر باشد و جاری مثبت، ۱۰۰٪ */
@@ -10,15 +16,26 @@ export function computeKpiTrend(currentPeriodCount: number, previousPeriodCount:
   if (currentPeriodCount === 0 && previousPeriodCount === 0) {
     return { percent: null, trendAvailable: false, periodLabel };
   }
+  const absoluteDelta = currentPeriodCount - previousPeriodCount;
   if (previousPeriodCount === 0) {
     return {
       percent: currentPeriodCount > 0 ? 100 : 0,
       trendAvailable: currentPeriodCount > 0,
       periodLabel,
+      currentPeriod: currentPeriodCount,
+      previousPeriod: previousPeriodCount,
+      absoluteDelta,
     };
   }
   const percent = Math.round(((currentPeriodCount - previousPeriodCount) / previousPeriodCount) * 1000) / 10;
-  return { percent, trendAvailable: true, periodLabel };
+  return {
+    percent,
+    trendAvailable: true,
+    periodLabel,
+    currentPeriod: currentPeriodCount,
+    previousPeriod: previousPeriodCount,
+    absoluteDelta,
+  };
 }
 
 export function computeRateTrend(currentRate: number, previousRate: number): KpiTrend {
@@ -27,7 +44,14 @@ export function computeRateTrend(currentRate: number, previousRate: number): Kpi
     return { percent: null, trendAvailable: false, periodLabel };
   }
   const delta = Math.round((currentRate - previousRate) * 10) / 10;
-  return { percent: delta, trendAvailable: true, periodLabel };
+  return {
+    percent: delta,
+    trendAvailable: true,
+    periodLabel,
+    currentPeriod: currentRate,
+    previousPeriod: previousRate,
+    absoluteDelta: delta,
+  };
 }
 
 export type ChartPoint = { name: string; score: number; avg: number };

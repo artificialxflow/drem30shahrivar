@@ -27,6 +27,15 @@ test.describe('v12 admin dashboard', () => {
     await expect(page).toHaveURL(/\/admin\/users/, { timeout: 10000 });
   });
 
+  test('KPI shows period helper when trend available', async ({ page }) => {
+    await page.goto('/admin/dashboard');
+    await expect(page.getByRole('heading', { name: /داشبورد مدیریت/ })).toBeVisible({ timeout: 15000 });
+    const helper = page.getByText(/۳۰ روز اخیر:/);
+    if (await helper.count()) {
+      await expect(helper.first()).toBeVisible();
+    }
+  });
+
   test('today classes shortcut applies date and status filters', async ({ page }) => {
     await page.goto('/admin/dashboard');
     await page.getByRole('button', { name: /کلاس‌های امروز/ }).click();

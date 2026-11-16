@@ -125,7 +125,9 @@ export default function SchedulePage() {
     <div className="space-y-8">
       <div className="flex flex-col gap-2">
         <h1 className="text-2xl font-bold text-slate-900">رویدادهای مدرسه</h1>
-        <p className="text-slate-500 text-sm">تقویم شمسی و فهرست رویدادهای عمومی و گروه‌های تحصیلی</p>
+        <p className="text-slate-500 text-sm">
+          تقویم شمسی و فهرست رویدادهای عمومی و گروه‌های تحصیلی · پیش‌فرض مدت رویداد جدید: ۱ ساعت
+        </p>
         <Link href="/admin/schedules" className="text-sm text-primary font-medium">
           برنامه مطالعهٔ فردی هر دانش‌آموز
         </Link>
@@ -258,7 +260,10 @@ export default function SchedulePage() {
         onClose={() => !saving && setDeleteTarget(null)}
         title="حذف رویداد"
       >
-        <p className="text-sm text-slate-600 mb-4">آیا از حذف «{deleteTarget?.title}» مطمئن هستید؟</p>
+        <p className="text-sm text-slate-600 mb-4">
+          رویداد «{deleteTarget?.title}»
+          {deleteTarget ? ` — ${formatDateTimeFa(deleteTarget.startAt)}` : ''} حذف شود؟
+        </p>
         <div className="flex gap-2 justify-end">
           <Button variant="outline" onClick={() => setDeleteTarget(null)} disabled={saving}>
             انصراف

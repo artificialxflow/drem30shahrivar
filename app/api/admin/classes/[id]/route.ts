@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
+import { writeAdminAuditLog } from '@/lib/admin/writeAuditLog';
 
 export async function GET(
   request: NextRequest,
@@ -113,6 +114,11 @@ export async function PUT(
     if (body.startTime !== undefined) updateData.startTime = body.startTime ? new Date(body.startTime) : null;
     if (body.endTime !== undefined) updateData.endTime = body.endTime ? new Date(body.endTime) : null;
 
+    const allowedStatuses = ['scheduled', 'ongoing', 'finished', 'cancelled'];
+    if (body.status !== undefined && !allowedStatuses.includes(body.status)) {
+      return NextResponse.json({ error: 'وضعیت نامعتبر است' }, { status: 400 });
+    }
+
     const updatedClass = await prisma.class.update({
       where: { id },
       data: updateData,
@@ -126,6 +132,16 @@ export async function PUT(
         },
       },
     });
+
+    if (body.status === 'cancelled') {
+      await writeAdminAuditLog({
+        actorId: user.id,
+        action: 'class.cancel',
+        entityType: 'class',
+        entityId: id,
+        payload: { name: updatedClass.name },
+      });
+    }
 
     return NextResponse.json({
       success: true,
@@ -181,8 +197,37 @@ export async function DELETE(
 
     const { id } = await params;
 
-    await prisma.class.delete({
+    const existing = await prisma.class.findUnique({
       where: { id },
+      select: {
+        id: true,
+        name: true,
+        _count: { select: { enrollments: true, recordings: true, exams: true } },
+      },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: 'کلاس یافت نشد' }, { status: 404 });
+    }
+    const deps =
+      existing._count.enrollments + existing._count.recordings + existing._count.exams;
+    if (deps > 0) {
+      return NextResponse.json(
+        {
+          error: 'کلاس دارای ثبت‌نام، رکورد یا آزمون است. از لغو (cancelled) استفاده کنید.',
+          code: 'CLASS_HAS_DEPENDENCIES',
+          counts: existing._count,
+        },
+        { status: 409 },
+      );
+    }
+
+    await prisma.class.delete({ where: { id } });
+    await writeAdminAuditLog({
+      actorId: user.id,
+      action: 'class.delete',
+      entityType: 'class',
+      entityId: id,
+      payload: { name: existing.name },
     });
 
     return NextResponse.json({

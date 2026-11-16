@@ -1,6 +1,6 @@
 # TODO v12 — پس از UX Audit 2026-11-16
 
-ادامه [`todo-v11.md`](todo-v11.md) · منبع: [`updates/ux-audit-2026-11-16/UX-AUDIT-REPORT.md`](updates/ux-audit-2026-11-16/UX-AUDIT-REPORT.md)
+ادامه [`todo-v11.md`](todo-v11.md) · بعدی: [`todo-v13.md`](todo-v13.md) (UX Follow-up 2026-11-16) · منبع: [`updates/ux-audit-2026-11-16/UX-AUDIT-REPORT.md`](updates/ux-audit-2026-11-16/UX-AUDIT-REPORT.md)
 
 **تصمیم محصول:** تقویم **copy_first**؛ تقویم شمسی در v12-4.
 
@@ -60,7 +60,7 @@
 ## v12-2.5b — تست
 
 - [x] E2E API draft → PATCH scheduled (`v12-api.spec.ts`)
-- [ ] E2E UI کامل publish با بسته (نیاز seed محلی)
+- [ ] E2E UI کامل publish با بسته → [`todo-v13.md`](todo-v13.md) v13-3 (پیش‌نویس در `v13-exam-publish.spec.ts`)
 
 ---
 

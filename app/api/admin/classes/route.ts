@@ -4,6 +4,7 @@ import { getUserFromJWT } from '@/lib/auth';
 import { classCreateSchema } from '@/lib/api/validators';
 import { fail } from '@/lib/api/response';
 import { persianTodaySlash } from '@/lib/admin/dashboardAttention';
+import { reconcilePastScheduledClasses } from '@/lib/admin/classLifecycle';
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,6 +16,8 @@ export async function GET(request: NextRequest) {
         { status: 403 }
       );
     }
+
+    await reconcilePastScheduledClasses(prisma);
 
     const searchParams = request.nextUrl.searchParams;
     const status = searchParams.get('status');
@@ -51,7 +54,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    const statusRank: Record<string, number> = { ongoing: 0, scheduled: 1, finished: 2 };
+    const statusRank: Record<string, number> = { ongoing: 0, scheduled: 1, finished: 2, cancelled: 3 };
     let sorted = classes.slice().sort((a, b) => {
       const ra = statusRank[a.status] ?? 9;
       const rb = statusRank[b.status] ?? 9;
