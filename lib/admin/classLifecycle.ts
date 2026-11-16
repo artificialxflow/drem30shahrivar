@@ -1,3 +1,4 @@
+import type { PrismaClient } from '@prisma/client';
 import PersianDate from 'persian-date';
 import { persianTodaySlash } from '@/lib/admin/dashboardAttention';
 
@@ -15,20 +16,15 @@ export function persianDateFromNowOffsetDays(offsetDays: number): string {
 
 /** کلاس‌های scheduled با تاریخ گذشته → finished */
 export async function reconcilePastScheduledClasses(
-  prisma: {
-    class: {
-      findMany: (args: object) => Promise<{ id: string }[]>;
-      updateMany: (args: object) => Promise<{ count: number }>;
-    };
-  },
+  prisma: PrismaClient,
   limit = 80,
 ): Promise<number> {
   const today = persianTodaySlash();
-  const stale = (await prisma.class.findMany({
+  const stale = await prisma.class.findMany({
     where: { status: 'scheduled' },
     select: { id: true, date: true },
     take: 200,
-  })) as { id: string; date: string }[];
+  });
   const ids = stale.filter((c) => isPersianDateBefore(c.date, today)).map((c) => c.id).slice(0, limit);
   if (ids.length === 0) return 0;
   const result = await prisma.class.updateMany({
