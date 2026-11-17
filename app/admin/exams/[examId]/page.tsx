@@ -4,12 +4,30 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { Card, Button, Badge, Table } from '@/components/UIComponents';
+import { AnswerCompareTable } from '@/components/admin/AnswerCompareTable';
+import type { QuestionCompareRow } from '@/lib/managedExam/compareAnswers';
+
+const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
+  ssr: false,
+  loading: () => <div className="text-xs text-slate-500 p-4">در حال بارگذاری PDF...</div>,
+});
+
+type ResultRow = {
+  rank: number;
+  studentId: string;
+  name: string;
+  score: number | null;
+  compare?: QuestionCompareRow[];
+};
 
 export default function ExamDetailPage() {
   const params = useParams();
   const router = useRouter();
   const examId = String(params.examId || '');
+  const [expandedStudent, setExpandedStudent] = useState<string | null>(null);
+  const [previewKind, setPreviewKind] = useState<'question' | 'answer' | null>(null);
   const [data, setData] = useState<{
     exam?: {
       title: string;
@@ -20,6 +38,8 @@ export default function ExamDetailPage() {
       multiBooklet: boolean;
       includeInAverage: boolean;
       countAbsence: boolean;
+      questionPdfName?: string | null;
+      answerPdfName?: string | null;
       enrollments?: {
         studentId: string;
         student: { name: string | null; phone: string };
@@ -27,7 +47,7 @@ export default function ExamDetailPage() {
       stats?: { totalQuestions: number; totalMinutes: number; bookletCount: number; participantCount: number };
       packs?: { title: string; lesson: string; questionCount: number; durationMinutes: number; bookletIndex: number }[];
     };
-    results?: { rank: number; name: string; score: number | null }[];
+    results?: ResultRow[];
   } | null>(null);
 
   const load = useCallback(async () => {
@@ -49,18 +69,18 @@ export default function ExamDetailPage() {
   const incomplete =
     packCount === 0 || (stats?.totalQuestions ?? 0) === 0 || (stats?.totalMinutes ?? 0) === 0;
 
+  const questionFileUrl = exam.questionPdfName
+    ? `/api/admin/exams/file?kind=question&fileName=${encodeURIComponent(exam.questionPdfName)}`
+    : null;
+  const answerFileUrl = exam.answerPdfName
+    ? `/api/admin/exams/file?kind=answer&fileName=${encodeURIComponent(exam.answerPdfName)}`
+    : null;
+
   const enrollmentRows = (exam.enrollments || []).map((e) => ({
     id: e.studentId,
     studentId: e.studentId,
     name: e.student.name || '(بدون نام)',
     phone: e.student.phone,
-  }));
-
-  const resultTableRows = (data?.results || []).map((r, i) => ({
-    id: r.rank ?? i + 1,
-    rank: r.rank,
-    name: r.name,
-    score: r.score,
   }));
 
   return (
@@ -96,6 +116,42 @@ export default function ExamDetailPage() {
           حذف آزمون
         </Button>
       </div>
+
+      <Card className="space-y-3">
+        <h2 className="font-bold text-slate-900">فایل‌های PDF آزمون</h2>
+        <div className="flex flex-wrap gap-2">
+          {questionFileUrl ? (
+            <Button
+              size="sm"
+              variant={previewKind === 'question' ? 'primary' : 'outline'}
+              onClick={() => setPreviewKind(previewKind === 'question' ? null : 'question')}
+            >
+              پیش‌نمایش PDF سوالات
+            </Button>
+          ) : (
+            <p className="text-xs text-amber-700">PDF سوالات ثبت نشده یا روی دیسک نیست.</p>
+          )}
+          {answerFileUrl ? (
+            <Button
+              size="sm"
+              variant={previewKind === 'answer' ? 'primary' : 'outline'}
+              onClick={() => setPreviewKind(previewKind === 'answer' ? null : 'answer')}
+            >
+              پیش‌نمایش PDF پاسخ‌نامه
+            </Button>
+          ) : (
+            <p className="text-xs text-slate-500">پاسخنامه PDF هنوز نیست (اختیاری).</p>
+          )}
+        </div>
+        {previewKind && (previewKind === 'question' ? questionFileUrl : answerFileUrl) ? (
+          <div className="h-96 border border-slate-200 rounded-lg overflow-hidden">
+            <ExamPdfViewer
+              fileUrl={previewKind === 'question' ? questionFileUrl : answerFileUrl}
+              className="min-h-96"
+            />
+          </div>
+        ) : null}
+      </Card>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Card className="text-center p-4"><p className="text-xs text-slate-500">سوالات</p><p className="text-xl font-bold">{stats?.totalQuestions ?? 0}</p></Card>
@@ -141,18 +197,33 @@ export default function ExamDetailPage() {
 
       <Card>
         <h2 className="font-bold mb-1">نتایج و کارنامه</h2>
-        <p className="text-xs text-slate-500 mb-3">پس از ارسال پاسخ توسط دانش‌آموز، نمره اینجا نمایش داده می‌شود.</p>
-        {resultTableRows.length === 0 ? (
+        <p className="text-xs text-slate-500 mb-3">برای هر دانش‌آموز، جزئیات سؤال‌به‌سؤال را باز کنید.</p>
+        {(data?.results || []).length === 0 ? (
           <p className="text-sm text-slate-500 py-4 text-center">هنوز نتیجه‌ای ثبت نشده.</p>
         ) : (
-          <Table
-            columns={[
-              { header: 'رتبه', accessor: (r) => r.rank },
-              { header: 'نام', accessor: (r) => r.name },
-              { header: 'نمره', accessor: (r) => r.score?.toFixed(2) ?? '—' },
-            ]}
-            data={resultTableRows}
-          />
+          <div className="space-y-3">
+            {(data?.results || []).map((r) => (
+              <div key={r.studentId} className="border border-slate-200 rounded-lg overflow-hidden">
+                <button
+                  type="button"
+                  className="w-full flex items-center justify-between gap-3 px-3 py-2 bg-slate-50 hover:bg-slate-100 text-sm text-right"
+                  onClick={() =>
+                    setExpandedStudent((prev) => (prev === r.studentId ? null : r.studentId))
+                  }
+                >
+                  <span className="font-medium text-slate-800">
+                    رتبه {r.rank} — {r.name}
+                  </span>
+                  <span className="text-emerald-700 font-bold">{r.score?.toFixed(2) ?? '—'}%</span>
+                </button>
+                {expandedStudent === r.studentId ? (
+                  <div className="p-3">
+                    <AnswerCompareTable rows={r.compare ?? []} showCorrect />
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
         )}
       </Card>
     </div>

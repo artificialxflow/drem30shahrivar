@@ -49,6 +49,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'UPLOAD_BASE_DIR تنظیم نشده' }, { status: 500 });
   }
 
+  const download = request.nextUrl.searchParams.get('download') === '1';
   const sub = kind === 'answer' ? 'answers' : 'questions';
   const path = join(baseDir, 'exams', sub, fileName);
 
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse(buf, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `inline; filename="${fileName}"`,
+        'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${fileName}"`,
       },
     });
   } catch {

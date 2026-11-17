@@ -3,6 +3,8 @@ import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { resolveManagedExamStatus } from '@/lib/managedExam/status';
 import { getManagedExamGrading } from '@/lib/managedExam/loadGrading';
+import { buildAnswerCompare } from '@/lib/managedExam/compareAnswers';
+import { parseAnswerKeyJson } from '@/lib/managedExam/answerKey';
 
 export async function GET(
   request: NextRequest,
@@ -46,6 +48,13 @@ export async function GET(
     status === 'ongoing' && (!hasSubmitted || !exam.preventRetake);
   const showAnswer =
     status === 'finished' && exam.showAnswerAfterEnd && Boolean(exam.answerPdfName);
+  const showWorkbookCorrect =
+    hasSubmitted && (status === 'finished' ? exam.showAnswerAfterEnd : false);
+  const mergedKey = grading?.mergedJson ?? {};
+  const compare =
+    hasSubmitted && result?.answers
+      ? buildAnswerCompare(mergedKey, parseAnswerKeyJson(result.answers) ?? {})
+      : null;
 
   return NextResponse.json({
     success: true,
@@ -69,6 +78,8 @@ export async function GET(
       hasSubmitted,
       score: result?.score ?? null,
       canTake,
+      compare,
+      showWorkbookCorrect,
     },
   });
 }

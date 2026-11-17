@@ -11,7 +11,8 @@
 
 **وضعیت (به‌روز):**
 - **کد / تست:** v13-0 … v13-8 (به‌جز PNG/UAT دستی) — **✅** · migration `20261116120000_user_is_active` قبل deploy بعدی
-- **OPS / production (v13-14):** — **باز**
+- **موج آزمون (v13-15 … v13-18):** — **✅ کد** (UAT نهایی پس از volume آپلود)
+- **OPS / production (v13-14):** — **باز** (volume = پیش‌نیاز v13-15 روی prod)
 
 | فاز | عنوان | اولویت | تخمین | وضعیت |
 |-----|--------|--------|--------|--------|
@@ -25,6 +26,10 @@
 | v13-7 | محتوا، تنظیمات، a11y | P2 | ۱٫۵–۳ روز | ✅ |
 | v13-8 | Regression چند viewport | P1 | ۲–۳ روز | ✅ E2E 390/768/1440 · PNG دستی باز |
 | **v13-14** | اپراتور production | P0 OPS | ۱–۳ روز | ⏳ (migrate/deploy ✓؛ UAT/backfill باز) |
+| **v13-15** | PDF save + اعتبار دیسک | P0 | ۰٫۵–۱ روز | ✅ |
+| **v13-16** | ExamPdfViewer + دانلود | P1 | ۱–۲ روز | ✅ |
+| **v13-17** | ویزارد چندبسته + پیش‌نمایش | P1 UX | ۰٫۵–۱ روز | ✅ |
+| **v13-18** | کارنامه سؤال‌به‌سؤال | P2 | ۱–۲ روز | ✅ |
 
 **گیت:** قبل از v13-1، v13-0 باید تکمیل شود (commit، E2E v12 سبز، baseline ثبت).
 
@@ -203,6 +208,27 @@
 | **جمع کد** | **~۱۲٫۵–۲۵٫۵** |
 | v13-14 OPS | ۱–۳ |
 | بافر migration/audit ناقص | +۲–۵ per ماژول |
+
+---
+
+## موج آزمون (v13-15 … v13-18)
+
+| فاز | DoD کوتاه | وضعیت |
+|-----|-----------|--------|
+| v13-15 | save آزمون → `validateExamPdfsOnDisk` + 422؛ smoke `npm run smoke:exam-pdfs`؛ docs volume | [x] |
+| v13-16 | Viewer تمام صفحات/zoom/فول‌اسکرین/دانلود؛ `?download=1`؛ pack file API | [x] |
+| v13-17 | ویزارد: متن جایگزین ادغام، کارت چندبسته، مودال هشدار PDF، پیش‌نمایش بسته | [x] |
+| v13-18 | compare API + کارنامه admin/student؛ E2E touch | [x] |
+
+**فایل‌های کلیدی موج:**
+
+| موضوع | مسیر |
+|--------|------|
+| اعتبار PDF | `lib/managedExam/examPdfOnDisk.ts`, `app/api/admin/exams/route.ts`, `app/api/admin/exams/[id]/route.ts` |
+| سرو فایل | `app/api/student/exams/file/route.ts`, `app/api/admin/exams/file/route.ts`, `app/api/admin/packs/file/route.ts` |
+| Viewer | `components/pdf/ExamPdfViewer.tsx` |
+| کارنامه | `lib/managedExam/compareAnswers.ts`, `components/admin/AnswerCompareTable.tsx` |
+| smoke | `scripts/smoke-exam-pdfs.mjs`, `docs/RUNFLARE_POD_OPS.md` |
 
 ---
 

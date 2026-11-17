@@ -8,6 +8,10 @@ import {
   mergePackAnswerKeys,
 } from '@/lib/managedExam/answerKey';
 import { buildExamPdfsFromPacks } from '@/lib/managedExam/buildExamPdfsFromPacks';
+import { validateExamPdfsOnDisk } from '@/lib/managedExam/examPdfOnDisk';
+import { buildAnswerCompare } from '@/lib/managedExam/compareAnswers';
+import { parseAnswerKeyJson } from '@/lib/managedExam/answerKey';
+import { getManagedExamGrading } from '@/lib/managedExam/loadGrading';
 
 export async function GET(
   request: NextRequest,
@@ -49,14 +53,23 @@ export async function GET(
   const totalMinutes = packs.reduce((s, p) => s + (p.durationMinutes || 0), 0);
   const bookletCount = new Set(packs.map((p) => p.bookletIndex)).size || 1;
 
+  const grading = await getManagedExamGrading(id);
+  const mergedKey = grading?.mergedJson ?? {};
+
   const ranked = exam.results
-    .filter((r) => r.score != null)
+    .filter((r) => r.submittedAt)
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
     .map((r, idx) => ({
       rank: idx + 1,
       studentId: r.studentId,
       name: r.student.name || r.student.phone,
       score: r.score,
       startedAt: r.startedAt,
+      submittedAt: r.submittedAt,
+      compare: buildAnswerCompare(
+        mergedKey,
+        parseAnswerKeyJson(r.answers) ?? {},
+      ),
     }));
 
   return NextResponse.json({
@@ -64,6 +77,8 @@ export async function GET(
     exam: {
       ...exam,
       status: resolveManagedExamStatus(exam.status, exam.startAt, exam.endAt),
+      questionPdfName: exam.questionPdfName,
+      answerPdfName: exam.answerPdfName,
       packs,
       stats: {
         totalQuestions,
@@ -180,7 +195,25 @@ export async function PATCH(
         if (Object.keys(patch).length > 0) {
           await prisma.managedExam.update({ where: { id }, data: patch });
         }
-        pdfBuildWarnings = built.warnings;
+        pdfBuildWarnings = [...built.warnings];
+        const after = await prisma.managedExam.findUnique({ where: { id } });
+        const disk = await validateExamPdfsOnDisk(after?.questionPdfName, after?.answerPdfName);
+        pdfBuildWarnings.push(...disk.missing);
+        if (body.status === 'scheduled' && after && !after.questionPdfName) {
+          return NextResponse.json(
+            {
+              error: 'PDF سوالات موجود نیست؛ بسته یا آپلود دستی را تکمیل کنید.',
+              pdfBuildWarnings,
+            },
+            { status: 422 },
+          );
+        }
+        if (body.status === 'scheduled' && !disk.ok && after?.questionPdfName) {
+          return NextResponse.json(
+            { error: disk.missing.join(' · '), pdfBuildWarnings },
+            { status: 422 },
+          );
+        }
       }
     }
   }

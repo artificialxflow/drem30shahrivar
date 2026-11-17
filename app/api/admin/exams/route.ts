@@ -8,6 +8,7 @@ import {
 } from '@/lib/managedExam/answerKey';
 import { buildExamPdfsFromPacks } from '@/lib/managedExam/buildExamPdfsFromPacks';
 import { validateExamPacksFromRecords } from '@/lib/managedExam/validateExamPacks';
+import { validateExamPdfsOnDisk } from '@/lib/managedExam/examPdfOnDisk';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
@@ -190,11 +191,53 @@ export async function POST(request: NextRequest) {
       if (Object.keys(patch).length > 0) {
         await prisma.managedExam.update({ where: { id: exam.id }, data: patch });
       }
+      const fresh = await prisma.managedExam.findUnique({ where: { id: exam.id } });
+      const disk = await validateExamPdfsOnDisk(fresh?.questionPdfName, fresh?.answerPdfName);
+      const pdfBuildWarnings = [...built.warnings, ...disk.missing];
+      if (!fresh?.questionPdfName) {
+        return NextResponse.json(
+          {
+            error:
+              'PDF سوالات ساخته نشد. بسته باید PDF داشته باشد یا فایل را دستی آپلود کنید؛ UPLOAD_BASE_DIR را بررسی کنید.',
+            pdfBuildWarnings,
+          },
+          { status: 422 },
+        );
+      }
+      if (!disk.ok) {
+        return NextResponse.json(
+          { error: disk.missing.join(' · '), pdfBuildWarnings },
+          { status: 422 },
+        );
+      }
       return NextResponse.json(
-        { success: true, exam, pdfBuildWarnings: built.warnings },
+        { success: true, exam: fresh, pdfBuildWarnings },
         { status: 201 },
       );
     }
+  }
+
+  if (!isDraft) {
+    const fresh = await prisma.managedExam.findUnique({ where: { id: exam.id } });
+    const disk = await validateExamPdfsOnDisk(fresh?.questionPdfName, fresh?.answerPdfName);
+    const pdfBuildWarnings = disk.missing;
+    if (!fresh?.questionPdfName) {
+      return NextResponse.json(
+        {
+          error:
+            'PDF سوالات ثبت نشده. بسته یا آپلود دستی را تکمیل کنید؛ UPLOAD_BASE_DIR را بررسی کنید.',
+          pdfBuildWarnings,
+        },
+        { status: 422 },
+      );
+    }
+    if (!disk.ok) {
+      return NextResponse.json(
+        { error: disk.missing.join(' · '), pdfBuildWarnings },
+        { status: 422 },
+      );
+    }
+    return NextResponse.json({ success: true, exam: fresh, pdfBuildWarnings }, { status: 201 });
   }
 
   return NextResponse.json({ success: true, exam }, { status: 201 });

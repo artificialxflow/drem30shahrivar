@@ -117,6 +117,8 @@ export default function ExamsPage() {
   const [datesReady, setDatesReady] = useState(false);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saveModalSummary, setSaveModalSummary] = useState('');
+  const [saveModalPdfWarnings, setSaveModalPdfWarnings] = useState<string[]>([]);
+  const [showManualPdfUpload, setShowManualPdfUpload] = useState(false);
   const [savePastEndAck, setSavePastEndAck] = useState(false);
   const [savingExam, setSavingExam] = useState(false);
   const [saveBanner, setSaveBanner] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
@@ -258,6 +260,16 @@ export default function ExamsPage() {
       return;
     }
     setSavePastEndAck(!isDatetimeLocalEndInPast(form.endAt));
+    const pdfWarnings: string[] = [];
+    if (selectedPackPdfSummary.missingQ.length > 0) {
+      pdfWarnings.push(
+        `${selectedPackPdfSummary.missingQ.length} بسته بدون PDF سوال — ادغام خودکار ممکن نیست.`,
+      );
+    }
+    if (!form.questionPdfName && selectedPackPdfSummary.missingQ.length > 0) {
+      pdfWarnings.push('بدون PDF بسته یا آپلود دستی، دانش‌آموز «فایل پیدا نشد» می‌بیند.');
+    }
+    setSaveModalPdfWarnings(pdfWarnings);
     setSaveModalSummary(buildSaveSummaryText());
     setSaveModalOpen(true);
   };
@@ -424,7 +436,11 @@ export default function ExamsPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const msg = data.error || 'خطا در ذخیره';
+        const warn =
+          Array.isArray(data.pdfBuildWarnings) && data.pdfBuildWarnings.length
+            ? ` (${data.pdfBuildWarnings.join(' · ')})`
+            : '';
+        const msg = (data.error || 'خطا در ذخیره') + warn;
         setSaveBanner({ kind: 'error', text: msg });
         await trackAction('exams.create', 'failed', 'admin/exams', {
           title: form.title,
@@ -532,6 +548,24 @@ export default function ExamsPage() {
     const booklets = form.multiBooklet || selectedPackIds.size > 1 ? Math.max(1, selectedPackIds.size) : 1;
     return { minutes, questions, booklets };
   }, [selectedPackIds, packs, packDurationOverrides, form.multiBooklet]);
+
+  const packQuestionPreviewUrl = useMemo(() => {
+    const first = packs.find((p) => selectedPackIds.has(p.id) && p.fileName);
+    return first
+      ? `/api/admin/packs/file?packId=${encodeURIComponent(first.id)}&kind=question`
+      : null;
+  }, [packs, selectedPackIds]);
+
+  const effectiveQuestionPreviewUrl = questionPreviewUrl ?? packQuestionPreviewUrl;
+
+  const allSelectedPacksHaveQuestionPdf =
+    selectedPackIds.size > 0 && selectedPackPdfSummary.missingQ.length === 0;
+
+  useEffect(() => {
+    if (allSelectedPacksHaveQuestionPdf && !form.questionPdfName) {
+      setShowManualPdfUpload(false);
+    }
+  }, [allSelectedPacksHaveQuestionPdf, form.questionPdfName]);
 
   const ongoingExam = exams.find((e) => e.status === 'ongoing');
   const finishedExams = exams.filter((e) => e.status === 'finished');
@@ -699,9 +733,21 @@ export default function ExamsPage() {
             </div>
             )}
 
+            {(wizardStep === 2 || wizardStep === 3) && selectedPackIds.size > 1 ? (
+              <Card className="border-indigo-200 bg-indigo-50/40 p-4">
+                <p className="text-sm font-bold text-indigo-900">چند درس — آزمون مرکب</p>
+                <p className="text-xs text-indigo-800 mt-1">
+                  {selectedPackIds.size} دفترچه · جمع {examTotals.questions} سؤال · {examTotals.minutes} دقیقه
+                </p>
+              </Card>
+            ) : null}
+
             {(wizardStep === 2 || wizardStep === 3) && selectedPackIds.size > 0 ? (
               <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-4 space-y-2">
                 <p className="text-sm font-medium text-slate-800">PDF از بسته‌های انتخاب‌شده</p>
+                <p className="text-xs text-slate-600 font-medium">
+                  آپلود PDF دستی = جایگزین ادغام خودکار از بسته‌ها.
+                </p>
                 <p className="text-xs text-slate-600">
                   پس از ذخیره، سوالات چند بسته در یک PDF ادغام می‌شود. آپلود دستی زیر فقط در صورت نیاز جایگزین می‌شود.
                 </p>
@@ -729,6 +775,18 @@ export default function ExamsPage() {
 
             {(wizardStep === 2 || wizardStep === 3) && (
             <>
+            {allSelectedPacksHaveQuestionPdf && !form.questionPdfName ? (
+              <button
+                type="button"
+                className="text-xs text-primary underline"
+                onClick={() => setShowManualPdfUpload((v) => !v)}
+              >
+                {showManualPdfUpload
+                  ? 'بستن آپلود دستی PDF'
+                  : 'آپلود دستی PDF (جایگزین ادغام) — کلیک برای نمایش'}
+              </button>
+            ) : null}
+            {(!allSelectedPacksHaveQuestionPdf || showManualPdfUpload || form.questionPdfName) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="border border-dashed border-slate-300 rounded-lg p-3">
                 <p className="text-sm font-medium text-slate-800 flex items-center gap-2">
@@ -785,6 +843,7 @@ export default function ExamsPage() {
                 />
               </div>
             </div>
+            )}
 
             <div>
               <label className="text-xs text-slate-500">کلید پاسخ</label>
@@ -859,11 +918,15 @@ export default function ExamsPage() {
               </label>
             </div>
 
-            <div className="border border-dashed border-slate-200 rounded-lg p-3 min-h-[200px]">
+            <div className="border border-dashed border-slate-200 rounded-lg p-3 min-h-[240px]">
               <p className="text-sm font-medium text-slate-800 mb-2">پیش‌نمایش PDF سوالات</p>
-              {questionPreviewUrl || questionLocalBlob ? (
-                <div className="h-64 border border-slate-100 rounded-lg overflow-hidden bg-slate-50">
-                  <ExamPdfViewer fileUrl={questionPreviewUrl} localBlobUrl={questionLocalBlob} />
+              {effectiveQuestionPreviewUrl || questionLocalBlob ? (
+                <div className="h-72 border border-slate-100 rounded-lg overflow-hidden bg-slate-50">
+                  <ExamPdfViewer
+                    fileUrl={questionPreviewUrl ? questionPreviewUrl : packQuestionPreviewUrl}
+                    localBlobUrl={questionLocalBlob}
+                    className="min-h-72"
+                  />
                 </div>
               ) : selectedPackIds.size > 0 && !selectedPackPdfSummary.missingQ.length ? (
                 <p className="text-xs text-slate-500">
@@ -922,6 +985,13 @@ export default function ExamsPage() {
         title="ثبت و زمان‌بندی آزمون"
       >
         <p className="text-sm text-slate-600 whitespace-pre-wrap mb-4">{saveModalSummary}</p>
+        {saveModalPdfWarnings.length > 0 ? (
+          <div className="text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 mb-4 space-y-1">
+            {saveModalPdfWarnings.map((w) => (
+              <p key={w}>{w}</p>
+            ))}
+          </div>
+        ) : null}
         {selectedStudentIds.size === 0 ? (
           <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4">
             بدون انتخاب دانش‌آموز، آزمون برای <strong>همه</strong> دانش‌آموزان قابل مشاهده است.

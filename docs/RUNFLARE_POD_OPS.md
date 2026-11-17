@@ -28,6 +28,8 @@ npx prisma migrate deploy
 
 ### ۲) Smoke سبک (بدون Playwright)
 
+#### ۲-الف) سلامت HTTP
+
 ```bash
 # از داخل pod به سرویس خود اپ (پورت پیش‌فرض Runflare اغلب 3000)
 BASE_URL=http://127.0.0.1:3000 npm run smoke:health
@@ -38,6 +40,25 @@ BASE_URL=http://127.0.0.1:3000 npm run smoke:health
 ```bash
 BASE_URL=https://drem.ir npm run smoke:health
 ```
+
+#### ۲-ب) PDF آزمون روی دیسک (v13-15)
+
+پیش‌نیاز: **volume** روی `UPLOAD_BASE_DIR` (معمولاً `/app/uploads`).
+
+```bash
+# داخل pod — همان env اپ
+npm run smoke:exam-pdfs
+```
+
+مسیرهای مورد انتظار پس از save/merge آزمون:
+
+| نوع | مسیر نسبی زیر `UPLOAD_BASE_DIR` |
+|-----|----------------------------------|
+| سوالات آزمون | `exams/questions/<fileName>` |
+| پاسخنامه آزمون | `exams/answers/<fileName>` |
+| PDF بسته (بانک) | `packs/<fileName>` |
+
+اگر خروجی `MISSING` برای `questionPdfName` دیدید ولی در DB مقدار دارید → فایل روی دیسک نیست (volume نبود، merge شکست، یا pod ephemeral). دانش‌آموز «فایل پیدا نشد» می‌گیرد.
 
 ### ۳) seed:uat — چرا fail می‌خورد؟
 

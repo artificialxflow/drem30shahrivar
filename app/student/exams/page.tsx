@@ -5,7 +5,9 @@ import dynamic from 'next/dynamic';
 import { Card, Badge, Button } from '@/components/UIComponents';
 import { Clock, FileWarning } from 'lucide-react';
 import { AnswerKeyGrid } from '@/components/admin/AnswerKeyGrid';
+import { AnswerCompareTable } from '@/components/admin/AnswerCompareTable';
 import { answersArrayToJson, jsonToAnswersArray } from '@/lib/managedExam/answerKey';
+import type { QuestionCompareRow } from '@/lib/managedExam/compareAnswers';
 import { formatInTehran } from '@/lib/datetime/tehran';
 
 const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
@@ -37,6 +39,12 @@ export default function StudentExamsPage() {
   const [questionPdfUrl, setQuestionPdfUrl] = useState<string | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [workbookExamId, setWorkbookExamId] = useState<string | null>(null);
+  const [workbookTitle, setWorkbookTitle] = useState('');
+  const [workbookScore, setWorkbookScore] = useState<number | null>(null);
+  const [workbookRows, setWorkbookRows] = useState<QuestionCompareRow[] | null>(null);
+  const [workbookShowCorrect, setWorkbookShowCorrect] = useState(false);
+  const [workbookLoading, setWorkbookLoading] = useState(false);
 
   const loadExams = useCallback(async () => {
     const d = await fetch('/api/student/exams').then((r) => r.json()).catch(() => ({ exams: [] }));
@@ -125,6 +133,25 @@ export default function StudentExamsPage() {
     [answers],
   );
 
+  const openWorkbook = async (examId: string, title: string, score: number | null) => {
+    setWorkbookLoading(true);
+    setWorkbookExamId(examId);
+    setWorkbookTitle(title);
+    setWorkbookScore(score);
+    try {
+      const res = await fetch(`/api/student/exams/${examId}`);
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setWorkbookRows([]);
+        return;
+      }
+      setWorkbookRows(Array.isArray(d.exam?.compare) ? d.exam.compare : []);
+      setWorkbookShowCorrect(Boolean(d.exam?.showWorkbookCorrect));
+    } finally {
+      setWorkbookLoading(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!activeId) return;
     const res = await fetch(`/api/student/exams/${activeId}/submit`, {
@@ -163,10 +190,10 @@ export default function StudentExamsPage() {
       {activeId && (
         <Card className="space-y-4">
           <h3 className="text-lg font-bold text-slate-900">{activeTitle}</h3>
-          <div className="flex flex-col gap-6">
-            <div className="w-full min-h-[280px] border border-slate-200 rounded-lg overflow-hidden bg-slate-50">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="w-full min-h-[320px] lg:min-h-[480px] border border-slate-200 rounded-lg overflow-hidden bg-slate-50">
               {questionPdfUrl ? (
-                <ExamPdfViewer fileUrl={questionPdfUrl} />
+                <ExamPdfViewer fileUrl={questionPdfUrl} className="min-h-[320px] lg:min-h-[480px]" />
               ) : (
                 <p className="text-sm text-slate-600 p-6 text-center">
                   فایل PDF سؤالات برای این آزمون در دسترس نیست؛ از پاسخنامه زیر استفاده کنید.
@@ -195,6 +222,30 @@ export default function StudentExamsPage() {
               </div>
             </div>
           </div>
+        </Card>
+      )}
+
+      {workbookExamId && (
+        <Card className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-lg font-bold text-slate-900">کارنامه — {workbookTitle}</h3>
+            {workbookScore != null ? (
+              <Badge variant="success">نمره: {workbookScore}%</Badge>
+            ) : null}
+            <Button variant="outline" size="sm" onClick={() => setWorkbookExamId(null)}>
+              بستن
+            </Button>
+          </div>
+          {workbookLoading ? (
+            <p className="text-sm text-slate-500">در حال بارگذاری کارنامه…</p>
+          ) : (
+            <AnswerCompareTable rows={workbookRows ?? []} showCorrect={workbookShowCorrect} />
+          )}
+          {!workbookShowCorrect && !workbookLoading ? (
+            <p className="text-xs text-slate-500">
+              گزینه‌های صحیح پس از پایان آزمون و در صورت فعال بودن «نمایش پاسخ‌نامه» نشان داده می‌شود.
+            </p>
+          ) : null}
         </Card>
       )}
 
@@ -256,8 +307,12 @@ export default function StudentExamsPage() {
                       {exam.hasSubmitted ? 'شرکت مجدد' : 'شروع آزمون'}
                     </Button>
                   ) : exam.hasSubmitted ? (
-                    <Button variant="outline" disabled className="min-h-11" title="پاسخ ثبت شده">
-                      کارنامه ثبت شد
+                    <Button
+                      variant="outline"
+                      className="min-h-11 w-full sm:w-auto"
+                      onClick={() => openWorkbook(exam.id, exam.title, exam.score)}
+                    >
+                      مشاهده کارنامه
                     </Button>
                   ) : exam.status === 'scheduled' ? (
                     <Button variant="outline" disabled className="min-h-11" title="هنوز شروع نشده">

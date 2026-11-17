@@ -43,6 +43,7 @@
 | فضا | رکورد ویدئو سریع پر می‌شود — آستانهٔ هشدار روی پنل |
 | پشتیبان | snapshot روزانهٔ همان مسیر |
 | retention | در صورت وجود اسکریپت (مثلاً `cleanup-uploads.js`) + `UPLOAD_RETENTION_DAYS` روی cron |
+| آزمون PDF (v13-15) | پس از انتشار آزمون: `exams/questions` و `exams/answers`؛ بسته‌ها در `packs/` — smoke: `npm run smoke:exam-pdfs` داخل pod |
 
 ### ۲.۳ اجرای اپ
 
