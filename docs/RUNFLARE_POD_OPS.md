@@ -97,8 +97,10 @@ npm run test:e2e:v12-v13
 
 ## بعد از deploy v13
 
-1. `migrate deploy` در pod  
-2. `BASE_URL=https://drem.ir npm run smoke:health` از لوکال  
+1. `migrate deploy` در pod — پس از batch اخیر: `20261116120000_user_is_active`، `20261117120000_question_pack_archived`
+2. لاگ استارت باید شامل `Signaling server initialized` باشد (`server.ts` / `npm start`)
+3. `BASE_URL=https://drem.ir npm run smoke:health` از لوکال  
+4. `npm run smoke:exam-pdfs` داخل pod (volume آپلود)
 3. بازممیزی دستی: [`updates/ux-audit-v12-followup-2026-11-16/screenshots/`](../updates/ux-audit-v12-followup-2026-11-16/screenshots/)  
 4. چک‌لیست: [`updates/ux-audit-2026-11-16/UAT-CHECKLIST-v13.md`](../updates/ux-audit-2026-11-16/UAT-CHECKLIST-v13.md)
 

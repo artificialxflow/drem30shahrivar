@@ -9,10 +9,12 @@
 - dismiss «نیازمند توجه» فقط UI است؛ رفع نقص واقعی با اصلاح رکورد
 - موج تحویل اول: **v13-0 … v13-3**؛ سپس بقیه فازها؛ **v13-14 OPS** موازی
 
-**وضعیت (به‌روز):**
-- **کد / تست:** v13-0 … v13-8 (به‌جز PNG/UAT دستی) — **✅** · migration `20261116120000_user_is_active` قبل deploy بعدی
-- **موج آزمون (v13-15 … v13-18):** — **✅ کد** (UAT نهایی پس از volume آپلود)
-- **OPS / production (v13-14):** — **باز** (volume = پیش‌نیاز v13-15 روی prod)
+**وضعیت (به‌روز — پس از دیپلوی Runflare / `server.ts`):**
+- **کد / تست:** v13-0 … v13-8، **v13-15 … v13-19** — **✅** (E2E در `test:e2e:v12-v13`؛ PNG/UAT دستی باز)
+- **Prod استارت:** `npm start` → Signaling `/api/webrtc/socket` ✅ (لاگ پاد) — پیش‌نیاز مانیتور زنده v13-19
+- **مهاجرت پس از این دیپلوی:** در pod اجرا کنید: `npx prisma migrate deploy` (شامل `20261117120000_question_pack_archived` اگر قبلاً نبوده)
+- **موج آزمون + مانیتور:** کد ✅ · **UAT prod باز:** volume `UPLOAD_BASE_DIR`، PDF آزمون، یک آزمون ongoing + `/admin/monitoring`
+- **OPS / production (v13-14):** — **⏳** (هشدار env امنیتی در استارت؛ چک‌لیست زیر)
 
 | فاز | عنوان | اولویت | تخمین | وضعیت |
 |-----|--------|--------|--------|--------|
@@ -25,7 +27,7 @@
 | v13-6 | حضور و غیاب + حسابداری | P2 | ۲–۴ روز | ✅ |
 | v13-7 | محتوا، تنظیمات، a11y | P2 | ۱٫۵–۳ روز | ✅ |
 | v13-8 | Regression چند viewport | P1 | ۲–۳ روز | ✅ E2E 390/768/1440 · PNG دستی باز |
-| **v13-14** | اپراتور production | P0 OPS | ۱–۳ روز | ⏳ (migrate/deploy ✓؛ UAT/backfill باز) |
+| **v13-14** | اپراتور production | P0 OPS | ۱–۳ روز | ⏳ (deploy+signaling ✓؛ migrate بسته archived + hardening env) |
 | **v13-15** | PDF save + اعتبار دیسک | P0 | ۰٫۵–۱ روز | ✅ |
 | **v13-16** | ExamPdfViewer + دانلود | P1 | ۱–۲ روز | ✅ |
 | **v13-17** | ویزارد چندبسته + پیش‌نمایش | P1 UX | ۰٫۵–۱ روز | ✅ |
@@ -157,7 +159,8 @@
 
 ## v13-7 — محتوا، تنظیمات، دسترس‌پذیری (P2)
 
-- [x] packs DELETE با وابستگی آزمون → 409؛ FAQ حذف فقط پس از بایگانی
+- [x] packs DELETE با وابستگی آزمون → 409؛ **بایگانی بسته** (`archived` + UI)؛ FAQ حذف فقط پس از بایگانی
+- [x] داشبورد attention: لغو آزمون، لینک جزئیات، راهنمای بانک/مرکز آزمون
 - [x] تنظیمات AI: GET فقط mask (`getAiSettingsPublicView`) — بازبینی دوره‌ای
 - [x] aria-label روی منوی کلاس، حذف بسته، FAQ، حذف آزمون
 
@@ -176,14 +179,30 @@
 
 ادامه [`todo-v11.md`](todo-v11.md) § v11-14 + deploy v13 · راهنما: [`docs/RUNFLARE_POD_OPS.md`](docs/RUNFLARE_POD_OPS.md)
 
-- [x] `npx prisma migrate deploy` (pod: قبلی ✓) · [ ] migration `user_is_active` پس از deploy این batch
-- [x] deploy اپ (build TS رفع شد) + [`docs/RUNFLARE_DEPLOY.md`](docs/RUNFLARE_DEPLOY.md)
-- [x] smoke pod: `127.0.0.1:3000` ✓ · [ ] smoke از لوکال با `https://drem.ir`
-- [ ] backfill major / isTest (`scripts/backfill-*-v11.ts`)
-- [ ] cleanup آزمون UAT / ناقص prod
+### استقراج اخیر (Runflare log)
+
+- [x] `npm start` = `tsx server.ts` (نه فقط `next start`) — **WebSocket signaling** بالا
+- [x] `ensure-dirs` + prisma-preflight (حذف migration یتیم `202502...`)
+- [ ] **فوراً در pod:** `npx prisma migrate deploy` پس از هر دیپلوی با اسکیمای جدید (`user_is_active` · `question_pack.archived`)
+- [ ] `npm run smoke:exam-pdfs` داخل pod (نیاز volume آپلود)
+
+### امنیت env (از لاگ `[Security] Production environment warnings`)
+
+- [ ] `ENABLE_DEV_BYPASS=false` روی production
+- [ ] حذف/خالی کردن `DATABASE_URL_REMOTE` مگر ضرورت عملیاتی
+- [ ] بازبینی `BYPASS_PHONE` / `MASTER_OTP_CODE` — فقط شماره‌های کنترل‌شده
+
+### باقی‌مانده OPS
+
+- [x] deploy اپ + [`docs/RUNFLARE_DEPLOY.md`](docs/RUNFLARE_DEPLOY.md)
+- [x] smoke pod: `127.0.0.1:3000` ✓
+- [x] smoke از لوکال: `BASE_URL=https://drem.ir npm run smoke:health` (ready + ai + **webrtc/signaling** OK)
+- [ ] Volume پایدار روی `UPLOAD_BASE_DIR` (پیش‌نیاز v13-15 PDF)
+- [ ] backfill major / isTest (`scripts/backfill-*-v11.ts`) در صورت نیاز
+- [ ] cleanup آزمون UAT / ناقص prod (لغو یا حذف از داشبورد/مرکز آزمون)
 - [ ] بازممیزی follow-up (فقط خواندنی روی prod مگر سیاست seed)
-- [ ] UAT sign-off: [`UAT-CHECKLIST-v13.md`](updates/ux-audit-2026-11-16/UAT-CHECKLIST-v13.md) (اسکلت آماده)
-- [ ] پر کردن گزارش عملیاتی در `updates/` در صورت نیاز
+- [ ] UAT sign-off: [`UAT-CHECKLIST-v13.md`](updates/ux-audit-2026-11-16/UAT-CHECKLIST-v13.md)
+- [ ] UAT دستی: `/admin/monitoring` در بازه ongoing؛ بایگانی بسته در `/admin/packs`
 
 ---
 
@@ -212,7 +231,7 @@
 
 ---
 
-## موج آزمون (v13-15 … v13-18)
+## موج آزمون و مانیتور (v13-15 … v13-19)
 
 | فاز | DoD کوتاه | وضعیت |
 |-----|-----------|--------|
@@ -263,7 +282,8 @@
 | آزمون API + audit | `app/api/admin/exams/[id]/route.ts`, `lib/admin/writeAuditLog.ts` |
 | رویداد | `components/admin/ScheduleEventCalendar.tsx`, `app/admin/schedule/page.tsx` |
 | seed UAT | `scripts/seed-uat.ts`, `npm run seed:uat` |
-| E2E v12/v13 | `npm run test:e2e:v12-v13` (شامل `v13-viewport`) |
+| E2E v12/v13 | `npm run test:e2e:v12-v13` (`v13-exam-pdf`, `v13-exam-monitor`, `v13-viewport`, …) |
+| مانیتور زنده | `app/admin/monitoring/page.tsx`, `lib/managedExam/buildLiveMonitorPayload.ts` |
 | OPS pod | `docs/RUNFLARE_POD_OPS.md` |
 | baseline | `updates/ux-audit-v12-followup-2026-11-16/BASELINE-v13.md` |
 | ممیزی | `updates/ux-audit-v12-followup-2026-11-16/UX-AUDIT-FOLLOWUP.md` |
