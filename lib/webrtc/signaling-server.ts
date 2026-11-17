@@ -1,7 +1,7 @@
 import { Server as HTTPServer } from 'http';
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { parseAuthTokenFromCookieHeader } from '@/lib/auth/parseAuthTokenFromCookieHeader';
-import { verifyJWT } from '@/lib/auth';
+import { verifyJWT } from '@/lib/auth/jwtCore';
 
 // Store active rooms and participants
 const rooms = new Map<string, Set<string>>(); // roomId -> Set of socketIds

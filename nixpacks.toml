@@ -7,7 +7,9 @@ providers = ["node"]
 [phases.setup]
 aptPkgs = ["ffmpeg"]
 
-# Node version: use NIXPACKS_NODE_VERSION=22 in Coolify env, or set here via nixPkgs
+# Node 22 LTS — Node 24 با custom server/tsx ناپایدار است
+[variables]
+NIXPACKS_NODE_VERSION = "22"
 
 [phases.install]
 cmds = ["npm ci"]

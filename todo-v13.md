@@ -182,6 +182,8 @@
 ### استقراج اخیر (Runflare log)
 
 - [x] `npm start` = `tsx server.ts` (نه فقط `next start`) — **WebSocket signaling** بالا
+- [x] فیکس کرش `AsyncLocalStorage`: `verifyJWT` در signaling از `lib/auth/jwtCore` (بدون `next/headers`)
+- [ ] Runflare: `NIXPACKS_NODE_VERSION=22` (در `nixpacks.toml`) — دور از Node 24
 - [x] `ensure-dirs` + prisma-preflight (حذف migration یتیم `202502...`)
 - [ ] **فوراً در pod:** `npx prisma migrate deploy` پس از هر دیپلوی با اسکیمای جدید (`user_is_active` · `question_pack.archived`)
 - [ ] `npm run smoke:exam-pdfs` داخل pod (نیاز volume آپلود)
