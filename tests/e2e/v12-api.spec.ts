@@ -36,6 +36,43 @@ test.describe('v12 exams API', () => {
     expect(patch.status()).toBeLessThan(500);
   });
 
+  test('POST schedule with pack returns success when authed', async ({ request }) => {
+    const packsRes = await request.get('/api/admin/packs');
+    if (packsRes.status() === 403) {
+      test.skip();
+      return;
+    }
+    if (!packsRes.ok()) return;
+    const packsBody = await packsRes.json();
+    const pack = (packsBody.packs || packsBody.items || [])[0];
+    if (!pack?.id) {
+      test.skip();
+      return;
+    }
+    const start = new Date(Date.now() + 7 * 24 * 3600000);
+    const end = new Date(start.getTime() + 2 * 3600000);
+    const res = await request.post('/api/admin/exams', {
+      data: {
+        title: `UAT-v13-schedule-${Date.now()}`,
+        audience: 'دهم',
+        startAt: start.toISOString(),
+        endAt: end.toISOString(),
+        packs: [{ packId: pack.id, bookletIndex: 1 }],
+        studentIds: [],
+      },
+    });
+    if (res.status() === 403) {
+      test.skip();
+      return;
+    }
+    expect(res.status()).toBeLessThan(500);
+    if (res.ok()) {
+      const body = await res.json();
+      expect(body.success).toBeTruthy();
+      expect(body.exam?.id).toBeTruthy();
+    }
+  });
+
   test('POST publish without packs returns 400', async ({ request }) => {
     const res = await request.post('/api/admin/exams', {
       data: {

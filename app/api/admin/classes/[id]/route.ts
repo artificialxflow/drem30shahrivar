@@ -110,6 +110,8 @@ export async function PUT(
     if (body.maxParticipants !== undefined) updateData.maxParticipants = parseInt(body.maxParticipants);
     if (body.enableRecording !== undefined) updateData.enableRecording = body.enableRecording;
     if (body.duration !== undefined) updateData.duration = body.duration ? parseInt(body.duration) : null;
+    if (body.roomName !== undefined) updateData.roomName = String(body.roomName);
+    if (body.teacherId !== undefined) updateData.teacherId = String(body.teacherId);
     if (body.status !== undefined) updateData.status = body.status;
     if (body.startTime !== undefined) updateData.startTime = body.startTime ? new Date(body.startTime) : null;
     if (body.endTime !== undefined) updateData.endTime = body.endTime ? new Date(body.endTime) : null;
@@ -140,6 +142,14 @@ export async function PUT(
         entityType: 'class',
         entityId: id,
         payload: { name: updatedClass.name },
+      });
+    } else {
+      await writeAdminAuditLog({
+        actorId: user.id,
+        action: 'class.update',
+        entityType: 'class',
+        entityId: id,
+        payload: { fields: Object.keys(updateData) },
       });
     }
 

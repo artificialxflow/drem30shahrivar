@@ -11,6 +11,7 @@ type User = {
   name: string | null;
   role: 'admin' | 'student' | 'parent';
   isVerified: boolean;
+  isActive: boolean;
   lastLoginAt: string | null;
   createdAt: string;
 };
@@ -26,6 +27,7 @@ export default function UsersPage() {
   const [addForm, setAddForm] = useState<{ phone: string; name: string; role: 'admin' | 'student' | 'parent' }>({ phone: '', name: '', role: 'student' });
   const [addError, setAddError] = useState('');
   const [adding, setAdding] = useState(false);
+  const [togglingActive, setTogglingActive] = useState<string | null>(null);
 
   useEffect(() => {
     const s = searchParams.get('search');
@@ -102,6 +104,42 @@ export default function UsersPage() {
     parent: 'فقط پنل والد و گزارش فرزند',
   };
 
+  const toggleUserActive = async (u: User) => {
+    const next = !u.isActive;
+    const verb = next ? 'فعال' : 'غیرفعال';
+    const ok = window.confirm(
+      `کاربر «${u.name || u.phone}» ${verb} شود؟\nحذف فیزیکی انجام نمی‌شود؛ فقط ورود مسدود می‌شود.`,
+    );
+    if (!ok) return;
+    try {
+      setTogglingActive(u.id);
+      const res = await fetch(`/api/admin/users/${u.id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: next }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (data.dependencyCounts && !next) {
+          const c = data.dependencyCounts as Record<string, number>;
+          const total = Object.values(c).reduce((a, b) => a + b, 0);
+          if (total > 0) {
+            window.alert(
+              `کاربر غیرفعال شد. سوابق مرتبط حفظ شد (کلاس: ${c.classes ?? 0}، آزمون: ${c.managedExamEnrollments ?? 0}، …).`,
+            );
+          }
+        }
+        fetchUsers();
+      } else {
+        alert(data.error || 'خطا در تغییر وضعیت');
+      }
+    } catch {
+      alert('خطا در تغییر وضعیت کاربر');
+    } finally {
+      setTogglingActive(null);
+    }
+  };
+
   const updateUserRole = async (userId: string, newRole: string, prevRole: string) => {
     if (newRole === prevRole) return;
     const ok = window.confirm(
@@ -163,9 +201,28 @@ export default function UsersPage() {
     {
       header: 'وضعیت',
       accessor: (u) => (
-        <Badge variant={u.isVerified ? 'success' : 'neutral'}>
-          {u.isVerified ? 'تایید شده' : 'تایید نشده'}
-        </Badge>
+        <div className="flex flex-col gap-1 items-start">
+          <Badge variant={u.isVerified ? 'success' : 'neutral'}>
+            {u.isVerified ? 'تایید شده' : 'تایید نشده'}
+          </Badge>
+          <Badge variant={u.isActive !== false ? 'info' : 'warning'}>
+            {u.isActive !== false ? 'فعال' : 'غیرفعال'}
+          </Badge>
+        </div>
+      ),
+    },
+    {
+      header: 'دسترسی',
+      accessor: (u) => (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={togglingActive === u.id}
+          onClick={() => toggleUserActive(u)}
+          aria-label={u.isActive !== false ? `غیرفعال کردن ${u.name || u.phone}` : `فعال کردن ${u.name || u.phone}`}
+        >
+          {u.isActive !== false ? 'غیرفعال' : 'فعال'}
+        </Button>
       ),
     },
     {

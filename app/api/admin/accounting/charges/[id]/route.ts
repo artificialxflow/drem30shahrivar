@@ -27,18 +27,32 @@ export async function DELETE(
   });
   if (!entry) return NextResponse.json({ error: 'یافت نشد' }, { status: 404 });
 
-  await prisma.personLedgerEntry.delete({ where: { id } });
+  const reason = typeof body.summary === 'string' && body.summary.trim()
+    ? body.summary.trim()
+    : 'ابطال ثبت بدهی';
+
+  const reversal = await prisma.personLedgerEntry.create({
+    data: {
+      userId: entry.userId,
+      serviceId: entry.serviceId,
+      amount: -entry.amount,
+      note: `${reason} · مرجع: ${id}`,
+    },
+  });
+
   await writeAdminAuditLog({
     actorId: user.id,
-    action: 'accounting.charge.delete',
+    action: 'accounting.charge.void',
     entityType: 'person_ledger_entry',
     entityId: id,
     payload: {
       userId: entry.userId,
-      amount: entry.amount,
-      summary: body.summary ?? null,
+      originalAmount: entry.amount,
+      reversalId: reversal.id,
+      reversalAmount: reversal.amount,
+      reason,
     },
   });
 
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ success: true, voided: true, reversalId: reversal.id });
 }

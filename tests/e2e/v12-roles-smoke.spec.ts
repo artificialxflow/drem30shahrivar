@@ -20,6 +20,11 @@ test.describe('v12 role smoke (authenticated default)', () => {
     await expect(page.getByRole('button', { name: /نمای ماه/ })).toBeVisible({ timeout: 15000 });
     await expect(page.getByText(/ماه قبل/)).toBeVisible();
   });
+
+  test('users page loads for role admin', async ({ page }) => {
+    await page.goto('/admin/users');
+    await expect(page.getByRole('heading', { name: /کاربران و سطح دسترسی/ })).toBeVisible({ timeout: 15000 });
+  });
 });
 
 test.describe('v12 public role entry smoke', () => {

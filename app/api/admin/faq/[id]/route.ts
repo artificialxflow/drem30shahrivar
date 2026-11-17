@@ -34,6 +34,23 @@ export async function DELETE(
     return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
   }
   const { id } = await params;
+  const existing = await prisma.faqEntry.findUnique({
+    where: { id },
+    select: { id: true, published: true, _count: { select: { ragChunks: true } } },
+  });
+  if (!existing) {
+    return NextResponse.json({ error: 'سؤال یافت نشد' }, { status: 404 });
+  }
+  if (existing.published || existing._count.ragChunks > 0) {
+    return NextResponse.json(
+      {
+        error: 'ابتدا انتشار را خاموش کنید (بایگانی). حذف فیزیکی برای FAQ منتشرشده مجاز نیست.',
+        code: 'FAQ_PUBLISHED',
+      },
+      { status: 409 },
+    );
+  }
+  await prisma.ragChunk.deleteMany({ where: { faqEntryId: id } });
   await prisma.faqEntry.delete({ where: { id } });
   return NextResponse.json({ success: true });
 }

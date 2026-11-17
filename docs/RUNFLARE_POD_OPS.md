@@ -10,7 +10,7 @@
 | `npm run build` | معمولاً در image آماده است | ✅ قبل از deploy |
 | `npm run seed:uat` | ❌ ممنوع (`NODE_ENV=production`) | ✅ dev/staging |
 | Playwright E2E | ❌ توصیه نمی‌شود (بدون مرورگر/auth) | ✅ |
-| `smoke:health` | ✅ به localhost یا URL عمومی | ✅ `BASE_URL=https://drem.ir` |
+| `smoke:health` | ✅ تأیید‌شده روی pod | ✅ `BASE_URL=https://drem.ir` توصیه |
 
 ---
 
@@ -23,6 +23,8 @@ npx prisma migrate deploy
 ```
 
 خروجی «No pending migrations» یعنی DB هم‌خوان است.
+
+پس از deploy batch v13 (کاربر `isActive`): migration `20261116120000_user_is_active` باید اعمال شود؛ اگر pending دیدید، همین دستور را دوباره اجرا کنید.
 
 ### ۲) Smoke سبک (بدون Playwright)
 

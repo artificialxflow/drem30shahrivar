@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { canManageAttendance } from '@/lib/auth/staffRoles';
+import { writeAdminAuditLog } from '@/lib/admin/writeAuditLog';
 
 export async function GET(request: NextRequest) {
   const user = await getUserFromJWT(request);
@@ -72,11 +73,18 @@ export async function POST(request: NextRequest) {
       where: { id: existing.id },
       data: { checkOutAt: new Date(), status: 'checked_out' },
     });
+    await writeAdminAuditLog({
+      actorId: user.id,
+      action: 'attendance.check_out',
+      entityType: 'attendance_record',
+      entityId: record.id,
+      payload: { studentId },
+    });
     return NextResponse.json({ success: true, record });
   }
 
   if (existing) {
-    return NextResponse.json({ success: true, record: existing });
+    return NextResponse.json({ success: true, record: existing, duplicate: true });
   }
 
   const record = await prisma.attendanceRecord.create({
@@ -89,6 +97,14 @@ export async function POST(request: NextRequest) {
       recordType: body.recordType ? String(body.recordType) : 'library_visit',
       checkInAt: new Date(),
     },
+  });
+
+  await writeAdminAuditLog({
+    actorId: user.id,
+    action: 'attendance.check_in',
+    entityType: 'attendance_record',
+    entityId: record.id,
+    payload: { studentId, recordType: record.recordType },
   });
 
   return NextResponse.json({ success: true, record }, { status: 201 });

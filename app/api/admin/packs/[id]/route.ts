@@ -86,6 +86,38 @@ export async function DELETE(
   const user = await getUserFromJWT(request);
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
   const { id } = await params;
+
+  const pack = await prisma.questionPack.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      title: true,
+      _count: { select: { examPacks: true } },
+    },
+  });
+  if (!pack) {
+    return NextResponse.json({ error: 'بسته یافت نشد' }, { status: 404 });
+  }
+  if (pack._count.examPacks > 0) {
+    const links = await prisma.managedExamPack.findMany({
+      where: { questionPackId: id },
+      include: { managedExam: { select: { id: true, title: true, status: true } } },
+    });
+    return NextResponse.json(
+      {
+        error: 'بسته به آزمون(ها) وصل است. حذف فیزیکی مجاز نیست؛ بسته را در آزمون جدا یا عنوان را بایگانی کنید.',
+        code: 'PACK_HAS_EXAM_LINKS',
+        examCount: pack._count.examPacks,
+        exams: links.map((l) => ({
+          examId: l.managedExam.id,
+          title: l.managedExam.title,
+          status: l.managedExam.status,
+        })),
+      },
+      { status: 409 },
+    );
+  }
+
   await prisma.questionPack.delete({ where: { id } });
   return NextResponse.json({ success: true });
 }

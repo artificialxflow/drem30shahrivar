@@ -10,7 +10,7 @@
 - موج تحویل اول: **v13-0 … v13-3**؛ سپس بقیه فازها؛ **v13-14 OPS** موازی
 
 **وضعیت (به‌روز):**
-- **کد / تست:** v13-0 … v13-5, v13-8 — **✅** · v13-3 (publish کامل) · v13-6, v13-7 — **جزئی/باز**
+- **کد / تست:** v13-0 … v13-8 (به‌جز PNG/UAT دستی) — **✅** · migration `20261116120000_user_is_active` قبل deploy بعدی
 - **OPS / production (v13-14):** — **باز**
 
 | فاز | عنوان | اولویت | تخمین | وضعیت |
@@ -18,12 +18,12 @@
 | **v13-0** | Baseline و همگام‌سازی | P0 | ۰٫۵–۱٫۵ روز | ✅ (commit/deploy دستی) |
 | **v13-1** | داشبورد، KPI، نمودار، attention | P1 | ۱–۲ روز | ✅ |
 | **v13-2** | کلاس + رویداد (CRUD امن) | P1 | ۲–۴ روز | ✅ |
-| **v13-3** | آزمون seed + E2E publish | P1 | ۲–۴ روز | ⚠️ draft E2E؛ publish کامل باز |
+| **v13-3** | آزمون seed + E2E publish | P1 | ۲–۴ روز | ✅ |
 | v13-4 | کاربران و نقش‌ها | P1 | ۱٫۵–۳ روز | ✅ |
 | v13-5 | گزارش پیشرفت (UX) | P2 | ۱–۱٫۵ روز | ✅ |
-| v13-6 | حضور و غیاب + حسابداری | P2 | ۲–۴ روز | ⏳ |
-| v13-7 | محتوا، تنظیمات، a11y | P2 | ۱٫۵–۳ روز | ⏳ |
-| v13-8 | Regression چند viewport | P1 | ۲–۳ روز | ✅ (E2E؛ PNG دستی باز) |
+| v13-6 | حضور و غیاب + حسابداری | P2 | ۲–۴ روز | ✅ |
+| v13-7 | محتوا، تنظیمات، a11y | P2 | ۱٫۵–۳ روز | ✅ |
+| v13-8 | Regression چند viewport | P1 | ۲–۳ روز | ✅ E2E 390/768/1440 · PNG دستی باز |
 | **v13-14** | اپراتور production | P0 OPS | ۱–۳ روز | ⏳ (migrate/deploy ✓؛ UAT/backfill باز) |
 
 **گیت:** قبل از v13-1، v13-0 باید تکمیل شود (commit، E2E v12 سبز، baseline ثبت).
@@ -36,25 +36,25 @@
 |---|--------|-----|--------|
 | D1 | کد تحت بررسی = commit استقراج یا staging رسمی | v13-0 | [ ] |
 | D2 | هر CRUD: نقش، ورودی نامعتبر، خطا، idempotency | همه | [x] جزئی |
-| D3 | وابستگی‌ها: archive/cancel نه DELETE کور | v13-2,3,4,6 | [x] کلاس/آزمون |
+| D3 | وابستگی‌ها: archive/cancel نه DELETE کور | v13-2,3,4,6,7 | [x] کلاس/آزمون/pack/FAQ/user |
 | D4 | attention → همان رکورد؛ اصلاح → رفع هشدار | v13-1 | [x] |
 | D5 | dismiss قابل بازگشت / نمایش موارد پنهان | v13-1 | [x] |
 | D6 | KPI با پایه مقایسه و تغییر مطلق روشن | v13-1 | [x] |
 | D7 | نمودار بدون خطای console پس از cold load + resize | v13-1,8 | [x] chartReady |
 | D8 | موبایل ۳۹۰px بدون overflow در مسیرهای P1 | v13-8 | [x] E2E |
-| D9 | E2E UI publish آزمون با seed | v13-3 | [ ] |
-| D10 | audit log عملیات حساس admin | v13-3,4,6 | [x] کلاس/آزمون/نقش |
+| D9 | E2E UI publish آزمون با seed | v13-3 | [x] |
+| D10 | audit log عملیات حساس admin | v13-3,4,6 | [x] کلاس/آزمون/نقش/حضور/مالی |
 | D11 | کلاس: وضعیت‌ها و تاریخ گذشته سازگار | v13-2 | [x] |
 | D12 | رویداد: context تقویم↔لیست + حذف تأییدشده | v13-2 | [x] |
 | D13 | تغییر نقش: تأیید اثر + آخرین admin محافظت‌شده | v13-4 | [x] |
-| D14 | مالی: ابطال/تعدیل نه حذف خام | v13-6 | [ ] |
+| D14 | مالی: ابطال/تعدیل نه حذف خام | v13-6 | [x] charge void |
 | D15 | sign-off ممیزی follow-up یا UAT v13 پس از deploy | v13-14 | [ ] |
 
 ---
 
 ## ارث از v12 (باید در v13 بسته شود)
 
-- [ ] E2E UI کامل publish با بسته — **v13-3** (`v13-exam-publish` فقط پیش‌نویس)
+- [x] E2E UI/API publish با بسته — `v13-exam-publish` + `v12-api` schedule
 - [ ] مقایسه دستی PNG با prod — **v13-8 / OPS**
 - [x] حذف فیزیکی `AdminTopNav.tsx`
 
@@ -92,7 +92,7 @@
 - [x] `reconcilePastScheduledClasses` در GET کلاس‌ها
 - [x] DELETE با وابستگی → 409 + پیشنهاد cancel
 - [x] فهرست: شناسه کوتاه، فیلتر finished/cancelled، مدرس
-- [ ] صفحه جزئیات: فرم ویرایش گسترده (باقی)
+- [x] ویرایش کلاس از فهرست (modal: نام/درس/زمان/مدرس/ظرفیت/ضبط)
 - [x] `aria-label` منوی کارت؛ modal حذف با تاریخ
 - [x] رویداد: تقویم+روز (موجود)؛ modal حذف با تاریخ
 - [x] متن مدت پیش‌فرض ۱ ساعت در schedule
@@ -105,11 +105,11 @@
 **کد کلیدی:** [`app/admin/exams/page.tsx`](app/admin/exams/page.tsx), [`app/api/admin/exams/route.ts`](app/api/admin/exams/route.ts), [`app/api/admin/exams/[id]/route.ts`](app/api/admin/exams/[id]/route.ts), [`scripts/seed-uat.ts`](scripts/seed-uat.ts)
 
 - [x] seed: `UAT-V13 ویزارد بسته` در `seed-uat.ts`
-- [ ] E2E UI: schedule/publish کامل
-- [ ] پیش‌نیاز CTA ویزارد (باقی polish)
+- [x] E2E UI: modal «تأیید و ثبت» + API schedule با pack
+- [x] پیش‌نیاز CTA ویزارد (`ExamReadinessBanner` → users/packs)
 - [x] قفل PATCH پس از شروع (`exams/[id]/route.ts`)
 - [x] `cancelled` + audit روی patch/delete
-- [x] `tests/e2e/v13-exam-publish.spec.ts` (پیش‌نویس)
+- [x] `tests/e2e/v13-exam-publish.spec.ts` + `v12-api` schedule با pack
 
 ---
 
@@ -119,9 +119,9 @@
 
 - [x] تأیید تغییر نقش با پیش‌نمایش اثر
 - [x] آخرین admin — API موجود
-- [ ] غیرفعال‌سازی کاربر وابسته (باقی)
+- [x] غیرفعال‌سازی کاربر (`isActive` + API + UI؛ بدون حذف فیزیکی)
 - [x] audit log نقش
-- [ ] smoke نقش‌ها (اجرای E2E)
+- [x] smoke نقش‌ها (`v12-roles-smoke` + `/admin/users` در `test:e2e:v12-v13`)
 
 ---
 
@@ -141,28 +141,28 @@
 
 **کد کلیدی:** [`app/admin/attendance/page.tsx`](app/admin/attendance/page.tsx), [`app/admin/accounting/page.tsx`](app/admin/accounting/page.tsx), [`lib/hooks/useSubmitLock.ts`](lib/hooks/useSubmitLock.ts)
 
-- [ ] حضور: اصلاح با علت + audit؛ جلوگیری رکورد تکراری
-- [ ] اصلاح گروهی با پیش‌نمایش (در صورت وجود flow)
-- [ ] حسابداری: ابطال/تعدیل برگشت‌پذیر؛ مانده قبل/بعد در تأیید
-- [ ] عدم حذف فیزیکی بدهی/پرداخت/قسط ثبت‌شده
-- [ ] `useSubmitLock` روی مسیرهای CRUD باقی‌مانده
+- [x] حضور: audit ورود/خروج + `duplicate: true` برای idempotency
+- [x] ورود گروهی با انتخاب + modal پیش‌نمایش (`/admin/attendance`)
+- [x] حسابداری: charge DELETE → سند معکوس + audit
+- [x] عدم حذف فیزیکی بدهی (void)
+- [x] `useSubmitLock` روی ثبت بدهی و پرداخت قسط
 
 ---
 
 ## v13-7 — محتوا، تنظیمات، دسترس‌پذیری (P2)
 
-- [ ] کتابخانه / packs / FAQ: انتشار، بایگانی، حفاظت وابستگی آزمون
-- [ ] تنظیمات AI: ویرایش نقش‌محور؛ کلید در UI/log نمایش داده نشود
-- [ ] منوهای سه‌نقطه و فرم‌های موبایل: برچسب‌های دسترس‌پذیر یکدست
+- [x] packs DELETE با وابستگی آزمون → 409؛ FAQ حذف فقط پس از بایگانی
+- [x] تنظیمات AI: GET فقط mask (`getAiSettingsPublicView`) — بازبینی دوره‌ای
+- [x] aria-label روی منوی کلاس، حذف بسته، FAQ، حذف آزمون
 
 ---
 
 ## v13-8 — Regression چند viewport (P1)
 
 - [x] `v12-mobile` + `/admin/exams`
-- [ ] viewport 768/1440 دستی
-- [ ] مقایسه دستی PNG
-- [ ] smoke یک‌پارچه نقش‌ها
+- [x] viewport 768/1440 — `tests/e2e/v13-viewport.spec.ts`
+- [ ] مقایسه دستی PNG با prod (اپراتور)
+- [x] smoke یک‌پارچه نقش‌ها در اسکریپت `test:e2e:v12-v13`
 
 ---
 
@@ -170,9 +170,9 @@
 
 ادامه [`todo-v11.md`](todo-v11.md) § v11-14 + deploy v13 · راهنما: [`docs/RUNFLARE_POD_OPS.md`](docs/RUNFLARE_POD_OPS.md)
 
-- [x] `npx prisma migrate deploy` (pod: no pending)
+- [x] `npx prisma migrate deploy` (pod: قبلی ✓) · [ ] migration `user_is_active` پس از deploy این batch
 - [x] deploy اپ (build TS رفع شد) + [`docs/RUNFLARE_DEPLOY.md`](docs/RUNFLARE_DEPLOY.md)
-- [ ] smoke: `BASE_URL=https://drem.ir npm run smoke:health` از لوکال
+- [x] smoke pod: `127.0.0.1:3000` ✓ · [ ] smoke از لوکال با `https://drem.ir`
 - [ ] backfill major / isTest (`scripts/backfill-*-v11.ts`)
 - [ ] cleanup آزمون UAT / ناقص prod
 - [ ] بازممیزی follow-up (فقط خواندنی روی prod مگر سیاست seed)
@@ -223,7 +223,7 @@
 | آزمون API + audit | `app/api/admin/exams/[id]/route.ts`, `lib/admin/writeAuditLog.ts` |
 | رویداد | `components/admin/ScheduleEventCalendar.tsx`, `app/admin/schedule/page.tsx` |
 | seed UAT | `scripts/seed-uat.ts`, `npm run seed:uat` |
-| E2E v12/v13 | `npm run test:e2e:v12-v13` |
+| E2E v12/v13 | `npm run test:e2e:v12-v13` (شامل `v13-viewport`) |
 | OPS pod | `docs/RUNFLARE_POD_OPS.md` |
 | baseline | `updates/ux-audit-v12-followup-2026-11-16/BASELINE-v13.md` |
 | ممیزی | `updates/ux-audit-v12-followup-2026-11-16/UX-AUDIT-FOLLOWUP.md` |

@@ -343,10 +343,16 @@ export default function QuestionPacksPage() {
           size="sm"
           variant="ghost"
           onClick={async () => {
-            if (!window.confirm('حذف شود؟')) return;
-            await fetch(`/api/admin/packs/${row.id}`, { method: 'DELETE' });
+            if (!window.confirm('حذف شود؟ اگر بسته به آزمون وصل باشد حذف رد می‌شود.')) return;
+            const res = await fetch(`/api/admin/packs/${row.id}`, { method: 'DELETE' });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              window.alert((data.error as string) || 'حذف ممکن نیست');
+              return;
+            }
             await load();
           }}
+          aria-label={`حذف بسته ${row.title}`}
         >
           حذف
         </Button>

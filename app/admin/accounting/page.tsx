@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card, Button, Input, Table, Modal } from '@/components/UIComponents';
+import { useSubmitLock } from '@/lib/hooks/useSubmitLock';
 
 type Service = { id: string; code: string; title: string; defaultPrice: number; unit: string };
 type InstallmentPlan = {
@@ -40,15 +41,14 @@ export default function AccountingPage() {
   const [instTotal, setInstTotal] = useState(0);
   const [instDue, setInstDue] = useState('');
   const [chargeConfirmOpen, setChargeConfirmOpen] = useState(false);
-  const [chargeSubmitting, setChargeSubmitting] = useState(false);
+  const { submitting: chargeSubmitting, run: runChargeSubmit } = useSubmitLock();
+  const { submitting: paymentSubmitting, run: runPaymentSubmit } = useSubmitLock();
   const [paymentConfirm, setPaymentConfirm] = useState<{
     paymentId: string;
     amount: number;
     dueAt: string;
     userName: string;
   } | null>(null);
-  const [paymentSubmitting, setPaymentSubmitting] = useState(false);
-
   const loadServices = useCallback(async () => {
     const d = await fetch('/api/admin/accounting/services').then((r) => r.json()).catch(() => ({ services: [] }));
     setServices(d.services || []);
@@ -98,10 +98,9 @@ export default function AccountingPage() {
     setLookupBalance(b.balance ?? 0);
   };
 
-  const submitPayment = async () => {
+  const submitPayment = () => {
     if (!paymentConfirm) return;
-    setPaymentSubmitting(true);
-    try {
+    void runPaymentSubmit(async () => {
       const res = await fetch('/api/admin/accounting/payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -114,14 +113,11 @@ export default function AccountingPage() {
       }
       setPaymentConfirm(null);
       await loadPlans();
-    } finally {
-      setPaymentSubmitting(false);
-    }
+    });
   };
 
-  const submitCharge = async () => {
-    setChargeSubmitting(true);
-    try {
+  const submitCharge = () => {
+    void runChargeSubmit(async () => {
       const res = await fetch('/api/admin/accounting/charges', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -142,9 +138,7 @@ export default function AccountingPage() {
       setChargeAmount(0);
       setChargeNote('');
       await loadCharges();
-    } finally {
-      setChargeSubmitting(false);
-    }
+    });
   };
 
   const addCharge = () => {
@@ -221,6 +215,9 @@ export default function AccountingPage() {
 
       {tab === 'charges' && (
         <>
+          <p className="text-xs text-slate-500">
+            ابطال بدهی از API با سند معکوس انجام می‌شود؛ حذف فیزیکی رکورد ثبت‌شده نداریم.
+          </p>
           <Card className="grid md:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
             <Input placeholder="موبایل کاربر" value={chargePhone} onChange={(e) => setChargePhone(e.target.value)} />
             <select

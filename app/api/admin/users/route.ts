@@ -46,6 +46,7 @@ export async function GET(request: NextRequest) {
           major: true,
           gradeKey: true,
           isVerified: true,
+          isActive: true,
           lastLoginAt: true,
           createdAt: true,
         },

@@ -50,6 +50,13 @@ export async function POST(request: Request) {
       where: { phone: normalizedPhone },
     });
 
+    if (user && user.isActive === false) {
+      return NextResponse.json(
+        { error: 'این حساب غیرفعال شده است. با پشتیبانی تماس بگیرید.' },
+        { status: 403 },
+      );
+    }
+
     if (!user) {
       user = await prisma.user.create({
         data: {

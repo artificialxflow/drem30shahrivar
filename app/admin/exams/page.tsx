@@ -987,6 +987,7 @@ export default function ExamsPage() {
                       variant="ghost"
                       icon={<Trash2 size={14} />}
                       onClick={() => setDeleteTarget(exam)}
+                      aria-label={`حذف آزمون ${exam.title}`}
                     >
                       حذف
                     </Button>
@@ -1066,6 +1067,7 @@ export default function ExamsPage() {
                           variant="ghost"
                           icon={<Trash2 size={14} />}
                           onClick={() => setDeleteTarget(exam)}
+                          aria-label={`حذف پیش‌نویس ${exam.title}`}
                         >
                           حذف
                         </Button>

@@ -106,6 +106,10 @@ export async function getUserFromJWT(tokenOrRequest: string | NextRequest) {
       where: { id: payload.userId },
     });
 
+    if (user && user.isActive === false) {
+      return null;
+    }
+
     return user;
   } catch (error) {
     console.error('Error getting user from JWT:', error);

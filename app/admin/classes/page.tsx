@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, Button, Badge, Input, Modal } from '@/components/UIComponents';
-import { Plus, Search, Video, Trash2, Eye, MoreHorizontal } from 'lucide-react';
+import { Plus, Search, Video, Trash2, Eye, MoreHorizontal, Pencil } from 'lucide-react';
 
 type ClassStatus = 'scheduled' | 'ongoing' | 'finished' | 'cancelled';
 
@@ -42,8 +42,24 @@ export default function ClassesPage() {
   const [statusFilter, setStatusFilter] = useState<ClassStatus | 'all'>('all');
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<'all' | 'today'>('all');
+  const [menuTarget, setMenuTarget] = useState<ClassData | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ClassData | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [editTarget, setEditTarget] = useState<ClassData | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [teachers, setTeachers] = useState<{ id: string; name: string | null; phone: string }[]>([]);
+  const [editForm, setEditForm] = useState({
+    name: '',
+    subject: '',
+    date: '',
+    time: '',
+    roomName: '',
+    maxParticipants: 30,
+    enableRecording: true,
+    duration: 90,
+    teacherId: '',
+    status: 'scheduled' as ClassStatus,
+  });
 
   useEffect(() => {
     const status = searchParams.get('status');
@@ -94,6 +110,55 @@ export default function ClassesPage() {
     }, 300);
     return () => clearTimeout(timeoutId);
   }, [searchQuery]);
+
+  const openClassEdit = async (classItem: ClassData) => {
+    setMenuTarget(null);
+    setEditTarget(classItem);
+    setEditForm({
+      name: classItem.name,
+      subject: classItem.subject,
+      date: classItem.date,
+      time: classItem.time,
+      roomName: classItem.roomName,
+      maxParticipants: classItem.maxParticipants,
+      enableRecording: classItem.enableRecording,
+      duration: classItem.duration ?? 90,
+      teacherId: classItem.teacherId,
+      status: classItem.status,
+    });
+    try {
+      const res = await fetch('/api/admin/users?role=admin&limit=100');
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setTeachers(data.users || []);
+      }
+    } catch {
+      setTeachers([]);
+    }
+  };
+
+  const saveClassEdit = async () => {
+    if (!editTarget) return;
+    setEditSaving(true);
+    try {
+      const response = await fetch(`/api/admin/classes/${editTarget.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editForm),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        setEditTarget(null);
+        loadClasses();
+      } else {
+        window.alert(data.error || 'خطا در ذخیره کلاس');
+      }
+    } catch {
+      window.alert('خطا در ذخیره کلاس');
+    } finally {
+      setEditSaving(false);
+    }
+  };
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
@@ -337,7 +402,7 @@ export default function ClassesPage() {
                         variant="ghost"
                         size="sm"
                         icon={<MoreHorizontal size={14} />}
-                        onClick={() => setDeleteTarget(classItem)}
+                        onClick={() => setMenuTarget(classItem)}
                         aria-label={`گزینه‌های بیشتر برای کلاس ${classItem.name}`}
                         className="text-slate-500"
                       />
@@ -349,6 +414,138 @@ export default function ClassesPage() {
           </div>
         )}
       </Card>
+
+      <Modal
+        isOpen={Boolean(menuTarget)}
+        onClose={() => setMenuTarget(null)}
+        title="اقدامات کلاس"
+      >
+        <p className="text-sm text-slate-600 mb-4">کلاس «{menuTarget?.name}»</p>
+        <div className="flex flex-col gap-2">
+          <Button
+            variant="outline"
+            icon={<Pencil size={16} />}
+            onClick={() => menuTarget && openClassEdit(menuTarget)}
+            aria-label={`ویرایش کلاس ${menuTarget?.name ?? ''}`}
+          >
+            ویرایش اطلاعات کلاس
+          </Button>
+          <Button
+            variant="danger"
+            icon={<Trash2 size={16} />}
+            onClick={() => {
+              if (menuTarget) {
+                setDeleteTarget(menuTarget);
+                setMenuTarget(null);
+              }
+            }}
+            aria-label={`حذف کلاس ${menuTarget?.name ?? ''}`}
+          >
+            حذف یا لغو کلاس
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={Boolean(editTarget)}
+        onClose={() => !editSaving && setEditTarget(null)}
+        title="ویرایش کلاس"
+      >
+        <div className="space-y-3 max-h-[70vh] overflow-y-auto">
+          <Input
+            label="نام کلاس"
+            value={editForm.name}
+            onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
+          />
+          <Input
+            label="درس"
+            value={editForm.subject}
+            onChange={(e) => setEditForm((p) => ({ ...p, subject: e.target.value }))}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="تاریخ (شمسی)"
+              value={editForm.date}
+              onChange={(e) => setEditForm((p) => ({ ...p, date: e.target.value }))}
+            />
+            <Input
+              label="ساعت"
+              value={editForm.time}
+              onChange={(e) => setEditForm((p) => ({ ...p, time: e.target.value }))}
+            />
+          </div>
+          <Input
+            label="نام اتاق (WebRTC)"
+            value={editForm.roomName}
+            onChange={(e) => setEditForm((p) => ({ ...p, roomName: e.target.value }))}
+            dir="ltr"
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="ظرفیت"
+              type="number"
+              value={String(editForm.maxParticipants)}
+              onChange={(e) =>
+                setEditForm((p) => ({ ...p, maxParticipants: parseInt(e.target.value, 10) || 0 }))
+              }
+            />
+            <Input
+              label="مدت (دقیقه)"
+              type="number"
+              value={String(editForm.duration)}
+              onChange={(e) =>
+                setEditForm((p) => ({ ...p, duration: parseInt(e.target.value, 10) || 0 }))
+              }
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">مدرس</label>
+              <select
+                value={editForm.teacherId}
+                onChange={(e) => setEditForm((p) => ({ ...p, teacherId: e.target.value }))}
+                className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+              >
+                <option value="">—</option>
+                {teachers.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name || t.phone}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">وضعیت</label>
+              <select
+                value={editForm.status}
+                onChange={(e) => setEditForm((p) => ({ ...p, status: e.target.value as ClassStatus }))}
+                className="w-full h-10 rounded-lg border border-slate-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+              >
+                <option value="scheduled">برنامه‌ریزی شده</option>
+                <option value="ongoing">در حال برگزاری</option>
+                <option value="finished">پایان یافته</option>
+                <option value="cancelled">لغوشده</option>
+              </select>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={editForm.enableRecording}
+              onChange={(e) => setEditForm((p) => ({ ...p, enableRecording: e.target.checked }))}
+            />
+            ضبط کلاس فعال باشد
+          </label>
+        </div>
+        <div className="flex justify-end gap-2 mt-4">
+          <Button variant="outline" onClick={() => setEditTarget(null)} disabled={editSaving}>
+            انصراف
+          </Button>
+          <Button onClick={saveClassEdit} disabled={editSaving}>
+            {editSaving ? 'در حال ذخیره…' : 'ذخیره'}
+          </Button>
+        </div>
+      </Modal>
 
       <Modal
         isOpen={Boolean(deleteTarget)}

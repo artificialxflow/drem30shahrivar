@@ -12,6 +12,7 @@ model User {
   phone       String    @unique @db.VarChar(11)
   name        String?   @db.VarChar(255)
   isVerified  Boolean   @default(false)
+  isActive    Boolean   @default(true)
   role        String    @default("student") @db.VarChar(50)
   major       String?   @db.VarChar(50)
   gradeKey    String?   @db.VarChar(50)

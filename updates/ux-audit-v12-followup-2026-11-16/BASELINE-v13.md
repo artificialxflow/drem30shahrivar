@@ -43,6 +43,7 @@
 | `v12-roles-smoke.spec.ts` | [ ] pass / [ ] fail | |
 | `v13-classes.spec.ts` | [ ] pass / [ ] fail | |
 | `v13-exam-publish.spec.ts` | [ ] pass / [ ] fail | نیاز seed |
+| `v13-viewport.spec.ts` | [ ] pass / [ ] fail | 768/1440 overflow |
 
 ---
 

@@ -39,8 +39,23 @@ export default function AdminFaqPage() {
     }
   };
 
-  const remove = async (id: string) => {
-    await fetch(`/api/admin/faq/${id}`, { method: 'DELETE' });
+  const remove = async (id: string, itemQuestion: string) => {
+    if (!window.confirm('حذف شود؟ برای FAQ منتشرشده ابتدا انتشار را خاموش کنید.')) return;
+    const res = await fetch(`/api/admin/faq/${id}`, { method: 'DELETE' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      window.alert((data.error as string) || 'حذف ممکن نیست');
+      return;
+    }
+    load();
+  };
+
+  const togglePublished = async (id: string, published: boolean) => {
+    await fetch(`/api/admin/faq/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ published: !published }),
+    });
     load();
   };
 
@@ -72,9 +87,24 @@ export default function AdminFaqPage() {
             <Card key={item.id}>
               <p className="font-medium text-slate-900">{item.question}</p>
               <p className="text-sm text-slate-600 mt-1">{item.answer}</p>
-              <Button variant="outline" className="mt-2" onClick={() => remove(item.id)}>
-                حذف
-              </Button>
+              <div className="flex flex-wrap gap-2 mt-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => togglePublished(item.id, item.published)}
+                  aria-label={item.published ? `بایگانی سؤال ${item.question}` : `انتشار سؤال ${item.question}`}
+                >
+                  {item.published ? 'بایگانی (خاموش کردن انتشار)' : 'انتشار مجدد'}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => remove(item.id, item.question)}
+                  aria-label={`حذف سؤال ${item.question}`}
+                >
+                  حذف
+                </Button>
+              </div>
             </Card>
           ))}
         </div>

@@ -2,7 +2,7 @@
 
 import { Card, Badge, Button, Input, Modal } from '@/components/UIComponents';
 import { CheckCircle2, LogOut } from 'lucide-react';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSubmitLock } from '@/lib/hooks/useSubmitLock';
 
 type AttRow = {
@@ -17,6 +17,7 @@ type PendingAction =
   | { kind: 'check-in'; studentId: string; name: string }
   | { kind: 'check-out'; studentId: string; name: string }
   | { kind: 'visitor'; phone: string; name: string }
+  | { kind: 'batch-check-in'; students: { id: string; name: string }[] }
   | null;
 
 export default function AttendancePage() {
@@ -25,6 +26,7 @@ export default function AttendancePage() {
   const [visitorPhone, setVisitorPhone] = useState('');
   const [visitorName, setVisitorName] = useState('');
   const [pending, setPending] = useState<PendingAction>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const { submitting, run } = useSubmitLock();
 
   const load = useCallback(async () => {
@@ -55,6 +57,19 @@ export default function AttendancePage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ studentId: pending.studentId, action: 'check-out' }),
         });
+      } else if (pending.kind === 'batch-check-in') {
+        for (const s of pending.students) {
+          await fetch('/api/admin/attendance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              studentId: s.id,
+              action: 'check-in',
+              recordType: 'library_visit',
+            }),
+          });
+        }
+        clearSelection();
       } else if (pending.kind === 'visitor') {
         await fetch('/api/admin/users', {
           method: 'POST',
@@ -75,6 +90,37 @@ export default function AttendancePage() {
   };
 
   const visible = rows.filter((r) => !filter || r.name.includes(filter));
+
+  const selectablePending = useMemo(
+    () => visible.filter((r) => r.status === 'pending'),
+    [visible],
+  );
+
+  const toggleSelect = (studentId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(studentId)) next.delete(studentId);
+      else next.add(studentId);
+      return next;
+    });
+  };
+
+  const selectAllPending = () => {
+    setSelectedIds(new Set(selectablePending.map((r) => r.studentId)));
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const openBatchCheckIn = () => {
+    const students = selectablePending
+      .filter((r) => selectedIds.has(r.studentId))
+      .map((r) => ({ id: r.studentId, name: r.name }));
+    if (students.length === 0) {
+      window.alert('حداقل یک نفر انتخاب کنید (فقط کسانی که هنوز ورود ندارند).');
+      return;
+    }
+    setPending({ kind: 'batch-check-in', students });
+  };
 
   return (
     <div className="space-y-6">
@@ -117,10 +163,42 @@ export default function AttendancePage() {
       </Card>
 
       <Card>
+        <div className="flex flex-wrap gap-2 mb-4 items-center justify-between">
+          <p className="text-sm text-slate-600">
+            انتخاب‌شده: {selectedIds.size} · ورود گروهی با پیش‌نمایش قبل از ثبت
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={selectAllPending} disabled={selectablePending.length === 0}>
+              انتخاب همهٔ بدون ورود
+            </Button>
+            <Button size="sm" variant="outline" onClick={clearSelection} disabled={selectedIds.size === 0}>
+              پاک کردن انتخاب
+            </Button>
+            <Button
+              size="sm"
+              disabled={selectedIds.size === 0 || submitting}
+              onClick={openBatchCheckIn}
+              aria-label="ثبت ورود گروهی با پیش‌نمایش"
+            >
+              ورود گروهی ({selectedIds.size})
+            </Button>
+          </div>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {visible.map((row) => (
-            <div key={row.studentId} className="p-4 border border-slate-100 rounded-xl flex items-center justify-between bg-slate-50">
-              <div>
+            <div key={row.studentId} className="p-4 border border-slate-100 rounded-xl flex items-center justify-between bg-slate-50 gap-2">
+              {row.status === 'pending' ? (
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 shrink-0"
+                  checked={selectedIds.has(row.studentId)}
+                  onChange={() => toggleSelect(row.studentId)}
+                  aria-label={`انتخاب ${row.name} برای ورود گروهی`}
+                />
+              ) : (
+                <span className="w-4 shrink-0" aria-hidden />
+              )}
+              <div className="flex-1 min-w-0">
                 <p className="font-bold text-slate-800 text-sm">{row.name}</p>
                 {row.checkInAt && (
                   <p className="text-xs text-slate-500">ورود: {new Date(row.checkInAt).toLocaleTimeString('fa-IR')}</p>
@@ -171,6 +249,16 @@ export default function AttendancePage() {
             <li>مراجع جدید: {pending.name || 'مراجع'}</li>
             <li>موبایل: {pending.phone}</li>
           </ul>
+        ) : null}
+        {pending?.kind === 'batch-check-in' ? (
+          <div className="text-sm text-slate-700 mb-4">
+            <p className="font-medium mb-2">پیش‌نمایش ورود گروهی ({pending.students.length} نفر):</p>
+            <ul className="list-disc list-inside max-h-48 overflow-y-auto space-y-0.5">
+              {pending.students.map((s) => (
+                <li key={s.id}>{s.name}</li>
+              ))}
+            </ul>
+          </div>
         ) : null}
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={() => setPending(null)} disabled={submitting}>
