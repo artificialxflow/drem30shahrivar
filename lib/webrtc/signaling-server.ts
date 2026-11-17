@@ -1,5 +1,7 @@
 import { Server as HTTPServer } from 'http';
 import { Server as SocketIOServer, Socket } from 'socket.io';
+import { parseAuthTokenFromCookieHeader } from '@/lib/auth/parseAuthTokenFromCookieHeader';
+import { verifyJWT } from '@/lib/auth';
 
 // Store active rooms and participants
 const rooms = new Map<string, Set<string>>(); // roomId -> Set of socketIds
@@ -135,9 +137,17 @@ export function initializeSignalingServer(server: HTTPServer) {
     });
 
     socket.on('join-exam-monitor', ({ examId, userId }: { examId: string; userId?: string }) => {
-      if (!examId) return;
-      socket.join(`exam-monitor:${examId}`);
-      socket.emit('exam-monitor-joined', { examId, userId: userId || null });
+      void (async () => {
+        if (!examId) return;
+        const token = parseAuthTokenFromCookieHeader(socket.handshake.headers.cookie);
+        const payload = token ? await verifyJWT(token) : null;
+        if (!payload || payload.role !== 'admin') {
+          socket.emit('exam-monitor-error', { error: 'دسترسی مانیتور فقط برای ادمین' });
+          return;
+        }
+        socket.join(`exam-monitor:${examId}`);
+        socket.emit('exam-monitor-joined', { examId, userId: userId || payload.userId });
+      })();
     });
 
     // Handle WebRTC signaling

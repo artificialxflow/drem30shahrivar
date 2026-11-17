@@ -1110,19 +1110,31 @@ export default function ExamsPage() {
             content: (
               <div className="space-y-4">
                 {ongoingExam ? (
-                  <Card>
-                    <h3 className="font-bold text-slate-800">{ongoingExam.title}</h3>
-                    <p className="text-sm text-slate-500 mt-1">گروه: {ongoingExam.audience}</p>
-                    <p className="text-xs text-slate-500 mt-2">
-                      ارسال‌های ثبت‌شده: {stats?.submissionCount ?? 0} (همه آزمون‌ها)
-                    </p>
+                  <Card className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-bold text-slate-800">{ongoingExam.title}</h3>
+                      <p className="text-sm text-slate-500 mt-1">گروه: {ongoingExam.audience}</p>
+                      <p className="text-xs text-slate-500 mt-2">
+                        ارسال‌های ثبت‌شده: {stats?.submissionCount ?? 0} (همه آزمون‌ها)
+                      </p>
+                    </div>
+                    <Link href={`/admin/monitoring?examId=${encodeURIComponent(ongoingExam.id)}`}>
+                      <Button size="sm" variant="outline">
+                        مانیتور تمام‌صفحه
+                      </Button>
+                    </Link>
                   </Card>
                 ) : (
                   <Card>
                     <p className="text-slate-600 text-sm">اکنون آزمون ongoing در سیستم نیست.</p>
                   </Card>
                 )}
-                <LiveExamMonitor autoRefreshMs={8000} compact showViolations />
+                <LiveExamMonitor
+                  examId={ongoingExam?.id ?? null}
+                  autoRefreshMs={8000}
+                  compact
+                  showViolations
+                />
               </div>
             ),
           },

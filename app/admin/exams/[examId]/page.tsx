@@ -8,6 +8,7 @@ import dynamic from 'next/dynamic';
 import { Card, Button, Badge, Table } from '@/components/UIComponents';
 import { AnswerCompareTable } from '@/components/admin/AnswerCompareTable';
 import type { QuestionCompareRow } from '@/lib/managedExam/compareAnswers';
+import { LiveExamMonitor } from '@/components/admin/LiveExamMonitor';
 
 const ExamPdfViewer = dynamic(() => import('@/components/pdf/ExamPdfViewer'), {
   ssr: false,
@@ -40,6 +41,7 @@ export default function ExamDetailPage() {
       countAbsence: boolean;
       questionPdfName?: string | null;
       answerPdfName?: string | null;
+      status?: string;
       enrollments?: {
         studentId: string;
         student: { name: string | null; phone: string };
@@ -101,6 +103,27 @@ export default function ExamDetailPage() {
         <Button
           variant="outline"
           size="sm"
+          className="text-amber-800 border-amber-200 hover:bg-amber-50"
+          onClick={async () => {
+            if (!window.confirm('آزمون لغو شود؟ دیگر برای دانش‌آموز نمایش داده نمی‌شود.')) return;
+            const res = await fetch(`/api/admin/exams/${examId}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: 'cancelled' }),
+            });
+            const e = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              window.alert(e.error || 'لغو ناموفق بود');
+              return;
+            }
+            router.push('/admin/exams');
+          }}
+        >
+          لغو آزمون
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
           className="text-red-600 border-red-200 hover:bg-red-50"
           onClick={async () => {
             if (!window.confirm('حذف این آزمون؟ داده‌های نتیجه هم حذف می‌شود.')) return;
@@ -116,6 +139,10 @@ export default function ExamDetailPage() {
           حذف آزمون
         </Button>
       </div>
+
+      {exam.status === 'ongoing' ? (
+        <LiveExamMonitor examId={examId} autoRefreshMs={6000} showViolations />
+      ) : null}
 
       <Card className="space-y-3">
         <h2 className="font-bold text-slate-900">فایل‌های PDF آزمون</h2>

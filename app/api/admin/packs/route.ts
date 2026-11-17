@@ -13,7 +13,11 @@ export async function GET(request: NextRequest) {
   if (!user || user.role !== 'admin') return NextResponse.json({ error: 'دسترسی غیرمجاز' }, { status: 403 });
   const major = request.nextUrl.searchParams.get('major') || undefined;
   const grouped = request.nextUrl.searchParams.get('grouped') === '1';
-  const packs = await prisma.questionPack.findMany({ orderBy: { updatedAt: 'desc' } });
+  const includeArchived = request.nextUrl.searchParams.get('includeArchived') === '1';
+  const packs = await prisma.questionPack.findMany({
+    where: includeArchived ? undefined : { archived: false },
+    orderBy: { updatedAt: 'desc' },
+  });
   if (grouped) {
     const groups = groupQuestionPacks(packs, major);
     await Promise.all(

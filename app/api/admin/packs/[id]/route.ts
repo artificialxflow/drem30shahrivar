@@ -56,6 +56,18 @@ export async function PATCH(
     questionCountPatch = mergedQuestionCount(declared, keyJson);
   }
 
+  if (body.archived === true || body.archived === false) {
+    const existing = await prisma.questionPack.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json({ error: 'بسته یافت نشد' }, { status: 404 });
+    }
+    const pack = await prisma.questionPack.update({
+      where: { id },
+      data: { archived: Boolean(body.archived) },
+    });
+    return NextResponse.json({ success: true, pack });
+  }
+
   const pack = await prisma.questionPack.update({
     where: { id },
     data: {

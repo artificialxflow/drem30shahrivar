@@ -159,6 +159,31 @@ export default function AdminDashboardPage() {
     setDismissedAttention(new Set());
   };
 
+  const handleCancelExamAttention = async (examId: string) => {
+    if (
+      !window.confirm(
+        'آزمون لغو شود؟ از لیست دانش‌آموز حذف می‌شود و دیگر در «نیازمند توجه» نمی‌آید (مگر دوباره زمان‌بندی کنید).',
+      )
+    ) {
+      return;
+    }
+    const res = await fetch(`/api/admin/exams/${examId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'cancelled' }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      window.alert((json.error as string) || 'لغو آزمون ناموفق بود');
+      return;
+    }
+    let next = dismissAttentionId(`incomplete-${examId}`);
+    next = dismissAttentionId(`ongoing-${examId}`);
+    next = dismissAttentionId(`today-exam-${examId}`);
+    setDismissedAttention(new Set(next));
+    await fetchStats();
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -199,7 +224,15 @@ export default function AdminDashboardPage() {
             <h2 className="font-bold text-slate-800 text-sm">نیازمند توجه</h2>
           </div>
           <p className="text-[11px] text-slate-500 w-full mb-1">
-            پنهان‌کردن فقط از نمای شما حذف می‌کند؛ برای رفع هشدار، مورد را اصلاح کنید.
+            پنهان‌کردن فقط از نمای شما حذف می‌کند. برای رفع دائمی: آزمون را در{' '}
+            <Link href="/admin/exams" className="text-primary underline">
+              مرکز آزمون
+            </Link>{' '}
+            تکمیل، لغو یا حذف کنید؛ بسته‌های قدیمی را در{' '}
+            <Link href="/admin/packs" className="text-primary underline">
+              بانک بسته‌ها
+            </Link>{' '}
+            بایگانی کنید.
           </p>
           {dismissedAttention.size > 0 ? (
             <Button type="button" variant="ghost" size="sm" onClick={handleClearDismissed}>
@@ -212,31 +245,56 @@ export default function AdminDashboardPage() {
             <p className="text-sm text-slate-500 py-2">موردی برای رسیدگی فوری نیست.</p>
           ) : (
             <ul className="space-y-2">
-              {attention.map((item) => (
-                <li key={item.id}>
-                  <div className="flex flex-wrap items-stretch gap-2 p-3 rounded-lg bg-amber-50 border border-amber-100">
-                    <Link
-                      href={item.href}
-                      className="flex flex-1 min-w-[200px] items-center justify-between gap-2 hover:opacity-90 transition-opacity"
-                    >
-                      <div>
+              {attention.map((item) => {
+                const examId =
+                  item.type.startsWith('exam_') && item.id.includes('-')
+                    ? item.id.replace(/^(incomplete|ongoing|today-exam)-/, '')
+                    : null;
+                return (
+                  <li key={item.id}>
+                    <div className="p-3 rounded-lg bg-amber-50 border border-amber-100 space-y-2">
+                      <div className="min-w-0">
                         <p className="text-sm font-medium text-slate-800">{item.title}</p>
-                        <p className="text-xs text-slate-500">{item.reason}</p>
+                        <p className="text-xs text-slate-500 leading-relaxed">{item.reason}</p>
                       </div>
-                      <Badge variant="warning">اقدام</Badge>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={(e) => handleDismissAttention(item.id, e)}
-                      className="shrink-0 p-2 rounded-lg text-slate-500 hover:bg-amber-100 hover:text-slate-800 min-h-11 min-w-11 flex items-center justify-center"
-                      aria-label={`حذف «${item.title}» از لیست توجه`}
-                      title="حذف از لیست (بعداً در به‌روزرسانی دوباره می‌آید اگر هنوز باز باشد)"
-                    >
-                      <X size={18} />
-                    </button>
-                  </div>
-                </li>
-              ))}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link href={item.href}>
+                          <Button type="button" size="sm" variant="outline">
+                            {examId ? 'مدیریت آزمون' : 'مشاهده'}
+                          </Button>
+                        </Link>
+                        {examId ? (
+                          <>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              className="text-amber-900"
+                              onClick={() => handleCancelExamAttention(examId)}
+                            >
+                              لغو آزمون
+                            </Button>
+                            <Link href={`/admin/exams?tab=drafts&highlight=${examId}`}>
+                              <Button type="button" size="sm" variant="ghost">
+                                مرکز آزمون
+                              </Button>
+                            </Link>
+                          </>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={(e) => handleDismissAttention(item.id, e)}
+                          className="mr-auto p-2 rounded-lg text-slate-500 hover:bg-amber-100 hover:text-slate-800 min-h-10 min-w-10 flex items-center justify-center"
+                          aria-label={`پنهان‌کردن «${item.title}»`}
+                          title="فقط از این لیست پنهان — تا رفع مشکل دوباره می‌آید"
+                        >
+                          <X size={18} />
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </AdminDataState>

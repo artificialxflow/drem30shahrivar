@@ -64,7 +64,7 @@
 | دیتابیس | `DATABASE_URL` | فقط Secrets پنل؛ نه commit |
 | OTP / SMS | `TABANSMS_*`, `OTP_EXPIRY_MINUTES`, … | پترن فعال، اعتبار پنل، شماره فرستنده |
 | آپلود | `UPLOAD_BASE_DIR`, `UPLOAD_RETENTION_DAYS` | مسیر + volume |
-| سرویس‌های realtime | `NEXT_PUBLIC_SIGNALING_URL`, … | همان origin یا wss جدا |
+| سرویس‌های realtime | `NEXT_PUBLIC_SIGNALING_URL`, … | همان origin یا wss جدا؛ **مانیتور زنده آزمون** هم از همان signaling (`join-exam-monitor`، مسیر `/api/webrtc/socket`) — اپ باید با `npm start`/server.ts بالا باشد نه فقط `next start` |
 | یکپارچه‌سازی اختیاری | کلید API هر vendor | IP allowlist در پنل vendor |
 | هوش مصنوعی (drem) | `GAPGPT_API_KEY`, `GAPGPT_BASE_URL`, `GAPGPT_CHAT_MODEL` | اولویت **گپ‌جی‌پی‌تی** (`https://api.gapgpt.app/v1`); fallback `GOOGLE_GENAI_API_KEY` — جزئیات [`docs/ai-rag-gapgpt.md`](ai-rag-gapgpt.md) و `todo-v3.md` فاز ۱۰+ |
 

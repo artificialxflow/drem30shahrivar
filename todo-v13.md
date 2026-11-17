@@ -30,6 +30,7 @@
 | **v13-16** | ExamPdfViewer + دانلود | P1 | ۱–۲ روز | ✅ |
 | **v13-17** | ویزارد چندبسته + پیش‌نمایش | P1 UX | ۰٫۵–۱ روز | ✅ |
 | **v13-18** | کارنامه سؤال‌به‌سؤال | P2 | ۱–۲ روز | ✅ |
+| **v13-19** | مانیتورینگ زنده آزمون | P1 | ۱–۲ روز | ✅ |
 
 **گیت:** قبل از v13-1، v13-0 باید تکمیل شود (commit، E2E v12 سبز، baseline ثبت).
 
@@ -219,6 +220,19 @@
 | v13-16 | Viewer تمام صفحات/zoom/فول‌اسکرین/دانلود؛ `?download=1`؛ pack file API | [x] |
 | v13-17 | ویزارد: متن جایگزین ادغام، کارت چندبسته، مودال هشدار PDF، پیش‌نمایش بسته | [x] |
 | v13-18 | compare API + کارنامه admin/student؛ E2E touch | [x] |
+
+## v13-19 — مانیتورینگ زنده
+
+| فاز | DoD کوتاه | وضعیت |
+|-----|-----------|--------|
+| v13-19 | درصد از `answersDraft`؛ `?examId=`؛ summary KPI؛ سوکت `exam-progress-tick` + ادمین hook؛ `/admin/monitoring` و جزئیات آزمون | [x] |
+
+| موضوع | مسیر |
+|--------|------|
+| منطق | `lib/managedExam/monitorProgress.ts`, `lib/managedExam/buildLiveMonitorPayload.ts` |
+| API | `app/api/admin/monitoring/live/route.ts`, `app/api/admin/exams/[id]/monitor/route.ts` |
+| UI | `components/admin/LiveExamMonitor.tsx`, `lib/hooks/useExamMonitorSocket.ts` |
+| E2E | `tests/e2e/v13-exam-monitor.spec.ts` |
 
 **فایل‌های کلیدی موج:**
 

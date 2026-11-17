@@ -15,3 +15,17 @@ export function broadcastExamSessionEvent(
   if (!io) return;
   io.to(`exam-monitor:${examId}`).emit('exam-session-event', payload);
 }
+
+export type ExamProgressTickPayload = {
+  studentId: string;
+  progressPercent: number;
+  answeredCount: number;
+  currentQuestionIndex: number;
+  at: string;
+};
+
+export function broadcastExamProgressTick(examId: string, payload: ExamProgressTickPayload) {
+  const io = getSocketIoServer();
+  if (!io) return;
+  io.to(`exam-monitor:${examId}`).emit('exam-progress-tick', payload);
+}

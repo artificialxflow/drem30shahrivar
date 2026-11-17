@@ -4,6 +4,14 @@ import prisma from '@/lib/prisma';
 import { getUserFromJWT } from '@/lib/auth';
 import { resolveManagedExamStatus } from '@/lib/managedExam/status';
 import { studentAnswersInputToJson } from '@/lib/managedExam/answerKey';
+import { getManagedExamGrading } from '@/lib/managedExam/loadGrading';
+import {
+  broadcastExamProgressTick,
+} from '@/lib/managedExam/sessionEvents';
+import {
+  computeMonitorProgressPercent,
+  countAnsweredInDraft,
+} from '@/lib/managedExam/monitorProgress';
 
 export async function PATCH(
   request: NextRequest,
@@ -88,6 +96,18 @@ export async function PATCH(
             ...data,
           },
         });
+
+    const grading = await getManagedExamGrading(id);
+    const questionCount = Math.max(1, grading?.questionCount ?? 0);
+    const progressPercent = computeMonitorProgressPercent(result, questionCount);
+    const answeredCount = countAnsweredInDraft(result.answersDraft, result.answers, questionCount);
+    broadcastExamProgressTick(id, {
+      studentId: user.id,
+      progressPercent,
+      answeredCount,
+      currentQuestionIndex: result.currentQuestionIndex,
+      at: now.toISOString(),
+    });
 
     return NextResponse.json({ success: true, result });
   } catch (error) {

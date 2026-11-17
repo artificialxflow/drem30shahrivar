@@ -33,16 +33,24 @@ type ClassRow = {
   status: string;
 };
 
+export function attentionExamIdFromItem(item: AttentionItem): string | null {
+  if (item.type === 'exam_incomplete') return item.id.replace(/^incomplete-/, '');
+  if (item.type === 'exam_ongoing') return item.id.replace(/^ongoing-/, '');
+  if (item.type === 'exam_today') return item.id.replace(/^today-exam-/, '');
+  return null;
+}
+
 export function buildAttentionItems(exams: ExamRow[], classes: ClassRow[], todayPersian: string): AttentionItem[] {
   const items: AttentionItem[] = [];
   for (const e of exams) {
+    if (e.status === 'cancelled') continue;
     if (e.incomplete) {
       items.push({
         id: `incomplete-${e.id}`,
         type: 'exam_incomplete',
         title: e.title,
-        reason: 'آزمون ناقص — بسته یا مدت نامعتبر',
-        href: `/admin/exams?highlight=${e.id}`,
+        reason: 'آزمون ناقص — بسته یا مدت نامعتبر؛ تکمیل، لغو یا حذف در صفحه آزمون',
+        href: `/admin/exams/${e.id}`,
       });
     }
     if (e.resolvedStatus === 'ongoing') {
@@ -51,7 +59,7 @@ export function buildAttentionItems(exams: ExamRow[], classes: ClassRow[], today
         type: 'exam_ongoing',
         title: e.title,
         reason: 'آزمون در حال برگزاری',
-        href: `/admin/exams?tab=ongoing&highlight=${e.id}`,
+        href: `/admin/exams/${e.id}`,
       });
     }
     const startDay = new Date(e.startAt);
@@ -65,7 +73,7 @@ export function buildAttentionItems(exams: ExamRow[], classes: ClassRow[], today
           type: 'exam_today',
           title: e.title,
           reason: 'شروع امروز',
-          href: `/admin/exams?highlight=${e.id}`,
+          href: `/admin/exams/${e.id}`,
         });
       }
     }

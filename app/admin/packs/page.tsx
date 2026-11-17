@@ -28,6 +28,7 @@ type PackRow = {
   answerOriginalFileName?: string | null;
   questionCount?: number;
   answerKeyJson?: Record<string, number> | null;
+  archived?: boolean;
 };
 
 const selectClass =
@@ -68,6 +69,7 @@ export default function QuestionPacksPage() {
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const [packsLoading, setPacksLoading] = useState(true);
   const [groupsLoading, setGroupsLoading] = useState(true);
+  const [showArchived, setShowArchived] = useState(false);
   const excelInputRef = useRef<HTMLInputElement>(null);
 
   const onMajorTabChange = (tab: MajorTab) => {
@@ -79,9 +81,12 @@ export default function QuestionPacksPage() {
   const load = useCallback(async () => {
     setPacksLoading(true);
     const majorQ = encodeURIComponent(majorTab);
+    const archQ = showArchived ? '&includeArchived=1' : '';
     try {
       const [packRes, curRes] = await Promise.all([
-        fetch(`/api/admin/packs?major=${majorQ}`).then((r) => r.json()).catch(() => ({ packs: [] })),
+        fetch(`/api/admin/packs?major=${majorQ}${archQ}`)
+          .then((r) => r.json())
+          .catch(() => ({ packs: [] })),
         fetch('/api/admin/curriculum').then((r) => r.json()).catch(() => ({ tree: [] })),
       ]);
       setPacks(packRes.packs || []);
@@ -89,7 +94,7 @@ export default function QuestionPacksPage() {
     } finally {
       setPacksLoading(false);
     }
-  }, [majorTab]);
+  }, [majorTab, showArchived]);
 
   useEffect(() => {
     load();
@@ -269,6 +274,7 @@ export default function QuestionPacksPage() {
 
   const filtered = packs.filter((p) => {
     if (packMajor(p) !== majorTab) return false;
+  if (!showArchived && p.archived) return false;
     return (
       !search ||
       p.title.includes(search) ||
@@ -277,11 +283,77 @@ export default function QuestionPacksPage() {
     );
   });
 
+  const archivePack = async (row: PackRow, unarchive = false) => {
+    const msg = unarchive
+      ? `«${row.title}» از بایگانی خارج شود؟`
+      : `بایگانی «${row.title}»؟\nاز لیست عادی مخفی می‌شود. اگر به آزمون وصل است، حذف فیزیکی همچنان ممنوع است.`;
+    if (!window.confirm(msg)) return;
+    const res = await fetch(`/api/admin/packs/${row.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ archived: !unarchive }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      window.alert((data.error as string) || 'بایگانی ناموفق بود');
+      return;
+    }
+    await load();
+  };
+
+  const deletePack = async (row: PackRow) => {
+    if (!window.confirm('حذف شود؟ اگر بسته به آزمون وصل باشد حذف رد می‌شود — در آن صورت بایگانی کنید.')) return;
+    const res = await fetch(`/api/admin/packs/${row.id}`, { method: 'DELETE' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (data.code === 'PACK_HAS_EXAM_LINKS') {
+        const goArchive = window.confirm(
+          `${data.error as string}\n\nبایگانی این بسته انجام شود؟`,
+        );
+        if (goArchive) await archivePack(row);
+        return;
+      }
+      window.alert((data.error as string) || 'حذف ممکن نیست');
+      return;
+    }
+    await load();
+  };
+
+  const stickyOps =
+    'sticky right-0 z-10 bg-white shadow-[-6px_0_10px_-6px_rgba(15,23,42,0.15)] min-w-[5.5rem]';
+
   const columns: Column<PackRow>[] = [
+    {
+      header: 'عملیات',
+      className: stickyOps,
+      cellClassName: stickyOps,
+      accessor: (row) => (
+        <div className="flex flex-col gap-1 w-full">
+          {row.archived ? (
+            <Button type="button" size="sm" variant="outline" onClick={() => archivePack(row, true)}>
+              بازگردانی
+            </Button>
+          ) : (
+            <Button type="button" size="sm" variant="outline" onClick={() => archivePack(row)}>
+              بایگانی
+            </Button>
+          )}
+          <Button type="button" size="sm" variant="ghost" onClick={() => deletePack(row)}>
+            حذف
+          </Button>
+        </div>
+      ),
+    },
     { header: 'رشته', accessor: (row) => <Badge variant="neutral">{packMajor(row)}</Badge> },
     { header: 'پایه', accessor: (row) => row.grade },
     { header: 'درس', accessor: (row) => row.lesson },
-    { header: 'عنوان', accessor: (row) => row.title },
+    {
+      header: 'عنوان',
+      cellClassName: 'whitespace-normal max-w-[140px]',
+      accessor: (row) => (
+        <span className={row.archived ? 'text-slate-400 line-through' : ''}>{row.title}</span>
+      ),
+    },
     { header: 'تعداد بسته', accessor: (row) => row.packages },
     { header: 'دفترچه', accessor: (row) => `#${row.booklets}` },
     { header: 'ضریب', accessor: (row) => row.coefficient },
@@ -307,6 +379,7 @@ export default function QuestionPacksPage() {
     },
     {
       header: 'PDF',
+      cellClassName: 'whitespace-normal max-w-[140px]',
       accessor: (row) => {
         const label = pdfDisplayName(row);
         return (
@@ -335,28 +408,6 @@ export default function QuestionPacksPage() {
           </div>
         );
       },
-    },
-    {
-      header: 'حذف',
-      accessor: (row) => (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={async () => {
-            if (!window.confirm('حذف شود؟ اگر بسته به آزمون وصل باشد حذف رد می‌شود.')) return;
-            const res = await fetch(`/api/admin/packs/${row.id}`, { method: 'DELETE' });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
-              window.alert((data.error as string) || 'حذف ممکن نیست');
-              return;
-            }
-            await load();
-          }}
-          aria-label={`حذف بسته ${row.title}`}
-        >
-          حذف
-        </Button>
-      ),
     },
   ];
 
@@ -610,8 +661,17 @@ export default function QuestionPacksPage() {
       )}
 
       <Card>
-        <div className="flex gap-2 mb-4">
-          <div className="relative flex-1">
+        <div className="flex flex-col sm:flex-row gap-2 mb-4 sm:items-center">
+          <label className="flex items-center gap-2 text-xs text-slate-600 shrink-0 order-2 sm:order-1">
+            <input
+              type="checkbox"
+              checked={showArchived}
+              onChange={(e) => setShowArchived(e.target.checked)}
+              className="rounded border-slate-300"
+            />
+            نمایش بایگانی‌شده‌ها
+          </label>
+          <div className="relative flex-1 order-1 sm:order-2">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input
               className="w-full h-10 rounded-lg border border-slate-300 pr-10 px-3 text-sm"
@@ -621,7 +681,11 @@ export default function QuestionPacksPage() {
             />
           </div>
         </div>
-        {filtered.length > 0 ? <Table columns={columns} data={filtered} /> : null}
+        {filtered.length > 0 ? (
+          <div className="max-w-full overflow-x-auto overscroll-x-contain">
+            <Table columns={columns} data={filtered} />
+          </div>
+        ) : null}
       </Card>
     </div>
   );

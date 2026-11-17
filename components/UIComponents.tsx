@@ -171,7 +171,10 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, initialTabId }) => {
 export interface Column<T> {
   header: string;
   accessor: keyof T | ((item: T) => React.ReactNode);
+  /** کلاس <th> */
   className?: string;
+  /** کلاس <td> — مثلاً sticky یا whitespace-normal */
+  cellClassName?: string;
 }
 
 // Helper function to safely get cell content
@@ -213,7 +216,10 @@ export function Table<T extends { id: number | string }>({ data, columns }: Tabl
           {data.map((item) => (
             <tr key={item.id} className="hover:bg-slate-50 transition-colors">
               {columns.map((col, idx) => (
-                <td key={idx} className="px-6 py-4 whitespace-nowrap text-sm text-slate-700">
+                <td
+                  key={idx}
+                  className={`px-4 py-3 text-sm text-slate-700 ${col.cellClassName || 'whitespace-nowrap'}`}
+                >
                   {getCellContent(item, col.accessor)}
                 </td>
               ))}
