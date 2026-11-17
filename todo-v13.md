@@ -266,7 +266,7 @@
 | E2E v12/v13 | `npm run test:e2e:v12-v13` (شامل `v13-viewport`) |
 | OPS pod | `docs/RUNFLARE_POD_OPS.md` |
 | baseline | `updates/ux-audit-v12-followup-2026-11-16/BASELINE-v13.md` |
-| ممیزی |   `updates/ux-audit-v12-followup-2026-11-16/UX-AUDIT-FOLLOWUP.md` |
+| ممیزی | `updates/ux-audit-v12-followup-2026-11-16/UX-AUDIT-FOLLOWUP.md` |
 
 ---
 
