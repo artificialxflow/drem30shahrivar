@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 
-interface User {
+export interface User {
   id: string;
   phone: string;
   name: string | null;

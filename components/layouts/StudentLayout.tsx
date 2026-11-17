@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../UIComponents';
 import { useAuth } from '@/contexts/AuthContext';
-import { ProfileAvatar } from '@/components/ui/ProfileAvatar';
+import { HeaderUserChip } from '@/components/layouts/HeaderUserChip';
 
 interface StudentLayoutProps {
   children: React.ReactNode;
@@ -76,10 +76,7 @@ export const StudentLayout: React.FC<StudentLayoutProps> = ({ children }) => {
             </nav>
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full text-sm font-medium">
-              <span>تراز: ۶,۸۰۰</span>
-            </div>
-            <ProfileAvatar name={user?.name || user?.phone} size="sm" />
+            <HeaderUserChip user={user} subtitle="پنل دانش‌آموز" />
             <button
               onClick={handleLogout}
               className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-red-600 hover:bg-red-50 transition-colors"

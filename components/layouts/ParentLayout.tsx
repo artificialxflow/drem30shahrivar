@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../UIComponents';
 import { useAuth } from '@/contexts/AuthContext';
+import { HeaderUserChip } from '@/components/layouts/HeaderUserChip';
 
 interface ParentLayoutProps {
   children: React.ReactNode;
@@ -19,7 +20,7 @@ type LinkedChild = { id: string; phone: string; name: string | null };
 
 export const ParentLayout: React.FC<ParentLayoutProps> = ({ children }) => {
   const router = useRouter();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const [activeChildLabel, setActiveChildLabel] = useState<string | null>(null);
 
   const refreshActiveChild = useCallback(async () => {
@@ -79,9 +80,10 @@ export const ParentLayout: React.FC<ParentLayoutProps> = ({ children }) => {
             </nav>
           </div>
           <div className="flex items-center gap-4">
-            <Button 
-              variant="outline" 
-              size="sm" 
+            <HeaderUserChip user={user} subtitle="پنل والد" />
+            <Button
+              variant="outline"
+              size="sm"
               icon={<LogOut size={16}/>}
               onClick={handleLogout}
             >

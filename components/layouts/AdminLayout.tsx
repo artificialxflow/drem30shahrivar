@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ProfileAvatar } from '@/components/ui/ProfileAvatar';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -28,6 +27,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { HeaderUserChip } from '@/components/layouts/HeaderUserChip';
 import { AdminBreadcrumb } from '@/components/admin/AdminBreadcrumb';
 import { AdminGlobalSearch } from '@/components/admin/AdminGlobalSearch';
 import { ADMIN_NAV_GROUP_META } from '@/lib/admin/adminNavGroups';
@@ -206,12 +206,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
             <button className="relative p-2 text-slate-500 hover:bg-slate-100 rounded-full transition-colors" type="button">
               <Bell size={20} />
             </button>
-            <div className="flex items-center gap-3 pr-4 border-r border-slate-200">
-              <div className="hidden md:block text-left">
-                <p className="text-sm font-medium text-slate-900">مدیر سیستم</p>
-                <p className="text-xs text-slate-500">پنل مدیریت</p>
-              </div>
-              <ProfileAvatar name="مدیر" size="md" />
+            <div className="pr-4 border-r border-slate-200">
+              <HeaderUserChip user={user} subtitle="پنل مدیریت" />
             </div>
           </div>
         </header>

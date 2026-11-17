@@ -14,9 +14,21 @@ export async function GET(
   }
 
   const { id } = await params;
+  const enrollmentCount = await prisma.managedExamEnrollment.count({ where: { managedExamId: id } });
+  if (enrollmentCount > 0) {
+    const enrolled = await prisma.managedExamEnrollment.findUnique({
+      where: { managedExamId_studentId: { managedExamId: id, studentId: user.id } },
+    });
+    if (!enrolled) {
+      return NextResponse.json({ error: 'شما در لیست شرکت‌کنندگان این آزمون نیستید' }, { status: 403 });
+    }
+  }
   const grading = await getManagedExamGrading(id);
   const exam = grading?.exam;
   if (!exam) return NextResponse.json({ error: 'آزمون یافت نشد' }, { status: 404 });
+  if (exam.status === 'draft' || exam.status === 'cancelled') {
+    return NextResponse.json({ error: 'آزمون در دسترس نیست' }, { status: 404 });
+  }
   const questionCount = grading?.questionCount ?? 0;
   if (questionCount < 1) {
     return NextResponse.json(

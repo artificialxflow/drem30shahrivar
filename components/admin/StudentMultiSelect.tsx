@@ -58,8 +58,8 @@ export function StudentMultiSelect({
             />
             <span className="flex-1 text-slate-800">
               {s.name?.trim() ? s.name : '(بدون نام)'}
-              <span className="text-xs text-slate-500 block" dir="ltr">
-                {s.phone.replace(/(\d{4})\d+(\d{3})/, '$1…$2')}
+              <span className="text-xs text-slate-500 block" dir="ltr" title={s.phone}>
+                {s.phone}
                 {s.major ? ` · ${s.major}` : ''}
               </span>
             </span>

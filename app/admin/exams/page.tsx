@@ -624,9 +624,9 @@ export default function ExamsPage() {
         />
       ) : null}
 
-      <p className="text-xs text-slate-500 bg-slate-50 border border-slate-100 rounded-lg px-3 py-2 leading-relaxed">
-        تا زمان شروع برنامه‌ریزی‌شده، آزمون در فهرست دانش‌آموز نمایش داده نمی‌شود؛ پس از شروع، در بخش آزمون‌های فعال دانش‌آموز
-        دیده می‌شود.
+      <p className="text-xs text-emerald-900 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2 leading-relaxed">
+        آزمون در پنل دانش‌آموز با وضعیت «زمان‌بندی شده» دیده می‌شود؛ دکمه «شروع» پس از رسیدن زمان شروع فعال می‌گردد. کلید پاسخ
+        ۱–۴ را در <strong>بانک بسته‌ها</strong> پر کنید؛ ویزارد از همان بسته‌ها PDF و نمره می‌سازد (آپلود PDF در ویزارد اختیاری است).
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -792,10 +792,19 @@ export default function ExamsPage() {
                 <div className="rounded-lg border border-emerald-100 bg-emerald-50/50 p-3 text-sm text-slate-700">
                   از <strong>گرید ۱–۴</strong> در هر بسته سوال ساخته می‌شود (مثل emamiac).
                   {derivedAnswerKeyHint ? (
-                    <p className="text-xs mt-2 font-mono" dir="ltr">derived: {derivedAnswerKeyHint}</p>
+                    <p className="text-xs mt-2 font-mono" dir="ltr">کلید ادغام‌شده: {derivedAnswerKeyHint}</p>
                   ) : (
-                    <p className="text-xs mt-2 text-amber-700">بسته انتخاب‌شده هنوز پاسخ صحیح ندارد؛ در «بسته‌های سوال» گرید را پر کنید.</p>
+                    <p className="text-xs mt-2 text-amber-700">
+                      بسته هنوز کلید ندارد — در{' '}
+                      <a href="/admin/packs" className="text-primary underline font-medium">
+                        بانک بسته‌ها
+                      </a>{' '}
+                      گرید ۱–۴ را پر کنید.
+                    </p>
                   )}
+                  <a href="/admin/packs" className="inline-block text-xs text-primary mt-2 hover:underline">
+                    ویرایش کلید در بانک بسته‌ها →
+                  </a>
                 </div>
               ) : (
                 <>
@@ -870,7 +879,7 @@ export default function ExamsPage() {
             {wizardStep === 1 ? audiencePackPickers : null}
           </div>
 
-          {(wizardStep === 3 || wizardStep === 0) && (
+          {(wizardStep === 0 || wizardStep === 1 || wizardStep === 2 || wizardStep === 3) && (
           <div className="w-full lg:w-72 shrink-0 space-y-3">
             <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
               <p className="font-medium text-slate-800 mb-1">خلاصه قبل از ذخیره</p>
@@ -913,6 +922,11 @@ export default function ExamsPage() {
         title="ثبت و زمان‌بندی آزمون"
       >
         <p className="text-sm text-slate-600 whitespace-pre-wrap mb-4">{saveModalSummary}</p>
+        {selectedStudentIds.size === 0 ? (
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4">
+            بدون انتخاب دانش‌آموز، آزمون برای <strong>همه</strong> دانش‌آموزان قابل مشاهده است.
+          </p>
+        ) : null}
         {form.endAt && isDatetimeLocalEndInPast(form.endAt) ? (
           <label className="flex items-start gap-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 mb-4">
             <input

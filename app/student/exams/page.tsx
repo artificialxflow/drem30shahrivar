@@ -20,6 +20,7 @@ type ExamListItem = {
   startAt: string;
   endAt: string;
   status: string;
+  statusLabel?: string;
   hasSubmitted: boolean;
   score: number | null;
   canTake: boolean;
@@ -203,8 +204,12 @@ export default function StudentExamsPage() {
 
       <div className="space-y-4">
         {exams.length === 0 ? (
-          <Card>
-            <p className="text-slate-500 text-sm text-center py-8">آزمونی برای نمایش نیست.</p>
+          <Card className="text-center py-8 space-y-2">
+            <p className="text-slate-700 font-medium">آزمونی برای شما ثبت نشده یا هنوز فعال نشده.</p>
+            <p className="text-slate-500 text-sm max-w-md mx-auto leading-relaxed">
+              اگر ادمین شما را برای آزمون انتخاب کرده، از همان شماره موبایل وارد شوید (روی آواتار بالا شماره را ببینید).
+              آزمون‌های زمان‌بندی‌شده هم اینجا با برچسب «زمان‌بندی شده» دیده می‌شوند.
+            </p>
           </Card>
         ) : (
           exams.map((exam) => (
@@ -213,8 +218,18 @@ export default function StudentExamsPage() {
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center gap-3 mb-2">
                     <h3 className="text-lg font-bold text-slate-900">{exam.title}</h3>
-                    <Badge variant={exam.hasSubmitted ? 'success' : exam.status === 'ongoing' ? 'info' : 'neutral'}>
-                      {exam.hasSubmitted ? 'ارسال شده' : exam.status}
+                    <Badge
+                      variant={
+                        exam.hasSubmitted
+                          ? 'success'
+                          : exam.status === 'ongoing'
+                            ? 'info'
+                            : exam.status === 'scheduled'
+                              ? 'warning'
+                              : 'neutral'
+                      }
+                    >
+                      {exam.hasSubmitted ? 'ارسال شده' : exam.statusLabel || exam.status}
                     </Badge>
                   </div>
                   {exam.audience ? (
@@ -244,9 +259,13 @@ export default function StudentExamsPage() {
                     <Button variant="outline" disabled className="min-h-11" title="پاسخ ثبت شده">
                       کارنامه ثبت شد
                     </Button>
+                  ) : exam.status === 'scheduled' ? (
+                    <Button variant="outline" disabled className="min-h-11" title="هنوز شروع نشده">
+                      شروع از {formatInTehran(exam.startAt)}
+                    </Button>
                   ) : (
                     <Button variant="outline" disabled className="min-h-11" title="خارج از بازه">
-                      خارج از بازه زمانی
+                      {exam.status === 'finished' ? 'پایان یافته' : 'خارج از بازه زمانی'}
                     </Button>
                   )}
                   {exam.answerPdfUrl ? (

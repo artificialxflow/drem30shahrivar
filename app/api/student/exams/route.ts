@@ -23,9 +23,10 @@ export async function GET(request: NextRequest) {
   const now = new Date();
   const exams = await prisma.managedExam.findMany({
     where: {
-      startAt: { lte: now },
+      status: { notIn: ['draft', 'cancelled'] },
     },
     orderBy: { startAt: 'desc' },
+    take: 50,
   });
 
   const results = await prisma.managedExamResult.findMany({
@@ -43,6 +44,15 @@ export async function GET(request: NextRequest) {
     const hasSubmitted = Boolean(result?.submittedAt);
     const showAnswer =
       status === 'finished' && exam.showAnswerAfterEnd && Boolean(exam.answerPdfName);
+    const statusFa =
+      status === 'scheduled'
+        ? 'زمان‌بندی شده'
+        : status === 'ongoing'
+          ? 'در حال برگزاری'
+          : status === 'finished'
+            ? 'پایان یافته'
+            : status;
+
     list.push({
       id: exam.id,
       title: exam.title,
@@ -50,6 +60,7 @@ export async function GET(request: NextRequest) {
       startAt: exam.startAt,
       endAt: exam.endAt,
       status,
+      statusLabel: statusFa,
       questionPdfName: exam.questionPdfName,
       answerPdfUrl: showAnswer
         ? `/api/student/exams/file?examId=${encodeURIComponent(exam.id)}&kind=answer`
@@ -60,6 +71,14 @@ export async function GET(request: NextRequest) {
       showAnswerAfterEnd: exam.showAnswerAfterEnd,
     });
   }
+
+  const statusOrder: Record<string, number> = { ongoing: 0, scheduled: 1, finished: 2 };
+  list.sort((a, b) => {
+    const oa = statusOrder[a.status] ?? 9;
+    const ob = statusOrder[b.status] ?? 9;
+    if (oa !== ob) return oa - ob;
+    return new Date(b.startAt).getTime() - new Date(a.startAt).getTime();
+  });
 
   return NextResponse.json({ success: true, exams: list });
 }
